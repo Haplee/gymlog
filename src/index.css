@@ -30,6 +30,18 @@
   --color-text-quaternary: var(--text-quaternary);
   --color-text-inverse: var(--text-inverse);
 
+  /* Semantic UI aliases usados en componentes */
+  --color-fg: var(--text-primary);
+  --color-fg-muted: var(--text-secondary);
+  --color-fg-subtle: var(--text-tertiary);
+  --color-surface: var(--color-base);
+  --color-surface-2: var(--color-elevated);
+  --color-surface-3: var(--color-overlay);
+  --color-line: var(--border-standard);
+  --color-line-strong: var(--border-strong);
+  --color-accent-fg: var(--accent-on);
+  --radius-card: var(--radius-lg);
+
   --color-border-hairline: var(--border-hairline);
   --color-border-standard: var(--border-standard);
   --color-border-strong: var(--border-strong);

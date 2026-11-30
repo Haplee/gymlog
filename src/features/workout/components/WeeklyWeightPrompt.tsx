@@ -55,6 +55,12 @@ export function WeeklyWeightPrompt() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['bodyMeasurements', user?.id] });
       setValue('');
+      setError(null);
+    },
+    onError: (err: unknown) => {
+      const msg =
+        err instanceof Error ? err.message : t('common.error', 'No se pudo guardar el peso');
+      setError(msg);
     },
   });
 
