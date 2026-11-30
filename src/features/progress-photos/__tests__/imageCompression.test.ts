@@ -29,6 +29,10 @@ class MockImage {
 
 global.Image = MockImage as unknown as typeof global.Image;
 
+// Mock Date.now para tests deterministas de generateStoragePath
+const MOCK_TIMESTAMP = 1704067200000;
+vi.spyOn(global.Date, 'now').mockReturnValue(MOCK_TIMESTAMP);
+
 // Mock para canvas
 const mockCanvas = {
   width: 0,
@@ -100,12 +104,12 @@ describe('imageCompression utils', () => {
   describe('generateStoragePath', () => {
     it('genera ruta correcta con user_id, month_key y pose', () => {
       const path = generateStoragePath('user-123', '2026-11', 'front');
-      expect(path).toBe('user-123/2026-11/front.jpg');
+      expect(path).toBe('user-123/2026-11/front-1704067200000.jpg');
     });
 
     it('permite extensión personalizada', () => {
       const path = generateStoragePath('user-123', '2026-11', 'side', 'webp');
-      expect(path).toBe('user-123/2026-11/side.webp');
+      expect(path).toBe('user-123/2026-11/side-1704067200000.webp');
     });
   });
 

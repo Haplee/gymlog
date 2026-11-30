@@ -6,12 +6,18 @@
  * - CRUD en tabla progress_photos
  * - Autocompletado de peso desde última medición
  * - Eliminación atómica (DB primero, luego storage)
+ * - Soporte para múltiples fotos por pose/mes
  */
 
 import { supabase } from '@shared/lib/supabase';
 import { devError, devLog } from '@shared/lib/devtools';
 import type { CompressedImage } from './imageCompression';
-import { generateStoragePath, getCurrentMonthKey, validateImageFile } from './imageCompression';
+import {
+  generateStoragePath,
+  getCurrentMonthKey,
+  validateImageFile,
+  formatMonthKey,
+} from './imageCompression';
 
 export interface ProgressPhoto {
   id: string;
@@ -31,6 +37,13 @@ export interface ProgressPhotoInput {
   photo_date: string; // YYYY-MM-DD
   pose: 'front' | 'side' | 'back' | 'other';
   file: File;
+  weight_kg?: number | null;
+  notes?: string | null;
+}
+
+export interface ProgressPhotoUpdateInput {
+  photo_date?: string; // YYYY-MM-DD
+  pose?: 'front' | 'side' | 'back' | 'other';
   weight_kg?: number | null;
   notes?: string | null;
 }
@@ -147,10 +160,10 @@ export async function uploadProgressPhoto(
  * Comprime imagen en cliente (wrapper para usar en API).
  * Re-exporta para testing.
  */
-import { compressImage } from './imageCompression';
-export { compressImage };
+export { compressImage } from './imageCompression';
 
 async function compressImageClient(file: File): Promise<CompressedImage> {
+  const { compressImage } = await import('./imageCompression');
   return compressImage(file);
 }
 
@@ -295,17 +308,24 @@ export async function deleteProgressPhoto(userId: string, photoId: string): Prom
 }
 
 /**
- * Actualiza notas y/o peso de una foto existente.
- * No regenera signed_url (la URL sigue válida 1h).
+ * Actualiza una foto existente: notas, peso, pose y/o fecha.
+ * Si cambia photo_date, recalcula month_key.
+ * Si cambia storage_path (no aplica aquí), regeneraría signed_url.
  */
 export async function updateProgressPhoto(
   userId: string,
   photoId: string,
-  updates: { notes?: string | null; weight_kg?: number | null },
+  updates: ProgressPhotoUpdateInput,
 ): Promise<ProgressPhoto> {
+  // Si cambia photo_date, recalcular month_key
+  const updateData: Record<string, unknown> = { ...updates };
+  if (updates.photo_date) {
+    updateData.month_key = updates.photo_date.substring(0, 7); // YYYY-MM
+  }
+
   const { data, error } = await supabase
     .from('progress_photos')
-    .update(updates)
+    .update(updateData)
     .eq('id', photoId)
     .eq('user_id', userId)
     .select()
@@ -460,10 +480,6 @@ export async function fetchProgressMonths(
     }))
     .sort((a, b) => b.monthKey.localeCompare(a.monthKey));
 }
-
-// Re-exportar formatMonthKey desde imageCompression
-import { formatMonthKey } from './imageCompression';
-export { formatMonthKey };
 
 // Re-exportar getCurrentMonthKey
 export { getCurrentMonthKey };

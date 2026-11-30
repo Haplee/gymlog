@@ -14,9 +14,20 @@ import {
   getMonthlyReminderState,
   fetchProgressMonths,
   getCurrentMonthKey,
-  formatMonthKey,
 } from '../utils/progressPhotosApi';
-import { generateStoragePath } from '../utils/imageCompression';
+import { generateStoragePath, formatMonthKey } from '../utils/imageCompression';
+
+// Mock Date.now para tests deterministas de generateStoragePath
+const MOCK_TIMESTAMP = 1704067200000;
+
+beforeEach(() => {
+  vi.useFakeTimers();
+  vi.setSystemTime(new Date(MOCK_TIMESTAMP));
+});
+
+afterEach(() => {
+  vi.useRealTimers();
+});
 
 // QueryBuilder pattern from queries.test.ts
 interface QueryResult {
@@ -618,12 +629,12 @@ describe('progressPhotosApi', () => {
   describe('generateStoragePath', () => {
     it('genera ruta correcta', () => {
       const path = generateStoragePath('user-123', '2026-11', 'front');
-      expect(path).toBe('user-123/2026-11/front.jpg');
+      expect(path).toBe('user-123/2026-11/front-1704067200000.jpg');
     });
 
     it('permite extensión personalizada', () => {
       const path = generateStoragePath('user-123', '2026-11', 'side', 'webp');
-      expect(path).toBe('user-123/2026-11/side.webp');
+      expect(path).toBe('user-123/2026-11/side-1704067200000.webp');
     });
   });
 

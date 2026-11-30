@@ -166,8 +166,9 @@ export function formatFileSize(bytes: number): string {
 
 /**
  * Genera la ruta de storage para una foto de progreso.
- * Estructura: <user_id>/<month_key>/<pose>.<ext>
- * Ejemplo: abc123.../2026-11/front.jpg
+ * Estructura: <user_id>/<month_key>/<pose>-<timestamp>.<ext>
+ * Ejemplo: abc123.../2026-11/front-1704067200000.jpg
+ * Incluye timestamp para permitir múltiples fotos de la misma pose en el mismo mes.
  */
 export function generateStoragePath(
   userId: string,
@@ -175,7 +176,8 @@ export function generateStoragePath(
   pose: string,
   extension = 'jpg',
 ): string {
-  return `${userId}/${monthKey}/${pose}.${extension}`;
+  const timestamp = Date.now();
+  return `${userId}/${monthKey}/${pose}-${timestamp}.${extension}`;
 }
 
 /**

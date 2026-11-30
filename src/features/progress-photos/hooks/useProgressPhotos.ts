@@ -262,7 +262,7 @@ export function useCaptureProgressPhoto() {
       try {
         // En web, usar input file nativo
         if (typeof window !== 'undefined' && !window.Capacitor?.isNativePlatform?.()) {
-          return await pickFileFromInput();
+          return await pickFileFromInput(source);
         }
 
         // En móvil (Capacitor)
@@ -320,12 +320,18 @@ export function useCaptureProgressPhoto() {
 }
 
 // Helper para input file en web
-function pickFileFromInput(): Promise<File | null> {
+function pickFileFromInput(
+  source: 'camera' | 'gallery' | 'prompt' = 'prompt',
+): Promise<File | null> {
   return new Promise((resolve) => {
     const input = document.createElement('input');
     input.type = 'file';
     input.accept = 'image/jpeg,image/png,image/webp';
-    input.capture = 'environment'; // Preferir cámara trasera en móvil
+    // Solo asignar capture='environment' cuando el usuario quiere la cámara
+    if (source === 'camera') {
+      input.capture = 'environment';
+    }
+    // Para 'gallery' o 'prompt', no asignar capture -> abre selector de galería/archivos nativo
     input.style.display = 'none';
 
     input.onchange = () => {
