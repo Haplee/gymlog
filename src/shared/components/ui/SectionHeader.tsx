@@ -23,9 +23,10 @@ const SectionHeaderComponent = ({
 }: SectionHeaderProps) => (
   <div className={`flex items-start justify-between gap-3 mb-3 ${className}`}>
     <div className="min-w-0">
-      {/* En el kit los rótulos de sección ("Activities", "Round 1", "Forums")
-          van siempre en el color de acento, no en el color de texto. */}
-      <h2 className="font-display text-base font-bold text-accent">{title}</h2>
+      {/* Usamos text-fg (var(--text-primary) = #ffffff en oscuro) para garantizar
+          el máximo contraste en modo oscuro. El acento se reserva para acciones
+          y elementos interactivos, no para rótulos de sección estáticos. */}
+      <h2 className="font-display text-base font-bold text-fg">{title}</h2>
       {subtitle && <p className="text-xs text-fg-subtle mt-0.5">{subtitle}</p>}
     </div>
     {action}

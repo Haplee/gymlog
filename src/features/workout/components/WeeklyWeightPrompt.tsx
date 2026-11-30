@@ -3,7 +3,11 @@ import { useTranslation } from 'react-i18next';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { m } from 'framer-motion';
 import { useAuthStore } from '@features/auth/stores/authStore';
-import { fetchBodyMeasurements, upsertTodayWeight } from '@shared/api/queries';
+import {
+  fetchBodyMeasurements,
+  upsertTodayWeight,
+  type BodyMeasurement,
+} from '@shared/api/queries';
 import { toLocalDateKey } from '@shared/lib/dateKeys';
 import { isWeightPromptDue } from '@features/workout/utils/bodyweight';
 import { Scale, X } from '@shared/components/icons';
@@ -52,7 +56,28 @@ export function WeeklyWeightPrompt() {
 
   const saveMutation = useMutation({
     mutationFn: (kg: number) => upsertTodayWeight(user?.id ?? '', kg),
-    onSuccess: () => {
+    onSuccess: (_data, kg) => {
+      // Actualización inmediata de la caché para que isWeightPromptDue
+      // devuelva false al instante y el banner desaparezca sin esperar
+      // a la invalidación de React Query.
+      queryClient.setQueryData<BodyMeasurement[]>(['bodyMeasurements', user?.id], (old) => {
+        const today = toLocalDateKey(new Date());
+        const existing = old?.find((m) => m.date === today);
+        const newEntry: BodyMeasurement = {
+          id: existing?.id ?? crypto.randomUUID(),
+          user_id: user?.id ?? '',
+          date: today,
+          weight_kg: kg,
+          body_fat_pct: existing?.body_fat_pct ?? null,
+          muscle_mass_kg: existing?.muscle_mass_kg ?? null,
+          notes: existing?.notes ?? null,
+          created_at: existing?.created_at ?? new Date().toISOString(),
+        };
+        if (existing) {
+          return old?.map((m) => (m.date === today ? newEntry : m)) ?? [newEntry];
+        }
+        return [...(old ?? []), newEntry].sort((a, b) => a.date.localeCompare(b.date));
+      });
       queryClient.invalidateQueries({ queryKey: ['bodyMeasurements', user?.id] });
       setValue('');
       setError(null);

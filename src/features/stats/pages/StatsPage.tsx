@@ -83,9 +83,9 @@ import { Target, TrendUp, Clock } from '@shared/components/icons';
 /** Iniciales de lunes a domingo para la tira de volumen semanal. */
 const WEEKDAY_INITIALS = ['L', 'M', 'X', 'J', 'V', 'S', 'D'] as const;
 
-/** Mismo rótulo que SectionHeader: titular en acento, sin versalitas ni regla. */
+/** Mismo rótulo que SectionHeader: titular en text-fg para máximo contraste. */
 function SectionLabel({ children }: { children: React.ReactNode }) {
-  return <h2 className="font-display text-base font-bold text-accent px-1">{children}</h2>;
+  return <h2 className="font-display text-base font-bold text-fg px-1">{children}</h2>;
 }
 
 export function StatsPage() {
@@ -810,28 +810,30 @@ export function StatsPage() {
         >
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-4">
             <SectionHeader title={t('progressPhotos.gallery.title')} />
-            <div className="flex flex-col sm:flex-row gap-2 w-full sm:w-auto">
-              <Button
-                variant="primary"
-                size="sm"
-                onClick={() => handleCapturePhoto('camera')}
-                disabled={capturing}
-                className="gap-2 flex-1 sm:flex-none"
-              >
-                <Camera className="h-4 w-4" />
-                <span className="hidden sm:inline">{t('progressPhotos.capture.title')}</span>
-              </Button>
-              <Button
-                variant="secondary"
-                size="sm"
-                onClick={() => handleCapturePhoto('gallery')}
-                disabled={capturing}
-                className="gap-2 flex-1 sm:flex-none border-zinc-700 bg-zinc-900 text-zinc-100 hover:bg-zinc-800"
-              >
-                <Upload className="h-4 w-4" />
-                <span className="hidden sm:inline">{t('progressPhotos.upload_from_gallery')}</span>
-              </Button>
-            </div>
+            {progressPhotos.length > 0 && (
+              <div className="flex flex-col sm:flex-row gap-2 w-full sm:w-auto">
+                <Button
+                  variant="primary"
+                  size="sm"
+                  onClick={() => handleCapturePhoto('camera')}
+                  disabled={capturing}
+                  className="gap-2 flex-1 sm:flex-none"
+                >
+                  <Camera className="h-4 w-4" />
+                  <span>{t('progressPhotos.capture.title')}</span>
+                </Button>
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  onClick={() => handleCapturePhoto('gallery')}
+                  disabled={capturing}
+                  className="gap-2 flex-1 sm:flex-none"
+                >
+                  <Upload className="h-4 w-4" />
+                  <span>{t('progressPhotos.upload_from_gallery')}</span>
+                </Button>
+              </div>
+            )}
           </div>
 
           {loadingPhotos ? (
@@ -867,7 +869,7 @@ export function StatsPage() {
                   size="sm"
                   onClick={() => handleCapturePhoto('gallery')}
                   disabled={capturing}
-                  className="flex-1 border-zinc-700 bg-zinc-900 text-zinc-100 hover:bg-zinc-800"
+                  className="flex-1"
                 >
                   <Upload className="h-4 w-4" />
                   <span>{t('progressPhotos.upload_from_gallery')}</span>

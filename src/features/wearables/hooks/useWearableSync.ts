@@ -88,7 +88,20 @@ export function useWearableSync() {
       } catch (e) {
         devError('[Wearables] sync failed:', e);
         const errMsg = e instanceof Error ? e.message : String(e);
-        setError(errMsg);
+
+        // Durante sync silencioso (auto al abrir app), no marcar error si es
+        // por falta de permisos: es estado esperado, no fallo. El chip en Home
+        // quedará en 'disconnected'/'unavailable' sin rojo alarmante.
+        const isPermissionError =
+          e instanceof Error &&
+          (e.message === 'no_permission' ||
+            e.message === 'PERMISSION_DENIED' ||
+            e.message.includes('permission'));
+
+        if (!opts.silent || !isPermissionError) {
+          setError(errMsg);
+        }
+
         if (!opts.silent) {
           let toastKey = 'wearables.sync_error';
           // Mapear códigos de error específicos a claves de traducción
