@@ -30,13 +30,15 @@ import { ProgressionSection } from '../components/ProgressionSection';
 import type { ChartView } from '../components/Charts';
 import { ProgressPhotosGallery } from '@features/progress-photos/components/ProgressPhotosGallery';
 import { ProgressComparison } from '@features/progress-photos/components/ProgressComparison';
+import { UploadProgressPhotoModal } from '@features/progress-photos/components/UploadProgressPhotoModal';
 import type { ProgressPhoto } from '@features/progress-photos/utils/progressPhotosApi';
 import {
   useProgressPhotos,
-  useProgressMonths,
   useCaptureProgressPhoto,
+  useUpdateProgressPhoto,
+  useDeleteProgressPhoto,
 } from '@features/progress-photos/hooks/useProgressPhotos';
-import { Camera, Upload } from '@shared/components/icons';
+import { Camera, Upload, X, RowHorizontal } from '@shared/components/icons';
 import { Button } from '@shared/components/ui/Button';
 import { SectionHeader } from '@shared/components/ui/SectionHeader';
 import { toast } from 'sonner';
@@ -127,16 +129,19 @@ export function StatsPage() {
   const [goalInput, setGoalInput] = useState('');
   const [showTimeChart, setShowTimeChart] = useState(false);
 
-  // Progress photos state (declarado antes de handleCapturePhoto para evitar
-  // el error de ESLint "Cannot access variable before it is declared")
+  // Progress photos state
   const [showComparison, setShowComparison] = useState(false);
   const [comparisonPhotos, setComparisonPhotos] = useState<{
     photoA?: ProgressPhoto;
     photoB?: ProgressPhoto;
   }>({});
+  const [pendingPhotoFile, setPendingPhotoFile] = useState<File | null>(null);
+  const [fullscreenPhoto, setFullscreenPhoto] = useState<ProgressPhoto | null>(null);
 
   // Hook para captura/subida de fotos de progreso (cámara o galería)
   const { capture, capturing } = useCaptureProgressPhoto();
+  const updatePhotoMutation = useUpdateProgressPhoto();
+  const deletePhotoMutation = useDeleteProgressPhoto();
 
   // Handler para capturar/subir foto de progreso
   const handleCapturePhoto = useCallback(
@@ -144,10 +149,7 @@ export function StatsPage() {
       try {
         const file = await capture(source);
         if (file) {
-          // La mutación de subida se dispara desde ProgressComparison o similar
-          // Aquí solo abrimos el modal de comparación para que el usuario confirme
-          setComparisonPhotos({});
-          setShowComparison(true);
+          setPendingPhotoFile(file);
         }
       } catch (err) {
         // El hook ya maneja errores de cancelación
@@ -407,7 +409,6 @@ export function StatsPage() {
 
   // Progress photos hooks
   const { data: progressPhotos = [], isLoading: loadingPhotos } = useProgressPhotos();
-  const { data: progressMonths = [] } = useProgressMonths();
 
   // Total volume + notes count + best 1RM
 
@@ -810,30 +811,39 @@ export function StatsPage() {
         >
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-4">
             <SectionHeader title={t('progressPhotos.gallery.title')} />
-            {progressPhotos.length > 0 && (
-              <div className="flex flex-col sm:flex-row gap-2 w-full sm:w-auto">
-                <Button
-                  variant="primary"
-                  size="sm"
-                  onClick={() => handleCapturePhoto('camera')}
-                  disabled={capturing}
-                  className="gap-2 flex-1 sm:flex-none"
-                >
-                  <Camera className="h-4 w-4" />
-                  <span>{t('progressPhotos.capture.title')}</span>
-                </Button>
+            <div className="flex flex-col sm:flex-row gap-2 w-full sm:w-auto">
+              <Button
+                variant="primary"
+                size="sm"
+                onClick={() => handleCapturePhoto('camera')}
+                disabled={capturing}
+                className="gap-2 flex-1 sm:flex-none"
+              >
+                <Camera className="h-4 w-4" />
+                <span>{t('progressPhotos.capture.title')}</span>
+              </Button>
+              <Button
+                variant="secondary"
+                size="sm"
+                onClick={() => handleCapturePhoto('gallery')}
+                disabled={capturing}
+                className="gap-2 flex-1 sm:flex-none"
+              >
+                <Upload className="h-4 w-4" />
+                <span>{t('progressPhotos.upload_from_gallery')}</span>
+              </Button>
+              {progressPhotos.length >= 2 && (
                 <Button
                   variant="secondary"
                   size="sm"
-                  onClick={() => handleCapturePhoto('gallery')}
-                  disabled={capturing}
+                  onClick={() => setShowComparison(true)}
                   className="gap-2 flex-1 sm:flex-none"
                 >
-                  <Upload className="h-4 w-4" />
-                  <span>{t('progressPhotos.upload_from_gallery')}</span>
+                  <RowHorizontal className="h-4 w-4" />
+                  <span>{t('progressPhotos.compare_action')}</span>
                 </Button>
-              </div>
-            )}
+              )}
+            </div>
           </div>
 
           {loadingPhotos ? (
@@ -880,19 +890,16 @@ export function StatsPage() {
             <>
               <ProgressPhotosGallery
                 photos={progressPhotos}
-                onEdit={(photo) => {
-                  setComparisonPhotos({ photoA: photo });
-                  setShowComparison(true);
-                }}
-                onDelete={() => {
-                  // La mutación de borrado invalida las queries automáticamente
-                }}
-                onViewFullscreen={(photo) => {
-                  setComparisonPhotos({ photoA: photo });
-                  setShowComparison(true);
-                }}
+                onEdit={(photoId, updates) =>
+                  updatePhotoMutation.mutateAsync({
+                    photoId,
+                    updates,
+                  })
+                }
+                onDelete={(photoId) => deletePhotoMutation.mutateAsync(photoId)}
+                onViewFullscreen={setFullscreenPhoto}
               />
-              {progressMonths.length > 1 && (
+              {progressPhotos.length >= 2 && (
                 <div className="pt-4 border-t border-line">
                   <h3 className="font-display text-base font-bold text-accent mb-3">
                     {t('progressPhotos.comparison.title')}
@@ -906,7 +913,18 @@ export function StatsPage() {
             </>
           )}
 
-          {/* Modal de subida/comparador */}
+          {/* Modal de subida */}
+          <AnimatePresence>
+            {pendingPhotoFile && (
+              <UploadProgressPhotoModal
+                file={pendingPhotoFile}
+                onClose={() => setPendingPhotoFile(null)}
+                onSuccess={() => setPendingPhotoFile(null)}
+              />
+            )}
+          </AnimatePresence>
+
+          {/* Modal comparador */}
           <AnimatePresence>
             {showComparison && (
               <div
@@ -926,6 +944,100 @@ export function StatsPage() {
                     initialPhotoA={comparisonPhotos.photoA}
                     initialPhotoB={comparisonPhotos.photoB}
                   />
+                </div>
+              </div>
+            )}
+          </AnimatePresence>
+
+          {/* Visor a pantalla completa */}
+          <AnimatePresence>
+            {fullscreenPhoto && (
+              <div
+                className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm"
+                onClick={() => setFullscreenPhoto(null)}
+                role="dialog"
+                aria-modal="true"
+                aria-labelledby="fullscreen-title"
+              >
+                <div
+                  className="w-full max-w-3xl max-h-[90vh] overflow-y-auto rounded-2xl bg-canvas"
+                  onClick={(e) => e.stopPropagation()}
+                >
+                  <div className="flex items-center justify-between p-4 border-b border-line">
+                    <h2 id="fullscreen-title" className="font-display text-lg font-bold text-fg">
+                      {t('progressPhotos.gallery.title')}
+                    </h2>
+                    <Button
+                      variant="icon"
+                      size="sm"
+                      onClick={() => setFullscreenPhoto(null)}
+                      aria-label={t('common.close')}
+                    >
+                      <X className="h-5 w-5" />
+                    </Button>
+                  </div>
+                  <div className="p-4 space-y-4">
+                    {fullscreenPhoto.signed_url && (
+                      <div className="aspect-square rounded-lg overflow-hidden bg-surface-2">
+                        <img
+                          src={fullscreenPhoto.signed_url}
+                          alt={t('progressPhotos.photo_alt', {
+                            pose: t(`progressPhotos.pose.${fullscreenPhoto.pose}`),
+                            date: fullscreenPhoto.photo_date,
+                          })}
+                          className="w-full h-full object-contain"
+                        />
+                      </div>
+                    )}
+                    <div className="space-y-2 text-sm">
+                      <div className="flex items-center gap-2 text-fg-subtle">
+                        <span className="px-2 py-0.5 rounded-full bg-surface-2 text-xs font-medium">
+                          {t(`progressPhotos.pose.${fullscreenPhoto.pose}`)}
+                        </span>
+                        <time dateTime={fullscreenPhoto.photo_date}>
+                          {new Date(fullscreenPhoto.photo_date + 'T00:00:00').toLocaleDateString(
+                            'es',
+                            { day: 'numeric', month: 'long', year: 'numeric' },
+                          )}
+                        </time>
+                      </div>
+                      {fullscreenPhoto.weight_kg !== null && (
+                        <div className="font-medium text-accent tabular">
+                          {t('progressPhotos.weight_label_with_value', {
+                            weight: fullscreenPhoto.weight_kg,
+                          })}
+                        </div>
+                      )}
+                      {fullscreenPhoto.notes && (
+                        <p className="text-fg-muted">{fullscreenPhoto.notes}</p>
+                      )}
+                    </div>
+                    <div className="flex gap-2 pt-2">
+                      <Button
+                        variant="secondary"
+                        size="sm"
+                        className="flex-1"
+                        onClick={() => {
+                          setComparisonPhotos({ photoA: fullscreenPhoto });
+                          setFullscreenPhoto(null);
+                          setShowComparison(true);
+                        }}
+                      >
+                        <RowHorizontal className="h-4 w-4" />
+                        <span>{t('progressPhotos.compare_action')}</span>
+                      </Button>
+                      <Button
+                        variant="primary"
+                        size="sm"
+                        className="flex-1"
+                        onClick={() => {
+                          setFullscreenPhoto(null);
+                        }}
+                      >
+                        <span>{t('common.edit')}</span>
+                      </Button>
+                    </div>
+                  </div>
                 </div>
               </div>
             )}

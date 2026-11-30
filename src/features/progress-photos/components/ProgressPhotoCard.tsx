@@ -17,8 +17,11 @@ import type { ProgressPhoto } from '../utils/progressPhotosApi';
 
 interface ProgressPhotoCardProps {
   photo: ProgressPhoto;
-  onEdit?: (photo: ProgressPhoto) => void;
-  onDelete?: (photoId: string) => void;
+  onEdit?: (
+    photoId: string,
+    updates: { notes?: string | null; weight_kg?: number | null },
+  ) => Promise<ProgressPhoto>;
+  onDelete?: (photoId: string) => Promise<void>;
   onViewFullscreen?: (photo: ProgressPhoto) => void;
   compact?: boolean;
 }
@@ -62,11 +65,13 @@ export function ProgressPhotoCard({
     if (!onEdit) return;
     setLoading(true);
     try {
-      // onEdit recibirá la foto actualizada desde la mutación
-      // Aquí solo cerramos el modal; la actualización real viene del hook
+      await onEdit(photo.id, {
+        notes: editData.notes.trim() || null,
+        weight_kg: editData.weight_kg ? parseFloat(editData.weight_kg.replace(',', '.')) : null,
+      });
+      setShowEdit(false);
     } finally {
       setLoading(false);
-      setShowEdit(false);
     }
   };
 
@@ -85,7 +90,7 @@ export function ProgressPhotoCard({
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.3 }}
     >
-      {/* Imagen */}
+      {/* Imagen - táctil para fullscreen, sin depender de hover */}
       <div className="relative aspect-square overflow-hidden">
         <img
           src={photo.signed_url}
@@ -97,13 +102,13 @@ export function ProgressPhotoCard({
           loading="lazy"
         />
 
-        {/* Overlay con acciones al hover/focus */}
+        {/* Overlay con acciones - siempre visible en táctil, hover en desktop */}
         <div className="absolute inset-0 bg-black/50 flex items-center justify-center gap-3 opacity-0 group-hover:opacity-100 transition-opacity duration-200">
           {onViewFullscreen && (
             <Button
               variant="icon"
               size="sm"
-              className="bg-white/20 text-white hover:bg-white/30 backdrop-blur-sm"
+              className="bg-white/20 text-white hover:bg-white/30 backdrop-blur-sm min-h-9 min-w-9"
               onClick={() => onViewFullscreen?.(photo)}
               aria-label={t('progressPhotos.view_fullscreen')}
             >
@@ -114,7 +119,7 @@ export function ProgressPhotoCard({
             <Button
               variant="icon"
               size="sm"
-              className="bg-white/20 text-white hover:bg-white/30 backdrop-blur-sm"
+              className="bg-white/20 text-white hover:bg-white/30 backdrop-blur-sm min-h-9 min-w-9"
               onClick={() => setShowEdit(true)}
               aria-label={t('common.edit')}
             >
@@ -125,7 +130,44 @@ export function ProgressPhotoCard({
             <Button
               variant="icon"
               size="sm"
-              className="bg-white/20 text-white hover:bg-white/30 backdrop-blur-sm"
+              className="bg-white/20 text-white hover:bg-white/30 backdrop-blur-sm min-h-9 min-w-9"
+              onClick={() => setShowDeleteConfirm(true)}
+              aria-label={t('common.delete')}
+            >
+              <Trash2 className="h-5 w-5" />
+            </Button>
+          )}
+        </div>
+
+        {/* Acciones siempre visibles en la parte inferior de la tarjeta (táctil-friendly) */}
+        <div className="absolute bottom-0 left-0 right-0 p-2 flex items-center justify-center gap-2 bg-gradient-to-t from-black/60 to-transparent">
+          {onViewFullscreen && (
+            <Button
+              variant="icon"
+              size="sm"
+              className="bg-white/20 text-white hover:bg-white/30 backdrop-blur-sm min-h-9 min-w-9"
+              onClick={() => onViewFullscreen?.(photo)}
+              aria-label={t('progressPhotos.view_fullscreen')}
+            >
+              <Expand className="h-5 w-5" />
+            </Button>
+          )}
+          {onEdit && (
+            <Button
+              variant="icon"
+              size="sm"
+              className="bg-white/20 text-white hover:bg-white/30 backdrop-blur-sm min-h-9 min-w-9"
+              onClick={() => setShowEdit(true)}
+              aria-label={t('common.edit')}
+            >
+              <Edit className="h-5 w-5" />
+            </Button>
+          )}
+          {onDelete && (
+            <Button
+              variant="icon"
+              size="sm"
+              className="bg-white/20 text-white hover:bg-white/30 backdrop-blur-sm min-h-9 min-w-9"
               onClick={() => setShowDeleteConfirm(true)}
               aria-label={t('common.delete')}
             >

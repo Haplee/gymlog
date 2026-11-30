@@ -6,10 +6,8 @@
 import { useState, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { m, AnimatePresence } from 'framer-motion';
-import { Sliders, Layout } from '@shared/components/icons';
+import { Layout } from '@shared/components/icons';
 import { Button } from '@shared/components/ui/Button';
-import { SegmentedControl } from '@shared/components/ui/SegmentedControl';
-import { SectionHeader } from '@shared/components/ui/SectionHeader';
 import { ProgressPhotoCard } from './ProgressPhotoCard';
 import type { ProgressPhoto } from '../utils/progressPhotosApi';
 import { formatMonthKey } from '../utils/imageCompression';
@@ -18,8 +16,11 @@ type PoseFilter = 'all' | 'front' | 'side' | 'back' | 'other';
 
 interface ProgressPhotosGalleryProps {
   photos: ProgressPhoto[];
-  onEdit?: (photo: ProgressPhoto) => void;
-  onDelete?: (photoId: string) => void;
+  onEdit?: (
+    photoId: string,
+    updates: { notes?: string | null; weight_kg?: number | null },
+  ) => Promise<ProgressPhoto>;
+  onDelete?: (photoId: string) => Promise<void>;
   onViewFullscreen?: (photo: ProgressPhoto) => void;
   emptyMessage?: string;
 }
@@ -83,23 +84,40 @@ export function ProgressPhotosGallery({
 
   return (
     <section className="space-y-6">
-      {/* Header con filtro */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-        <SectionHeader title={t('progressPhotos.gallery.title')} />
-
-        <div className="flex items-center gap-2">
-          <Button variant="ghost" size="sm" className="gap-1" onClick={() => setPoseFilter('all')}>
-            <Sliders className="h-4 w-4" />
-            <span className="hidden sm:inline">{t('progressPhotos.filter.pose')}</span>
-          </Button>
-
-          <SegmentedControl
-            value={poseFilter}
-            onChange={setPoseFilter}
-            options={POSE_FILTERS.map((f) => ({ value: f.value, label: f.label }))}
-            className="max-w-[300px]"
-          />
-        </div>
+      {/* Filtro de poses - chips horizontales desplazables */}
+      <div
+        className="flex gap-2 overflow-x-auto pb-1 -mx-4 px-4"
+        role="group"
+        aria-label={t('progressPhotos.filter.pose')}
+      >
+        {[
+          { value: 'all', label: t('progressPhotos.filter_chips.all') },
+          { value: 'front', label: t('progressPhotos.filter_chips.front') },
+          { value: 'side', label: t('progressPhotos.filter_chips.side') },
+          { value: 'back', label: t('progressPhotos.filter_chips.back') },
+          { value: 'other', label: t('progressPhotos.filter_chips.other') },
+        ].map((filter) => (
+          <button
+            key={filter.value}
+            type="button"
+            role="tab"
+            aria-selected={poseFilter === filter.value}
+            onClick={() => setPoseFilter(filter.value as PoseFilter)}
+            className={`flex-shrink-0 min-h-9 px-3 py-1.5 rounded-pill text-sm font-medium transition-colors ${
+              poseFilter === filter.value
+                ? 'bg-accent text-accent-fg border-accent'
+                : 'bg-surface-2 text-fg-muted border-line'
+            } border`}
+          >
+            {filter.label}
+            <span className="ml-1.5 text-xs text-fg-subtle">
+              {
+                filteredPhotos.filter((p) => filter.value === 'all' || p.pose === filter.value)
+                  .length
+              }
+            </span>
+          </button>
+        ))}
       </div>
 
       {/* Lista de meses */}
@@ -148,7 +166,7 @@ export function ProgressPhotosGallery({
             })}
           </p>
           <Button variant="ghost" size="sm" onClick={() => setPoseFilter('all')} className="mt-2">
-            {t('progressPhotos.filter.clear')}
+            {t('progressPhotos.filter_chips.clear')}
           </Button>
         </div>
       )}
