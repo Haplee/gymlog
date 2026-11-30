@@ -81,12 +81,7 @@ jobs:
       - name: Build Release AAB
         run: |
           cd android
-          ./gradlew bundleRelease \
-            -Pandroid.injected.signing.store.file=${{ steps.keystore.outputs.filePath }} \
-            -Pandroid.injected.signing.store.password=${{ secrets.KEYSTORE_PASSWORD }} \
-            -Pandroid.injected.signing.key.alias=${{ secrets.KEY_ALIAS }} \
-            -Pandroid.injected.signing.key.password=${{ secrets.KEY_PASSWORD }} \
-            --no-daemon
+          ./gradlew bundleRelease -Pandroid.injected.signing.store.file=${{ steps.keystore.outputs.filePath }} -Pandroid.injected.signing.store.password=${{ secrets.KEYSTORE_PASSWORD }} -Pandroid.injected.signing.key.alias=${{ secrets.KEY_ALIAS }} -Pandroid.injected.signing.key.password=${{ secrets.KEY_PASSWORD }} --no-daemon
 
       - name: Upload AAB to Play Store
         uses: r0adkll/upload-google-play@v1
