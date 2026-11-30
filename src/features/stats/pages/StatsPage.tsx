@@ -811,39 +811,41 @@ export function StatsPage() {
         >
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-4">
             <SectionHeader title={t('progressPhotos.gallery.title')} />
-            <div className="flex flex-col sm:flex-row gap-2 w-full sm:w-auto">
-              <Button
-                variant="primary"
-                size="sm"
-                onClick={() => handleCapturePhoto('camera')}
-                disabled={capturing}
-                className="gap-2 flex-1 sm:flex-none"
-              >
-                <Camera className="h-4 w-4" />
-                <span>{t('progressPhotos.capture.title')}</span>
-              </Button>
-              <Button
-                variant="secondary"
-                size="sm"
-                onClick={() => handleCapturePhoto('gallery')}
-                disabled={capturing}
-                className="gap-2 flex-1 sm:flex-none"
-              >
-                <Upload className="h-4 w-4" />
-                <span>{t('progressPhotos.upload_from_gallery')}</span>
-              </Button>
-              {progressPhotos.length >= 2 && (
+            {progressPhotos.length > 0 && (
+              <div className="flex flex-col sm:flex-row gap-2 w-full sm:w-auto">
+                <Button
+                  variant="primary"
+                  size="sm"
+                  onClick={() => handleCapturePhoto('camera')}
+                  disabled={capturing}
+                  className="gap-2 flex-1 sm:flex-none"
+                >
+                  <Camera className="h-4 w-4" />
+                  <span>{t('progressPhotos.capture.title')}</span>
+                </Button>
                 <Button
                   variant="secondary"
                   size="sm"
-                  onClick={() => setShowComparison(true)}
+                  onClick={() => handleCapturePhoto('gallery')}
+                  disabled={capturing}
                   className="gap-2 flex-1 sm:flex-none"
                 >
-                  <RowHorizontal className="h-4 w-4" />
-                  <span>{t('progressPhotos.compare_action')}</span>
+                  <Upload className="h-4 w-4" />
+                  <span>{t('progressPhotos.upload_from_gallery')}</span>
                 </Button>
-              )}
-            </div>
+                {progressPhotos.length >= 2 && (
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    onClick={() => setShowComparison(true)}
+                    className="gap-2 flex-1 sm:flex-none"
+                  >
+                    <RowHorizontal className="h-4 w-4" />
+                    <span>{t('progressPhotos.compare_action')}</span>
+                  </Button>
+                )}
+              </div>
+            )}
           </div>
 
           {loadingPhotos ? (
@@ -863,23 +865,23 @@ export function StatsPage() {
               <p className="text-fg-subtle max-w-xs mx-auto">
                 {t('progressPhotos.gallery.empty_desc')}
               </p>
-              <div className="flex flex-col sm:flex-row gap-2 mt-4 mx-auto max-w-xs">
+              <div className="flex flex-col gap-3 w-full max-w-xs mx-auto">
                 <Button
                   variant="primary"
-                  size="sm"
+                  size="md"
                   onClick={() => handleCapturePhoto('camera')}
                   disabled={capturing}
-                  className="flex-1"
+                  className="w-full min-h-11 justify-center gap-2"
                 >
                   <Camera className="h-4 w-4" />
                   <span>{t('progressPhotos.capture.title')}</span>
                 </Button>
                 <Button
                   variant="secondary"
-                  size="sm"
+                  size="md"
                   onClick={() => handleCapturePhoto('gallery')}
                   disabled={capturing}
-                  className="flex-1"
+                  className="w-full min-h-11 justify-center gap-2"
                 >
                   <Upload className="h-4 w-4" />
                   <span>{t('progressPhotos.upload_from_gallery')}</span>

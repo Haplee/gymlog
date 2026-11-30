@@ -1385,8 +1385,8 @@ export const resources = {
         update_success: 'Foto actualizada',
         compare_action: 'Comparar evolución',
         month_format: 'MMMM yyyy',
+        upload_from_gallery: 'Subir desde galería',
       },
-      upload_from_gallery: 'Subir desde galería',
       history: {
         title: 'Historial',
         no_workouts: 'Aún no has registrado entrenamientos',
@@ -3022,8 +3022,8 @@ export const resources = {
         update_success: 'Photo updated',
         compare_action: 'Compare progress',
         month_format: 'MMMM yyyy',
+        upload_from_gallery: 'Upload from gallery',
       },
-      upload_from_gallery: 'Upload from gallery',
       history: {
         title: 'History',
         no_workouts: 'No workouts recorded yet',

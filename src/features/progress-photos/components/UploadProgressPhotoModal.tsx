@@ -21,13 +21,6 @@ interface UploadProgressPhotoModalProps {
 
 type Pose = 'front' | 'side' | 'back' | 'other';
 
-const POSE_LABELS: Record<Pose, string> = {
-  front: 'Frontal',
-  side: 'Perfil',
-  back: 'Espalda',
-  other: 'Otra',
-};
-
 export function UploadProgressPhotoModal({
   file,
   onClose,
@@ -130,7 +123,7 @@ export function UploadProgressPhotoModal({
     <Modal open onClose={onClose} title={t('progressPhotos.upload.title')} size="lg">
       <div className="space-y-5">
         {/* Previsualización con botón cambiar */}
-        <div className="relative aspect-square rounded-lg overflow-hidden bg-surface-2">
+        <div className="relative aspect-[4/3] max-h-52 w-full mx-auto rounded-lg overflow-hidden bg-surface-2">
           <img
             src={previewUrl}
             alt={t('progressPhotos.upload.preview_alt')}
@@ -163,14 +156,13 @@ export function UploadProgressPhotoModal({
                 role="radio"
                 aria-checked={pose === p}
                 onClick={() => setPose(p)}
-                className={`min-h-11 flex flex-col items-center justify-center gap-1 rounded-lg border-2 transition-colors ${
+                className={`min-h-11 flex items-center justify-center rounded-lg border-2 transition-colors ${
                   pose === p
                     ? 'border-accent bg-accent/10 text-accent'
                     : 'border-line bg-surface-2 text-fg hover:border-accent/50'
                 }`}
               >
                 <span className="font-medium text-sm">{t(`progressPhotos.pose.${p}`)}</span>
-                <span className="text-2xs text-fg-subtle">{POSE_LABELS[p]}</span>
               </button>
             ))}
           </div>

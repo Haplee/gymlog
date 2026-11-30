@@ -11,11 +11,22 @@
 [![Vite](https://img.shields.io/badge/Vite-6-646CFF?logo=vite&logoColor=white)](https://vitejs.dev/)
 [![Tailwind CSS](https://img.shields.io/badge/Tailwind-4-06B6D4?logo=tailwindcss&logoColor=white)](https://tailwindcss.com/)
 [![Supabase](https://img.shields.io/badge/Supabase-3ECF8E?logo=supabase&logoColor=white)](https://supabase.com/)
-[![Tests](https://img.shields.io/badge/Tests-1563%20passing-brightgreen)](https://github.com/Haplee/gymlog/actions)
+[![Tests](https://img.shields.io/badge/Tests-1649%20passing-brightgreen)](https://github.com/Haplee/gymlog/actions)
+[![Version](https://img.shields.io/badge/Version-6.0.0-ffd93d)](https://github.com/Haplee/gymlog/releases)
 
 ---
 
-## Qué ofrece GymLog
+## Qué ofrece GymLog (v6.0.0)
+
+### 📸 Galería de Progreso y Comparador Antes/Después (Nuevo en v6.0)
+
+- **Check-ins visuales mensuales**: captura fotos de progreso desde cámara o galería con metadatos de pose (frontal, perfil, espalda, otra), fecha, peso corporal y notas.
+- **Compresión cliente**: redimensionado a 1440px máx, JPEG 82% calidad, validación de 5 MB y formatos JPEG/PNG/WebP.
+- **Múltiples fotos por pose/mes**: almacenamiento con timestamp único (`pose-timestamp.jpg`), eliminada la restricción de 1 foto por pose/mes.
+- **Comparador visual Antes/Después**: vista lado a lado y deslizador (slider reveal) con diferencia de días y Δ kg entre tomas.
+- **Visor a pantalla completa**: zoom, navegación anterior/siguiente, metadatos (pose, fecha, peso, notas) y acceso directo al comparador.
+- **Filtros y ordenación**: chips horizontales desplazables por pose con contador de fotos.
+- **Sincronización completa**: Supabase Storage (bucket privado, signed URLs 1h), tabla `progress_photos` con RLS, metadatos `photo_date`, `month_key`, `pose`, `weight_kg`, `notes`.
 
 ### Sesiones de fuerza
 
@@ -85,6 +96,17 @@
 | Mobile               | Capacitor 6 (iOS/Android)                              |
 | CI/CD                | GitHub Actions (lint, type-check, test, build, deploy) |
 
+### Sistema de diseño unificado y Android nativo (v6.0)
+
+| Capa                   | Tecnología                                                                                                                                                                                                                                                                                                                                                             |
+| ---------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Diseño**             | **Sistema de tokens semánticos** (`src/shared/styles/tokens.css` + `@theme inline` en `src/index.css`). Tokens CSS para colores, espaciado, tipografía, sombras, glassmorphism, motion (Apple-style springs), radio, z-index. Alias semánticos (`bg-surface`, `text-fg`, `border-line`, `text-accent`, etc.) usados en todos los componentes — cero valores hardcoded. |
+| **Modo oscuro/claro**  | Tokens duales (`:root` / `:root.light`), persistencia en localStorage, transiciones suaves con `prefers-color-scheme`.                                                                                                                                                                                                                                                 |
+| **Accesibilidad**      | Tokens `prefers-contrast: more` / `prefers-reduced-motion` / `prefers-reduced-transparency`, contraste AA+, `prefers-reduced-motion` desactiva animaciones Framer Motion.                                                                                                                                                                                              |
+| **Android nativo**     | Capacitor 6 + **edge-to-edge** con safe-areas (`env(safe-area-inset-*)` + variables CSS `--inset-top/bottom/left/right` con fallback `env()`). Safe-areas en `Modal.tsx` (overlay + panel), `Layout.tsx`, `AppDrawer.tsx`, `GuidePage.tsx`. WebView sincronizado con status bar nativa (`@capacitor/status-bar`).                                                      |
+| **Despliegue Android** | Script automatizado **`scripts/deploy-android.ps1`** con flags: `-SkipChecks` (salta type-check/lint), `-Clean` (limpia dist + `gradlew clean`), `-ClearAppData` (limpia datos app + SW cache), `-Screenshot` (captura auto 3s tras abrir). Flags combinables: `.\scripts\deploy-android.ps1 -Clean -ClearAppData -Screenshot`.                                        |
+| **Build PWA**          | `npm run build` → Vite + `vite-plugin-pwa` (Workbox `generateSW`, 142 assets, 5.3 MB precache, SW registration). Service Worker con precaché, runtime caching, offline-first para navegación.                                                                                                                                                                          |
+
 ### Base de datos — tablas clave
 
 | Tabla                | Propósito                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
@@ -140,15 +162,38 @@ pnpm dlx supabase start
 
 # 4. Desarrollo
 pnpm dev          # Vite dev server (http://localhost:5173)
-pnpm test         # Vitest (unit + integration)
-pnpm typecheck    # tsc --noEmit
+pnpm test         # Vitest (unit + integration) — 1649 tests
+pnpm type-check   # tsc -b --force (strict)
 pnpm lint         # ESLint + Prettier
 pnpm build        # Build producción (dist/)
+```
 
-# 5. Mobile (Capacitor)
-pnpm cap sync
+### 5. Mobile (Capacitor)
+
+```bash
+pnpm build:android   # npm run build && npx cap sync android
+pnpm apk             # build + gradlew assembleDebug
 pnpm cap open ios     # Xcode
 pnpm cap open android # Android Studio
+```
+
+### Script de despliegue Android automatizado
+
+```powershell
+# Despliegue completo (checks + build + sync + apk + install + launch)
+.\scripts\deploy-android.ps1
+
+# Saltar type-check + lint
+.\scripts\deploy-android.ps1 -SkipChecks
+
+# Limpieza profunda + wipe app data
+.\scripts\deploy-android.ps1 -Clean -ClearAppData
+
+# Captura de pantalla automática 3s tras abrir
+.\scripts\deploy-android.ps1 -Screenshot
+
+# Combinado
+.\scripts\deploy-android.ps1 -Clean -ClearAppData -Screenshot
 ```
 
 ### Migraciones
@@ -169,8 +214,10 @@ pnpm dlx supabase db push --remote --yes
 
 ```bash
 pnpm test              # watch mode
-pnpm test -- --run     # CI mode (1563 tests)
+pnpm test -- --run     # CI mode (1649 tests)
 pnpm test -- --coverage
+pnpm test -- --watch   # watch mode con UI
+pnpm test:coverage     # coverage report (v8)
 ```
 
 ---

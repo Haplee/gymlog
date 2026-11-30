@@ -19,16 +19,16 @@ function getAcwrStatus(acwr: number): AcwrStatus {
   if (acwr > 1.3) {
     return {
       label: 'SOBRECARGA',
-      badgeClass: 'bg-rose-500/10 text-rose-400 border-rose-500/30',
-      accentColor: 'text-rose-400',
-      icon: <AlertTriangle className="w-3.5 h-3.5 text-rose-400" />,
+      badgeClass: 'bg-red-500/10 text-red-400 border-red-400/30',
+      accentColor: 'text-red-400',
+      icon: <AlertTriangle className="w-3.5 h-3.5 text-red-400" />,
       advice: 'Fatiga neuromuscular acumulada. Prioriza Zona 2 o descarga de accesorios.',
     };
   }
   if (acwr < 0.8) {
     return {
       label: 'DESCARGA / BAJO',
-      badgeClass: 'bg-amber-500/10 text-amber-400 border-amber-500/30',
+      badgeClass: 'bg-amber-500/10 text-amber-400 border-amber-400/30',
       accentColor: 'text-amber-400',
       icon: <TrendingDown className="w-3.5 h-3.5 text-amber-400" />,
       advice: 'Estímulo agudo por debajo de tu base crónica. Margen para sesión intensa.',
@@ -36,7 +36,7 @@ function getAcwrStatus(acwr: number): AcwrStatus {
   }
   return {
     label: 'ZONA ÓPTIMA',
-    badgeClass: 'bg-emerald-500/10 text-emerald-400 border-emerald-500/30',
+    badgeClass: 'bg-emerald-500/10 text-emerald-400 border-emerald-400/30',
     accentColor: 'text-emerald-400',
     icon: <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" />,
     advice: 'Equilibrio ideal entre tensión mecánica y recuperación autonómica.',
