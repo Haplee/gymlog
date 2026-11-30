@@ -511,6 +511,36 @@ export type Database = {
         };
         Relationships: [];
       };
+      health_connect_audit: {
+        Row: {
+          id: string;
+          user_id: string;
+          event_type: string;
+          record_types: string[];
+          record_count: number;
+          error_code: string | null;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          user_id: string;
+          event_type: string;
+          record_types?: string[];
+          record_count?: number;
+          error_code?: string | null;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          user_id?: string;
+          event_type?: string;
+          record_types?: string[];
+          record_count?: number;
+          error_code?: string | null;
+          created_at?: string;
+        };
+        Relationships: [];
+      };
       lift_analyses: {
         Row: {
           created_at: string;
@@ -593,6 +623,50 @@ export type Database = {
             columns: ['workout_set_id'];
             isOneToOne: false;
             referencedRelation: 'workout_sets';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      progress_photos: {
+        Row: {
+          id: string;
+          user_id: string;
+          photo_date: string;
+          month_key: string;
+          pose: 'front' | 'side' | 'back' | 'other';
+          storage_path: string;
+          weight_kg: number | null;
+          notes: string | null;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          user_id: string;
+          photo_date?: string;
+          month_key: string;
+          pose?: 'front' | 'side' | 'back' | 'other';
+          storage_path: string;
+          weight_kg?: number | null;
+          notes?: string | null;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          user_id?: string;
+          photo_date?: string;
+          month_key?: string;
+          pose?: 'front' | 'side' | 'back' | 'other';
+          storage_path?: string;
+          weight_kg?: number | null;
+          notes?: string | null;
+          created_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'progress_photos_user_id_fkey';
+            columns: ['user_id'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
             referencedColumns: ['id'];
           },
         ];
@@ -1144,6 +1218,10 @@ export type Database = {
       upsert_wearable_sleep: {
         Args: { p_rows: Json; p_user_id: string };
         Returns: number;
+      };
+      get_latest_user_weight: {
+        Args: { p_user_id: string };
+        Returns: number | null;
       };
     };
     Enums: {

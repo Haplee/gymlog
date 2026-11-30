@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { m } from 'framer-motion';
 import {
   Bell,
+  Camera,
   IconBook,
   IconDumbbell,
   IconGear,
@@ -14,6 +15,7 @@ import {
   IconWatch,
   X,
 } from '@shared/components/icons';
+import type { IconComponent } from '@shared/components/icons';
 import { COACH_UI_ENABLED } from '@features/coach/lib/featureFlag';
 import { GymLogLogo } from '@shared/components/ui';
 import { useProfile } from '@features/auth/hooks/useProfile';
@@ -56,12 +58,17 @@ export function AppDrawer({ onClose, onOpenSearch, unreadCount }: AppDrawerProps
   // después lo que se abre de vez en cuando.
   const groups: {
     title: string;
-    links: { to: string; Icon: typeof IconBook; label: string; badge?: boolean }[];
+    links: { to: string; Icon: IconComponent; label: string; badge?: boolean }[];
   }[] = [
     {
       title: t('nav.group_training'),
       links: [
         { to: '/user-stats', label: t('nav.progress'), Icon: IconTrophy },
+        {
+          to: '/stats?tab=progress-photos',
+          label: t('progressPhotos.gallery.title'),
+          Icon: Camera,
+        },
         { to: '/exercises', Icon: IconDumbbell, label: t('library.title') },
         { to: '/history', label: t('nav.history'), Icon: IconHistory },
       ],

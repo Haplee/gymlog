@@ -25,6 +25,7 @@ import { useBackgroundNotifications } from '@shared/hooks/useBackgroundNotificat
 import { useCapacitorListener } from '@shared/hooks/useCapacitorListener';
 import { Capacitor } from '@capacitor/core';
 import { initPredictiveBack, syncBackState } from '@shared/lib/backHandler';
+import { disableForceDark } from '@shared/lib/systemTheme';
 import { devLog, devError } from '@shared/lib/devtools';
 import { ErrorBoundary } from '@shared/components/ErrorBoundary';
 import { track } from '@vercel/analytics';
@@ -426,6 +427,9 @@ function AppRoutes() {
 
   // Inicializar tema al arrancar
   useEffect(() => {
+    // Desactivar Force Dark en Android WebView (evita inversión de colores)
+    disableForceDark();
+
     applyTheme();
     // Si el usuario eligió «Sistema», sincroniza el modo claro/oscuro del
     // sistema (valor inicial + cambios en caliente). Idempotente por sesión.

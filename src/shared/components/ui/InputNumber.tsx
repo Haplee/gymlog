@@ -142,7 +142,7 @@ export const InputNumber = forwardRef<HTMLInputElement, InputNumberProps>(functi
           'text-fg placeholder:text-fg-subtle text-base font-mono tabular-nums',
           'transition-all duration-100',
           'focus:outline-none focus:border-accent focus:ring-1 focus:ring-accent',
-          'disabled:opacity-50 disabled:cursor-not-allowed',
+          'disabled:opacity-100 disabled:bg-surface-2 disabled:text-fg disabled:cursor-not-allowed',
           error && 'border-error focus:border-error focus:ring-error',
           className,
         ].join(' ')}

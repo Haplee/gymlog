@@ -4,6 +4,8 @@
         <item name="colorPrimary">@color/colorPrimary</item>
         <item name="colorPrimaryDark">@color/colorPrimaryDark</item>
         <item name="colorAccent">@color/colorAccent</item>
+        <!-- Desactivar Force Dark a nivel de aplicación: el WebView puede heredar este tema -->
+        <item name="android:forceDarkAllowed">false</item>
     </style>
     <!-- NO usar DayNight: el tema de la app lo elige el usuario en Ajustes y vive
          en JS (settingsStore), no en el modo claro/oscuro del sistema. Con DayNight,
@@ -22,6 +24,9 @@
         <item name="android:enforceStatusBarContrast" tools:targetApi="29">false</item>
         <item name="android:enforceNavigationBarContrast" tools:targetApi="29">false</item>
         <item name="android:background">@null</item>
+        <!-- Desactivar Force Dark de Android: la app gestiona su propio tema (claro/oscuro)
+             en JS y usa variables CSS. Force Dark rompe colores, contraste y legibilidad. -->
+        <item name="android:forceDarkAllowed">false</item>
     </style>
     <!-- Variante clara para el arranque: MainActivity la aplica vía setTheme
          cuando la preferencia persistida es «claro» (o «sistema» en modo claro),
@@ -36,15 +41,21 @@
         <item name="android:enforceStatusBarContrast" tools:targetApi="29">false</item>
         <item name="android:enforceNavigationBarContrast" tools:targetApi="29">false</item>
         <item name="android:background">@null</item>
+        <!-- Desactivar Force Dark también en tema claro -->
+        <item name="android:forceDarkAllowed">false</item>
     </style>
     <style name="AppTheme.NoActionBarLaunch" parent="Theme.SplashScreen">
         <item name="windowSplashScreenBackground">#0A0A0B</item>
         <item name="windowSplashScreenAnimatedIcon">@drawable/ic_splash_logo_styled</item>
         <item name="postSplashScreenTheme">@style/AppTheme.NoActionBar</item>
+        <!-- Desactivar Force Dark en tema de lanzamiento (splash) -->
+        <item name="android:forceDarkAllowed">false</item>
     </style>
     <style name="AppTheme.NoActionBarLaunch.Light" parent="Theme.SplashScreen">
         <item name="windowSplashScreenBackground">@color/appBackgroundLight</item>
         <item name="windowSplashScreenAnimatedIcon">@drawable/ic_splash_logo_styled</item>
         <item name="postSplashScreenTheme">@style/AppTheme.NoActionBar.Light</item>
+        <!-- Desactivar Force Dark en tema de lanzamiento claro -->
+        <item name="android:forceDarkAllowed">false</item>
     </style>
 </resources>

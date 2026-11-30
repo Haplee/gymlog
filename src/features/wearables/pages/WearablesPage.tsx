@@ -9,6 +9,7 @@ import { useSettingsStore } from '@shared/stores/settingsStore';
 import { ConnectionCard } from '../components/ConnectionCard';
 import { HealthMetricsCard } from '../components/HealthMetricsCard';
 import { RecoveryCard } from '../components/RecoveryCard';
+import { HealthConnectAuditCard } from '../components/HealthConnectAuditCard';
 import { pickDaily, pickSleepFor } from '../utils/pickDaily';
 import { useWearableDaily, useWearableSleep } from '../hooks/useWearableConnections';
 import { useWearableSync } from '../hooks/useWearableSync';
@@ -151,6 +152,9 @@ export function WearablesPage() {
             </button>
           </div>
         </div>
+
+        {/* Historial de sincronización Health Connect */}
+        <HealthConnectAuditCard />
       </div>
 
       <HealthConsentDialog

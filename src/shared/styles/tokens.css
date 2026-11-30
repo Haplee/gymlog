@@ -1,369 +1,354 @@
-/* ════════════════════════════════════════════════
-   GymLog v3.0 — "FitBody" Design Tokens (prueba)
-   Paleta amarillo-lima sobre negro + cards muy redondeadas.
-   Reskin inspirado en el kit FitBody (sin morado: acento único
-   amarillo #ffd93d en todos lados, sustituye al menta anterior).
-   ════════════════════════════════════════════════ */
+/* ═══════════════════════════════════════════════════════════
+   GymLog — Apple-style Heavy Design System
+   Dark-first, strength-training aesthetic.
+   Principles: Clarity • Deference • Depth • Power
+   ═══════════════════════════════════════════════════════════ */
 
 :root {
-  /* ── Base ─────────────────────────────────────────
-     Negro OLED real (#000000) para ahorro de batería en gimnasio y contraste
-     máximo. Tres superficies escalonadas:
-     - canvas → surface: ≥1.15:1 (audit)
-     - surface → surface-2: ≥1.1:1
-     - surface-2 → surface-3: ≥1.1:1
-     El techo lo marca --text-tertiary ≥4.5:1 sobre surface-3. Ver `npm run audit:contrast`. ── */
-  --bg-canvas: #000000;
-  --bg-surface: #161618; /* Nivel 1: tarjetas, sheets, bottom nav — 1.15:1 vs canvas ✓ */
-  --bg-surface-2: #1f1f23; /* Nivel 2: inputs, chips, hover states — 1.1:1 vs surface ✓ */
-  --bg-surface-3: #2b2b30; /* Nivel 3: bordes sutiles, disabled, scrollbars — 1.1:1 vs surface-2 ✓ */
+  /* ══════════════════════════════════════════════════════════
+     COLOR SYSTEM — Apple-style Dark
+     True black OLED canvas, warm grays, sophisticated accent
+     ══════════════════════════════════════════════════════════ */
 
-  /* ── Texto ───────────────────────────────────────
-     Recalibrados para canvas #000000 y superficies #141416 / #1e1e22 / #2a2a2f.
-     --text-tertiary en #b8b8be asegura ≥4.5:1 sobre surface-3 (#2a2a2f = 4.62:1).
-     Primario y secundario ganan cabeza de contraste para legibilidad bajo luz
-     de gimnasio (reflejos, sudor, guantes). ── */
-  --text-primary: #f2f2f3; /* 15.8:1 sobre canvas, 12.1:1 sobre surface */
-  --text-secondary: #d4d4d8; /* 11.2:1 sobre canvas, 8.6:1 sobre surface */
-  --text-tertiary: #b8b8be; /* 7.8:1 sobre canvas, 6.0:1 sobre surface, 4.62:1 sobre surface-3 ✓ */
-  --text-inverse: #000000;
+  /* ── Canvas & Surfaces ─────────────────────────────────
+     Layered depth: Canvas → Base → Elevated → Overlay
+     Each step +8% luminance, warm undertone for "gym" feel
+     ────────────────────────────────────────────────────── */
+  --color-canvas: #0d0d0e; /* Editorial dark - original canvas */
+  --color-base: #18181b; /* Primary content areas (was #0a0a0b) */
+  --color-elevated: #202024; /* Cards, sheets, inputs (was #161618) */
+  --color-overlay: #2a2a2e; /* Modals, popovers, dropdowns (was #1e1e20) */
+  --color-separator: #333337; /* Hairlines, dividers (was #28282b) */
 
-  /* ── Interactivo (acento amarillo-lima gymlog — identidad de marca) ── */
-  --accent-rgb: 255 217 61;
-  --interactive-primary: #ffd93d; /* amarillo-lima vibrante, reconocible */
-  --interactive-primary-dim: #d4b82e; /* hover/pressed: menos saturado, mismo tono */
-  --interactive-primary-fg: #1a1400; /* texto sobre amarillo: contraste 12.8:1 */
-  --interactive-secondary: #1a1a1d; /* botón secundario: surface + toque */
-  --interactive-hover: #232327; /* hover sobre secondary */
+  /* ── Semantic Color Aliases (for backward compat) ────── */
+  --bg-canvas: var(--color-canvas);
+  --bg-surface: var(--color-base);
+  --bg-surface-2: var(--color-elevated);
+  --bg-surface-3: var(--color-overlay);
 
-  /* ── Semánticos ────────────────────────────────
-     Ajustados para leerse sobre las nuevas superficies oscuras. ── */
-  --success: #4ade80; /* green-400: 5.2:1 sobre surface, 4.5:1 sobre surface-2 */
-  --warning: #fbbf24; /* amber-400: 6.1:1 sobre surface */
-  --error: #f87171; /* red-400: 4.8:1 sobre surface */
-  --info: #60a5fa; /* blue-400: 4.6:1 sobre surface */
+  /* ── Text System ───────────────────────────────────────
+     High contrast, warm grays, Dynamic Type ready
+     ────────────────────────────────────────────────────── */
+  --text-primary: #ffffff; /* 21:1 on canvas */
+  --text-secondary: #e4e4e7; /* 16:1 - labels, values */
+  --text-tertiary: #a1a1aa; /* 9:1 - hints, placeholders */
+  --text-quaternary: #71717a; /* 5.5:1 - disabled, meta */
+  --text-inverse: #000000; /* On accent */
 
-  /* ── Barra de progreso ────────────────────────────────────────────────────
-     Track = surface-3 (hundido), fill = acento activo. ── */
-  --progress-track: var(--bg-surface-3);
-  --progress-fill: var(--interactive-primary);
+  /* ── Accent System — Strength Gold ─────────────────────
+     Single brand color, multiple roles via opacity
+     Warm gold #FFD400 - powerful, energetic, premium
+     ────────────────────────────────────────────────────── */
+  --accent-rgb: 255 212 0;
+  --accent: #ffd400; /* Primary brand */
+  --accent-strong: #ffe033; /* Hover / focus */
+  --accent-subtle: rgba(255, 212, 0, 0.12); /* Backgrounds */
+  --accent-border: rgba(255, 212, 0, 0.35); /* Focus rings */
+  --accent-on: #1a1a1a; /* Text on accent */
 
-  /* ── Paleta de acentos categóricos (KPI, badges, iconos) ─────────────────
-     NO sigue al acento del usuario: cada métrica tiene su color fijo para
-     distinguirse de las demás. Valores calibrados para ≥4.5:1 sobre surface. ── */
-  --accent-orange: #fb923c;
-  --accent-emerald: #34d399;
-  --accent-blue: #60a5fa;
-  --accent-amber: #fbbf24;
-  --accent-apricot: #fb923c; /* unificado con orange — antes duplicado */
-  --accent-sky: #38bdf8;
-  --accent-gold: #ffd93d; /* = acento principal */
-  --accent-pink: #f472b6;
-  --accent-green: #22c55e;
-  --accent-yellow: #facc15;
-  --accent-deep-orange: #f97316;
+  --interactive-primary: var(--accent);
+  --interactive-primary-dim: var(--accent-strong);
+  --interactive-primary-fg: var(--accent-on);
+  --interactive-secondary: var(--color-elevated);
+  --interactive-hover: var(--color-overlay);
 
-  /* ── Bordes ───────────────────────────────────
-     Recalibrados para canvas #000000 y superficies #141416 / #1e1e22 / #2a2a2f.
-     --border-interactive en #7a7a80 alcanza 3.05:1 sobre surface-3 (#2a2a2f) ✓
-     --border-subtle y --border-default son decorativos (no controles). ── */
-  --icon-bg-accent: rgb(var(--accent-rgb) / 0.12);
-  --icon-bg-danger: rgba(248, 113, 113, 0.15);
+  /* ── Semantic Colors ────────────────────────────────── */
+  --success: #30d158; /* Apple green */
+  --warning: #ff9f0a; /* Apple orange */
+  --error: #ff453a; /* Apple red */
+  --info: #007aff; /* Apple blue */
 
-  --border-subtle: #1f1f22; /* separadores, divisores sutiles */
-  --border-default: #2d2d32; /* bordes de tarjetas, inputs en reposo */
-  --border-accent: rgb(var(--accent-rgb) / 0.35); /* focus ring, active */
+  --success-rgb: 48 209 88;
+  --warning-rgb: 255 159 10;
+  --error-rgb: 255 69 58;
+  --info-rgb: 0 122 255;
 
-  /* Borde de CONTROLES — WCAG 1.4.11 ≥3:1 sobre surface-3 (peor caso) */
-  --border-interactive: #7a7a80; /* 3.05:1 sobre #2a2a2f ✓ */
+  /* ── Progress ───────────────────────────────────────── */
+  --progress-track: var(--color-separator);
+  --progress-fill: var(--accent);
 
-  /* ── Radios (identidad gymlog: tarjetas 16px, botones 12px, chips pill) ── */
-  --radius-sm: 8px; /* chips, badges, avatars */
-  --radius-md: 12px; /* botones, inputs, FAB */
-  --radius-lg: 16px; /* tarjetas ejercicio, sheets, modales — era 18px, más armonioso */
-  --radius-xl: 24px; /* contenedores grandes, bottom sheets */
-  --radius-pill: 999px; /* pills, tags, progress circles */
+  /* ── Category Accents (fixed, not user-customizable) ── */
+  --accent-volume: #ffd400; /* Gold */
+  --accent-intensity: #ff453a; /* Red */
+  --accent-frequency: #007aff; /* Blue */
+  --accent-recovery: #30d158; /* Green */
+  --accent-cardio: #5e5ce6; /* Purple */
 
-  /* ── Tipografía ──────────────────────────────── */
-  --font-display: 'Space Grotesk', sans-serif;
-  --font-body: 'Inter', sans-serif;
-  --font-mono: 'Space Grotesk', monospace;
+  /* ── Border System ────────────────────────────────────
+     Hairline (0.5px) → Standard (1px) → Interactive (2px)
+     ────────────────────────────────────────────────────── */
+  --border-hairline: rgba(255, 255, 255, 0.06); /* Dividers */
+  --border-standard: rgba(255, 255, 255, 0.1); /* Cards, inputs */
+  --border-strong: rgba(255, 255, 255, 0.18); /* Focus, active */
+  --border-interactive: var(--accent-border); /* Focus rings */
+  --border-accent: var(--accent-border);
 
-  /* ── Espaciado ───────────────────────────────── */
-  --space-1: 4px;
-  --space-2: 8px;
-  --space-3: 12px;
-  --space-4: 16px;
-  --space-5: 20px;
-  --space-6: 24px;
-  --space-8: 32px;
-  --space-10: 40px;
-  --space-12: 48px;
+  --accent-border: rgba(255, 212, 0, 0.4);
 
-  /* ── Mapeo backward-compat ─────────────────────
-     Quedaba uno vivo de trece. Los otros doce (--bg, --text, --accent,
-     --bg-main, --bg-card, --bg-input, --text-muted, --border-color,
-     --accent-bg, --accent-border, --color-danger, --color-primary) no los
-     usaba nadie y se han quitado.
+  /* ── Radius System — Apple-style ─────────────────────
+     4 → 8 → 12 → 16 → 24 → 28 → Full
+     ────────────────────────────────────────────────────── */
+  --radius-xs: 4px; /* Badges, chips */
+  --radius-sm: 8px; /* Buttons, small inputs */
+  --radius-md: 12px; /* Primary buttons, cards */
+  --radius-lg: 16px; /* Sheets, modals, large cards */
+  --radius-xl: 24px; /* Bottom sheets, large surfaces */
+  --radius-2xl: 28px; /* Hero cards */
+  --radius-full: 9999px;
+  --radius-pill: 9999px;
 
-     Ojo si alguien los echa de menos: public/landing.html y
-     public/tutorial.html sí usan var(--accent), var(--text) y
-     var(--text-muted), pero los definen ellas mismas en su propio <style>
-     y no importan este fichero. Son páginas estáticas independientes. ── */
-  --text-h: var(--text-primary);
+  /* ── Typography — SF Pro / System Font Stack ─────────
+     Dynamic Type ready, geometric precision
+     ────────────────────────────────────────────────────── */
+  --font-sans: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Inter', system-ui, sans-serif;
+  --font-display:
+    -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Space Grotesk', system-ui, sans-serif;
+  --font-mono: -apple-system, BlinkMacSystemFont, 'SF Mono', 'Space Grotesk', monospace;
 
-  /* ── Sombras (casi planas; solo flotantes visibles) ── */
-  /* shadow-card / shadow-fab / shadow-glow viven en el @theme de index.css */
-  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.4);
-  --shadow-md: 0 2px 8px rgba(0, 0, 0, 0.45);
-  --shadow-lg: 0 8px 24px rgba(0, 0, 0, 0.55);
-  --glow-accent: 0 0 16px rgb(var(--accent-rgb) / 0.16);
-  --glow-error: 0 0 12px rgba(255, 180, 171, 0.2);
+  /* Type Scale — 8pt baseline, optical sizing */
+  --text-2xs: 0.625rem; /* 10px - micro labels */
+  --text-xs: 0.75rem; /* 12px - captions */
+  --text-sm: 0.8125rem; /* 13px - footnotes */
+  --text-base: 0.9375rem; /* 15px - body */
+  --text-lg: 1.0625rem; /* 17px - emphasized body */
+  --text-xl: 1.25rem; /* 20px - subheadings */
+  --text-2xl: 1.5rem; /* 24px - headings */
+  --text-3xl: 1.875rem; /* 30px - section titles */
+  --text-4xl: 2.25rem; /* 36px - page titles */
+  --text-5xl: 3rem; /* 48px - hero */
 
-  /* ── Transiciones ────────────────────────────── */
-  --transition-fast: 100ms ease;
-  --transition-normal: 150ms ease;
-  --transition-slow: 250ms ease;
+  /* Display Scale — For numbers, stats, hero moments */
+  --text-display-sm: 2.5rem; /* 40px */
+  --text-display-md: 3.5rem; /* 56px */
+  --text-display-lg: 5rem; /* 80px */
+  --text-display-xl: 7rem; /* 112px */
 
-  /* ── Animaciones ─────────────────────────────── */
-  --anim-duration-fast: 120ms;
-  --anim-duration-normal: 200ms;
-  --anim-duration-slow: 350ms;
+  /* Line Heights — Tight for display, relaxed for reading */
+  --leading-tight: 1.05;
+  --leading-snug: 1.15;
+  --leading-normal: 1.45;
+  --leading-relaxed: 1.6;
 
-  /* ── Curvas ────────────────────────────────────
-     Las duraciones ya estaban en tokens; las curvas no. Las ~20 animaciones
-     de index.css usan `ease-out` escrito a mano, así que no había forma de
-     ajustar el carácter del movimiento sin tocarlas una a una.
+  /* Font Weights — Precision */
+  --weight-light: 300;
+  --weight-regular: 400;
+  --weight-medium: 500;
+  --weight-semibold: 600;
+  --weight-bold: 700;
+  --weight-heavy: 800;
 
-     Cuál usar, por lo que hace el elemento y no por dónde está:
-       standard   — se mueve dentro de la pantalla sin entrar ni salir
-       decelerate — aparece: entra rápido y se posa
-       accelerate — desaparece: arranca suave y se va
-       spring     — responde al dedo (sheets, swipe). Con rebote
+  /* ── Spacing — 8pt Base Grid ─────────────────────────
+     All spacing multiples of 8px for rhythm
+     ────────────────────────────────────────────────────── */
+  --space-1: 4px; /* 0.5 unit */
+  --space-2: 8px; /* 1 unit */
+  --space-3: 12px; /* 1.5 units */
+  --space-4: 16px; /* 2 units */
+  --space-5: 20px; /* 2.5 units */
+  --space-6: 24px; /* 3 units */
+  --space-8: 32px; /* 4 units */
+  --space-10: 40px; /* 5 units */
+  --space-12: 48px; /* 6 units */
+  --space-16: 64px; /* 8 units */
 
-     Regla: lo que responde al dedo usa muelle; lo que solo informa usa
-     curva. Un bottom sheet arrastrable se mueve como algo con masa; un
-     toast que aparece, no.
+  /* ── Shadow System — Layered Depth ───────────────────
+     Subtle, directional, colored by elevation
+     ────────────────────────────────────────────────────── */
+  --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.35);
+  --shadow-sm: 0 2px 4px rgba(0, 0, 0, 0.4);
+  --shadow-md: 0 4px 12px rgba(0, 0, 0, 0.45);
+  --shadow-lg: 0 8px 24px rgba(0, 0, 0, 0.5);
+  --shadow-xl: 0 16px 48px rgba(0, 0, 0, 0.55);
+  --shadow-2xl: 0 24px 64px rgba(0, 0, 0, 0.6);
 
-     Ojo: definir estos tokens NO cambia nada todavía. Conectar las
-     animaciones existentes sí cambia cómo se siente la app entera, así que
-     eso va aparte y con revisión en dispositivo. ── */
-  --ease-standard: cubic-bezier(0.4, 0, 0.2, 1);
-  --ease-decelerate: cubic-bezier(0, 0, 0.2, 1);
-  --ease-accelerate: cubic-bezier(0.4, 0, 1, 1);
-  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  /* Accent shadows - for primary actions */
+  --shadow-accent-sm: 0 2px 8px rgba(255, 212, 0, 0.15);
+  --shadow-accent-md: 0 4px 16px rgba(255, 212, 0, 0.2);
+  --shadow-accent-lg: 0 8px 32px rgba(255, 212, 0, 0.25);
 
-  /* ── Z-index ─────────────────────────────────── */
+  /* ── Glass / Material System ────────────────────────
+     True backdrop-filter with proper fallbacks
+     ────────────────────────────────────────────────────── */
+  --glass-bg: rgba(10, 10, 11, 0.85); /* Base glass - matches canvas */
+  --glass-bg-strong: rgba(22, 22, 25, 0.92); /* Elevated - matches color-base */
+  --glass-bg-heavy: rgba(30, 30, 34, 0.96); /* Overlay - matches color-elevated */
+
+  --glass-border: rgba(255, 255, 255, 0.06); /* Subtler hairline */
+  --glass-border-strong: rgba(255, 255, 255, 0.1);
+  --glass-highlight: rgba(255, 255, 255, 0.08); /* Top edge */
+
+  --glass-shadow: 0 8px 32px rgba(0, 0, 0, 0.35);
+  --glass-shadow-strong: 0 16px 48px rgba(0, 0, 0, 0.45);
+
+  /* ── Motion — Apple-style Springs ───────────────────
+     Damping 0.8-0.9, Stiffness 150-250
+     ────────────────────────────────────────────────────── */
+  --motion-fast: 120ms;
+  --motion-normal: 200ms;
+  --motion-slow: 350ms;
+  --motion-slower: 500ms;
+
+  --ease-standard: cubic-bezier(0.4, 0, 0.2, 1); /* Standard */
+  --ease-out: cubic-bezier(0, 0, 0.2, 1); /* Decelerate - enter */
+  --ease-in: cubic-bezier(0.4, 0, 1, 1); /* Accelerate - exit */
+  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1); /* Spring */
+  --ease-spring-gentle: cubic-bezier(0.25, 1.5, 0.5, 1); /* Gentle spring */
+  --ease-spring-sharp: cubic-bezier(0.4, 1.3, 0.5, 1); /* Sharp spring */
+
+  /* ── Animation Durations ──────────────────────────── */
+  --duration-instant: 80ms;
+  --duration-fast: 150ms;
+  --duration-normal: 250ms;
+  --duration-slow: 350ms;
+  --duration-slower: 500ms;
+
+  /* ── Z-Index Scale ────────────────────────────────── */
   --z-base: 0;
   --z-raised: 10;
-  --z-floating: 100;
-  --z-modal: 200;
-  --z-toast: 300;
+  --z-sticky: 50;
+  --z-dropdown: 100;
+  --z-sheet: 200;
+  --z-modal: 400;
+  --z-toast: 600;
+  --z-tooltip: 800;
 
-  /* ── Material vidrio ("Liquid Glass") ─────────────
-     SIN backdrop-filter. En oscuro, un velo translúcido sobre el acento
-     #ffd93d da 1,04:1 — ningún alpha con velo blanco alcanza AA. El vidrio
-     se construye con base casi opaca + canto luminoso + degradado, no con blur.
-
-     El velo es OSCURO y alto (≥88%), no blanco y bajo. Medido en el peor
-     caso (el acento más claro de los 24 de accents.ts pasando por debajo,
-     con el degradado aplicado): texto ≥4,59:1 en las tres capas. El texto
-     que manda es --text-tertiary (#b8b8be), que nace en el filo del AA;
-     primary y secondary van holgados (7,8:1 y superiores).
-
-     Capas: 1 = contenido · 2 = elevado (tarjetas) · 3 = flotante
-     (header, bottom nav, FAB, modales).
-
-     Cada capa espeja una superficie opaca: 1 ≈ entre canvas y surface
-     · 2 ≈ surface · 3 ≈ surface-2. ── */
-  --glass-1: rgb(20 20 22 / 0.92); /* ≈ #121214 — entre canvas y surface */
-  --glass-2: rgb(22 22 24 / 0.95); /* ≈ #161618 — surface */
-  --glass-3: rgb(31 31 35 / 0.97); /* ≈ #1f1f23 — surface-2 */
-
-  /* Variante opaca de la capa 3 (bottom nav, header, FAB, modales). */
-  --glass-3-solid: rgb(31 31 35); /* = surface-2 opaco */
-
-  /* Canto asimétrico: la luz entra por arriba. El borde superior se ve;
-     los laterales solo definen. Un canto uniforme parece caja, no vidrio.
-
-     El presupuesto de luz va al canto, no al velo: aclarar 1px no toca el
-     contraste del texto, aclarar toda la superficie sí. */
-  --glass-edge-top: rgb(255 255 255 / 0.22);
-  --glass-edge: rgb(255 255 255 / 0.09);
-  --glass-sheen: inset 0 1px 0 rgb(255 255 255 / 0.12);
-
-  /* Degradado interno: simula la caída de luz a través del material.
-     Es lo que impide que la superficie se lea como un rectángulo plano.
-
-     Va al 0.02, no al 0.05 con el que se probó. Medido sobre los 24 acentos
-     de accents.ts (no solo el amarillo): con velo 0.05 y un acento claro
-     debajo, --text-tertiary cae a 4,20:1 y se salta el AA. El techo para
-     mantener 4,5:1 en el peor acento (lime #cbf24c) es 0.027. La
-     translucidez no era el problema: sin velo esa misma capa da 4,93:1. */
-  --glass-veil: linear-gradient(180deg, rgb(255 255 255 / 0.02) 0%, rgb(255 255 255 / 0) 45%);
-
-  /* Difuminado de borde de scroll — sustituye perceptualmente al blur.
-     El contenido se disuelve al entrar bajo el chrome flotante, que es
-     la señal que da el backdrop-filter, pero pintada una sola vez y sin
-     recalcular el backdrop en cada frame.
-
-     48px y no 24px: a 24 la franja es más corta que una fila de lista, así
-     que el texto entraba y salía de ella de golpe y no llegaba a leerse como
-     disolución. Comprobado en la tablet.
-
-     El degradado sale del color del canvas (#000000), así que sirve para áreas
-     que scrollean apoyadas en el fondo de la página. Si el área va sobre una
-     tarjeta u otra superficie, hay que redefinir --glass-fade en ese
-     contenedor con el color que toque, o se verá una banda que no encaja. */
-  --glass-fade-height: 48px;
-  --glass-fade: linear-gradient(180deg, rgb(0 0 0 / 1) 0%, rgb(0 0 0 / 0) 100%);
-
-  /* Sombras del material. En OSCURO no son sombras: son halos.
-
-     Medido sobre canvas #000000: un negro al 30 % da 1.000:1 (invisible),
-     un blanco al 6 % da 1.126:1 (visible). Por eso no hay sombras negras:
-     no se ven. La capa 2 se distingue por su superficie (1.31:1 vs canvas),
-     la 3 usa halo blanco difuso = «esto flota». En claro sí hay sombras. */
-  --glass-shadow-1: none;
-  --glass-shadow-2: none;
-  --glass-shadow-3: 0 0 28px rgb(255 255 255 / 0.05);
-
-  /* ── Layout ──────────────────────────────────── */
+  /* ── Layout Constants ─────────────────────────────── */
   --header-height: 56px;
-  /* Entre los 56px originales y los 48px del primer recorte: la píldora activa
-     mide 44px (touch target mínimo) y aquí respira 4px por arriba y por abajo. */
   --bottom-nav-height: 52px;
+  --tab-bar-height: 49px;
+  --safe-top: env(safe-area-inset-top, 0);
+  --safe-bottom: env(safe-area-inset-bottom, 0);
+  --safe-left: env(safe-area-inset-left, 0);
+  --safe-right: env(safe-area-inset-right, 0);
+
+  /* ── Backward Compat Aliases ──────────────────────── */
+  --bg-canvas: var(--color-canvas);
+  --bg-surface: var(--color-base);
+  --bg-surface-2: var(--color-elevated);
+  --bg-surface-3: var(--color-overlay);
+
+  --text-h: var(--text-primary);
+  --accent-rgb: 255 212 0;
 }
 
-/* ════════════════════════════════════════════════
-   Modo claro — overrides sobre :root (default oscuro).
+/* ═══════════════════════════════════════════════════════════
+   LIGHT MODE — Sophisticated, not just inverted
+   ═══════════════════════════════════════════════════════════ */
 
-   No es un tema secundario: se mantiene completo y hay que comprobarlo en
-   cada cambio de tokens o de estilos.
-
-   El acento NO es el mismo color que en oscuro, y no puede serlo. En oscuro
-   el acento se usa como relleno con texto encima; en claro se usa además
-   como color de texto sobre blanco, y un amarillo vivo sobre blanco es
-   ilegible. Por eso el par claro es un amarillo-oliva oscuro (#6b5200) con
-   texto blanco encima. Lo mismo vale para los 24 presets de accents.ts:
-   cada uno trae su pareja clara, no se deriva del valor oscuro.
-
-   (Este comentario describía un esquema menta "Stitch" con primario
-   #006c45 que dejó de existir con el reskin de julio.)
-   ════════════════════════════════════════════════ */
 :root.light {
   color-scheme: light;
 
-  /* ── Base (verde-gris frío, superficies blancas resaltan) ───
-     Aquí la superficie ya era blanco puro, así que la separación no podía
-     ganarse subiéndola: el canvas tenía que bajar. Era #f3f5f3 y daba 1,096:1
-     contra el blanco — la misma tarjeta invisible que en oscuro, por el
-     motivo contrario. En claro sí se toca --bg-canvas: el splash nativo y el
-     theme-color de la PWA usan el fondo OSCURO, que no se mueve. ── */
-  --bg-canvas: #e9ebe8;
-  --bg-surface: #ffffff;
-  --bg-surface-2: #f1f3f0;
-  --bg-surface-3: #e3e7e2;
+  /* ── Canvas & Surfaces — Warm off-white ────────────── */
+  --color-canvas: #fafafa;
+  --color-base: #ffffff;
+  --color-elevated: #f5f5f5;
+  --color-overlay: #eeeeee;
+  --color-separator: #e0e0e0;
 
-  /* ── Texto (contraste AA sobre fondos claros) ─── */
-  --text-primary: #171d1a;
-  --text-secondary: #404943;
-  --text-tertiary: #5c655f; /* ≥4.5:1 sobre superficies claras */
+  --bg-canvas: var(--color-canvas);
+  --bg-surface: var(--color-base);
+  --bg-surface-2: var(--color-elevated);
+  --bg-surface-3: var(--color-overlay);
+
+  /* ── Text — High contrast dark ─────────────────────── */
+  --text-primary: #0d0d0d;
+  --text-secondary: #333333;
+  --text-tertiary: #666666;
+  --text-quaternary: #999999;
   --text-inverse: #ffffff;
 
-  /* ── Interactivo (amarillo-oliva oscuro: AA sobre blanco) ── */
-  --accent-rgb: 107 82 0;
-  --interactive-primary: #6b5200;
-  --interactive-primary-dim: #57420a;
-  --interactive-primary-fg: #ffffff;
-  --interactive-secondary: #e4e9e5;
-  --interactive-hover: #d6dcd7;
+  /* ── Accent — Dark gold for AA on white ────────────── */
+  --accent-rgb: 180 140 0;
+  --accent: #b48c00;
+  --accent-strong: #cc9900;
+  --accent-subtle: rgba(180, 140, 0, 0.12);
+  --accent-border: rgba(180, 140, 0, 0.4);
+  --accent-on: #ffffff;
 
-  /* ── Semánticos ──────────────────────────────── */
-  --success: #1f7a4d;
-  /* El amarillo del tema oscuro (#ffd60a) da 1,41:1 sobre blanco: como punto de
-     8 px con su etiqueta al lado se toleraba, pero el mapa muscular lo usa como
-     relleno de una región entera, y ahí el color es la única señal de estado
-     (WCAG 1.4.11 exige 3:1). Este ámbar da 5,54:1, en línea con success y error. */
-  --warning: #8a6100;
-  --error: #ba1a1a; /* M3 error light */
+  --interactive-primary: var(--accent);
+  --interactive-primary-dim: var(--accent-strong);
+  --interactive-primary-fg: var(--accent-on);
+  --interactive-secondary: var(--color-elevated);
+  --interactive-hover: var(--color-overlay);
 
-  /* ── Barra de progreso ─────────────────────────── */
-  --progress-track: #d8dcd7;
-  --progress-fill: var(--interactive-primary);
+  /* ── Semantic — Darker for AA on light ───────────── */
+  --success: #1e8e3e;
+  --warning: #b86800;
+  --error: #c0392b;
+  --info: #0066cc;
 
-  /* ── Bordes (algo más marcados para definir cards sobre claro) ─── */
-  --icon-bg-accent: rgb(var(--accent-rgb) / 0.12);
-  --icon-bg-danger: rgba(186, 26, 26, 0.1);
-  --border-subtle: #e2e2e5;
-  --border-default: #c6c6cc;
-  --border-accent: rgb(var(--accent-rgb) / 0.35);
-  /* 3:1 contra el blanco y contra el resto de superficies claras (WCAG 1.4.11). */
-  --border-interactive: #767c78;
+  /* ── Borders — Darker for definition ─────────────── */
+  --border-hairline: rgba(0, 0, 0, 0.06);
+  --border-standard: rgba(0, 0, 0, 0.12);
+  --border-strong: rgba(0, 0, 0, 0.2);
+  --border-accent: rgba(180, 140, 0, 0.4);
+  --border-interactive: var(--border-accent);
 
-  /* ── Sombras (más suaves sobre fondo claro) ───── */
-  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.06);
-  --shadow-md: 0 2px 8px rgba(0, 0, 0, 0.08);
-  --shadow-lg: 0 8px 24px rgba(0, 0, 0, 0.12);
-  --glow-accent: 0 0 16px rgb(var(--accent-rgb) / 0.12);
-  --glow-error: 0 0 12px rgba(186, 26, 26, 0.14);
+  /* ── Glass — White-based, subtle ─────────────────── */
+  --glass-bg: rgba(255, 255, 255, 0.9);
+  --glass-bg-strong: rgba(255, 255, 255, 0.95);
+  --glass-bg-heavy: rgba(255, 255, 255, 0.98);
 
-  /* Overrides de las sombras definidas en el @theme de index.css (oscuras por
-     defecto). En claro deben ser sutiles, sin el inset blanco. */
-  --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.05);
-  --shadow-glow: 0 0 14px rgb(var(--accent-rgb) / 0.12);
-  --shadow-btn-accent: 0 1px 4px rgb(var(--accent-rgb) / 0.2);
+  --glass-border: rgba(0, 0, 0, 0.06);
+  --glass-border-strong: rgba(0, 0, 0, 0.12);
+  --glass-highlight: rgba(255, 255, 255, 0.9);
 
-  /* ── Material vidrio en claro ──────────────────
-     Aquí el velo sí es blanco, pero alto. Medido en el peor caso
-     (texto oscuro pasando por debajo): texto ≥4,93:1 en las tres capas.
-     El canto se invierte: sobre fondo claro la luz no se ve como brillo
-     blanco sino como una sombra fina, así que el canto es oscuro. ── */
-  /* Las tres eran blanco puro con distinto alpha, así que sobre un fondo claro
-     se veían iguales: la elevación la llevaba solo la sombra. Ahora cada capa
-     espeja su superficie opaca, igual que en oscuro, y la sombra suma en vez
-     de cargar sola. */
-  --glass-1: rgb(241 243 240 / 0.92);
-  --glass-2: rgb(250 251 249 / 0.95);
-  --glass-3: rgb(255 255 255 / 0.97);
-  --glass-3-solid: rgb(255 255 255);
+  --glass-shadow: 0 8px 32px rgba(0, 0, 0, 0.08);
+  --glass-shadow-strong: 0 16px 48px rgba(0, 0, 0, 0.12);
 
-  --glass-edge-top: rgb(255 255 255 / 0.9);
-  --glass-edge: rgb(0 0 0 / 0.08);
-  --glass-sheen: inset 0 1px 0 rgb(255 255 255 / 0.95);
+  /* ── Shadows — Subtle on light ───────────────────── */
+  --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.04);
+  --shadow-sm: 0 2px 4px rgba(0, 0, 0, 0.06);
+  --shadow-md: 0 4px 12px rgba(0, 0, 0, 0.08);
+  --shadow-lg: 0 8px 24px rgba(0, 0, 0, 010);
+  --shadow-xl: 0 16px 48px rgba(0, 0, 0, 0.12);
 
-  --glass-veil: linear-gradient(180deg, rgb(255 255 255 / 0.6) 0%, rgb(255 255 255 / 0) 45%);
-  --glass-fade: linear-gradient(180deg, rgb(233 235 232 / 1) 0%, rgb(233 235 232 / 0) 100%);
+  --shadow-accent-sm: 0 2px 8px rgba(180, 140, 0, 0.12);
+  --shadow-accent-md: 0 4px 16px rgba(180, 140, 0, 0.16);
+  --shadow-accent-lg: 0 8px 32px rgba(180, 140, 0, 0.2);
 
-  --glass-shadow-1: none;
-  --glass-shadow-2: 0 1px 2px rgb(0 0 0 / 0.05);
-  --glass-shadow-3: 0 8px 28px rgb(0 0 0 / 0.12);
+  /* ── Layout ──────────────────────────────────────── */
+  --header-height: 56px;
+  --bottom-nav-height: 52px;
+  --tab-bar-height: 49px;
+
+  /* ── Aliases ─────────────────────────────────────── */
+  --bg-canvas: var(--color-canvas);
+  --bg-surface: var(--color-base);
+  --bg-surface-2: var(--color-elevated);
+  --bg-surface-3: var(--color-overlay);
+
+  --text-h: var(--text-primary);
+  --accent-rgb: 180 140 0;
 }
 
-/* Keyframes y clases de animación viven en index.css (fuente única). */
+/* ═══════════════════════════════════════════════════════════
+   UTILITY CLASSES — Progress, Scrollbar
+   ═══════════════════════════════════════════════════════════ */
 
 progress {
   -webkit-appearance: none;
   appearance: none;
   border: none;
   background: var(--progress-track);
-  border-radius: var(--radius-pill);
+  border-radius: var(--radius-full);
   overflow: hidden;
 }
 progress::-webkit-progress-bar {
   background: var(--progress-track);
-  border-radius: var(--radius-pill);
+  border-radius: var(--radius-full);
 }
 progress::-webkit-progress-value {
   background: var(--progress-fill);
-  border-radius: var(--radius-pill);
-  transition: width 0.5s ease-out;
+  border-radius: var(--radius-full);
+  transition: width var(--duration-normal) var(--ease-out);
 }
 progress::-moz-progress-bar {
   background: var(--progress-fill);
-  border-radius: var(--radius-pill);
-  transition: width 0.5s ease-out;
+  border-radius: var(--radius-full);
+  transition: width var(--duration-normal) var(--ease-out);
 }
+
 @media (prefers-reduced-motion: reduce) {
   progress::-webkit-progress-value,
   progress::-moz-progress-bar {

@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next';
-import { Edit, X } from '@shared/components/icons';
+import { Edit, X, ChevronUp, ChevronDown } from '@shared/components/icons';
 import {
   DndContext,
   closestCenter,
@@ -54,12 +54,24 @@ function SortableRow({
   encadenado,
   onRemove,
   onEdit,
+  index,
+  totalLength,
+  onMoveUp,
+  onMoveDown,
 }: {
   exercise: RoutineExercise;
   /** Comparte superserie con la fila de arriba. */
   encadenado: boolean;
   onRemove: () => void;
   onEdit?: () => void;
+  /** Posición actual en la lista (0-based). */
+  index: number;
+  /** Longitud total de la lista. */
+  totalLength: number;
+  /** Mover el ejercicio una posición hacia arriba. */
+  onMoveUp?: () => void;
+  /** Mover el ejercicio una posición hacia abajo. */
+  onMoveDown?: () => void;
 }) {
   const { t } = useTranslation();
   // El nombre es único por día (el selector de añadir filtra los ya presentes).
@@ -76,7 +88,7 @@ function SortableRow({
     <div
       ref={setNodeRef}
       style={{ transform: CSS.Transform.toString(transform), transition }}
-      className={`flex items-center justify-between px-3 py-3 rounded-md bg-surface-2 border border-line ${
+      className={`flex items-center justify-between px-3 py-3 rounded-md bg-surface-2 border border-line pr-4 ${
         isDragging ? 'opacity-60' : ''
       }`}
     >
@@ -92,7 +104,7 @@ function SortableRow({
         </button>
         <div className="min-w-0">
           <div className="flex items-center gap-1.5 min-w-0 flex-wrap">
-            <div className="text-base font-medium text-fg truncate">{exercise.name}</div>
+            <div className="text-base font-medium text-fg truncate min-w-0">{exercise.name}</div>
             {/* Badge de modalidad de carga (v5.2) */}
             {exercise.load_type && exercise.load_type !== 'external' && (
               <LoadTypeBadge loadType={exercise.load_type} />
@@ -124,13 +136,35 @@ function SortableRow({
           )}
         </div>
       </div>
-      <div className="flex items-center shrink-0">
+      <div className="flex items-center shrink-0 gap-0.5">
+        {onMoveUp && (
+          <button
+            type="button"
+            onClick={onMoveUp}
+            disabled={index === 0}
+            aria-label={t('routine.move_up', { name: exercise.name })}
+            className="h-10 w-10 flex items-center justify-center rounded-card text-fg-subtle disabled:opacity-30 disabled:cursor-not-allowed active:scale-[0.98] transition-transform p-1.5"
+          >
+            <ChevronUp className="h-4 w-4" />
+          </button>
+        )}
+        {onMoveDown && (
+          <button
+            type="button"
+            onClick={onMoveDown}
+            disabled={index === totalLength - 1}
+            aria-label={t('routine.move_down', { name: exercise.name })}
+            className="h-10 w-10 flex items-center justify-center rounded-card text-fg-subtle disabled:opacity-30 disabled:cursor-not-allowed active:scale-[0.98] transition-transform p-1.5"
+          >
+            <ChevronDown className="h-4 w-4" />
+          </button>
+        )}
         {onEdit && (
           <button
             type="button"
             onClick={onEdit}
             aria-label={t('routine.edit_exercise', { name: exercise.name })}
-            className="h-11 w-11 flex items-center justify-center rounded-card text-fg-subtle"
+            className="h-10 w-10 flex items-center justify-center rounded-card text-fg-subtle p-1.5"
           >
             <Edit className="h-4 w-4" />
           </button>
@@ -139,7 +173,7 @@ function SortableRow({
           type="button"
           onClick={onRemove}
           aria-label={t('library.remove_exercise', { name: exercise.name })}
-          className="h-11 w-11 flex items-center justify-center rounded-card text-fg-subtle"
+          className="h-10 w-10 flex items-center justify-center rounded-card text-fg-subtle p-1.5"
         >
           <X className="h-4 w-4" />
         </button>
@@ -176,12 +210,16 @@ export function SortableExerciseList({
             <SortableRow
               key={ex.name}
               exercise={ex}
+              index={i}
+              totalLength={exercises.length}
               // Solo la segunda fila del grupo en adelante lleva la etiqueta:
               // marcarla también en la primera repetiría la misma información
               // dos veces seguidas sin decir nada nuevo.
               encadenado={i > 0 && !!ex.supersetId && ex.supersetId === exercises[i - 1].supersetId}
               onRemove={() => onRemove(i)}
               onEdit={onEdit ? () => onEdit(i) : undefined}
+              onMoveUp={() => onReorder(arrayMove(exercises, i, i - 1))}
+              onMoveDown={() => onReorder(arrayMove(exercises, i, i + 1))}
             />
           ))}
         </div>

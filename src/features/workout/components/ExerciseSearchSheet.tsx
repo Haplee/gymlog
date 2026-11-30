@@ -116,7 +116,7 @@ export function ExerciseSearchSheet({ onClose }: ExerciseSearchSheetProps) {
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex flex-col bg-canvas">
+    <div className="fixed inset-0 z-[100] flex flex-col bg-canvas">
       <m.div
         initial={{ opacity: 0, y: 16 }}
         animate={{ opacity: 1, y: 0 }}
@@ -174,7 +174,7 @@ export function ExerciseSearchSheet({ onClose }: ExerciseSearchSheetProps) {
               <p className="text-sm text-fg-muted">{t('search.empty')}</p>
             </div>
           ) : (
-            <ul className="space-y-2">
+            <ul className="space-y-2 z-[100] bg-surface-2 border border-line rounded-md p-2">
               {results.map((ex) => {
                 const color = MUSCLE_COLORS[ex.muscle_group] ?? MUSCLE_COLORS.Otro;
                 const isFav = favorites.has(ex.id);

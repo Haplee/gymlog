@@ -118,6 +118,9 @@ export function useWearableSync() {
               case 'READ_FAILED':
                 toastKey = 'wearables.sync_error_read_failed';
                 break;
+              case 'NOT_AVAILABLE':
+                toastKey = 'wearables.sync_error_not_available';
+                break;
               default:
                 if (
                   e.message.includes('upsert_daily') ||
@@ -131,6 +134,13 @@ export function useWearableSync() {
                 }
             }
           }
+          // Log completo en consola para diagnóstico
+          console.error('[HealthConnect Sync Error]', {
+            message: errMsg,
+            toastKey,
+            stack: e instanceof Error ? e.stack : undefined,
+            timestamp: new Date().toISOString(),
+          });
           toast.error(t(toastKey));
         }
       }

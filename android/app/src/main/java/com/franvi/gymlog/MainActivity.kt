@@ -6,19 +6,20 @@ import android.os.Bundle
 import android.view.View
 import android.view.ViewGroup
 import android.view.WindowManager
+import android.webkit.WebSettings
+import android.webkit.WebView
 import android.widget.FrameLayout
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
-import com.getcapacitor.BridgeActivity
 import androidx.biometric.BiometricPrompt
 import androidx.biometric.BiometricManager
 import androidx.core.content.ContextCompat
 import android.content.Context
 import android.content.res.Configuration
 
-class MainActivity : BridgeActivity() {
+class MainActivity : GymLogBridgeActivity() {
     private var lockView: View? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -52,6 +53,16 @@ class MainActivity : BridgeActivity() {
         }
 
         super.onCreate(savedInstanceState)
+        
+        // Desactivar Force Dark en el WebView INMEDIATAMENTE tras super.onCreate()
+        // para que se aplique antes de que se cargue cualquier contenido web.
+        // En Android 13+ (API 33+) setForceDark es no-op en la Activity,
+        // pero SÍ funciona en WebView.settings si se llama a tiempo.
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            bridge?.webView?.settings?.apply {
+                setForceDark(WebSettings.FORCE_DARK_OFF)
+            }
+        }
         
         // Inicializar canales de notificación
         NotificationHelper.createNotificationChannel(this)

@@ -11,7 +11,11 @@ import { m } from 'framer-motion';
 import { useAuthStore } from '@features/auth/stores/authStore';
 import { useCardioStore } from '@features/cardio/stores/cardioStore';
 import { Layout } from '@app/components/Layout';
-import { fetchWorkoutsAndSets, fetchPersonalRecords } from '@shared/api/queries';
+import {
+  fetchWorkoutsAndSets,
+  fetchPersonalRecords,
+  fetchBodyMeasurements,
+} from '@shared/api/queries';
 import {
   calculateCurrentStreak,
   calculateMaxStreak,
@@ -46,6 +50,8 @@ import { DayFrequencyChart } from '../components/userStats/DayFrequencyChart';
 import { TopExercisesList } from '../components/userStats/TopExercisesList';
 import { BodyMeasurements } from '../components/userStats/BodyMeasurements';
 import { WearablesSummary } from '@features/wearables/components/WearablesSummary';
+import { HybridLoadCard } from '@/components/HybridLoadCard';
+import { calculateDailyHybridLoad } from '@/utils/hybridLoad';
 import { PageHeader } from '@shared/components/ui';
 import {
   Activity,
@@ -102,6 +108,13 @@ export function UserStatsPage() {
   const { data: personalRecords = [] } = useQuery({
     queryKey: ['personalRecords', user?.id],
     queryFn: () => fetchPersonalRecords(user?.id ?? ''),
+    enabled: !!user?.id,
+  });
+
+  // Fetch body measurements for user weight (for Hybrid Load calculation)
+  const { data: bodyMeasurements = [] } = useQuery({
+    queryKey: ['bodyMeasurements', user?.id],
+    queryFn: () => fetchBodyMeasurements(user?.id ?? ''),
     enabled: !!user?.id,
   });
 
@@ -295,6 +308,41 @@ export function UserStatsPage() {
     () => Math.round(cardioSessions.reduce((sum, s) => sum + s.duration, 0) / 60),
     [cardioSessions],
   );
+
+  // Hybrid Load (NML + ACWR) calculation
+  // Transform workouts/sets to GymLogExport format
+  const hybridLoadData = useMemo(() => {
+    // Get latest body weight from measurements, fallback to 104 kg
+    const latestWeightMeasurement = [...bodyMeasurements]
+      .filter((m) => m.weight_kg != null)
+      .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())[0];
+    const userWeightKg = latestWeightMeasurement?.weight_kg ?? 104;
+
+    // Transform workouts to GymLogExport format
+    const gymlogExport = {
+      app: 'GymLog',
+      version: 2,
+      exported_at: new Date().toISOString(),
+      workouts: workouts.map((w) => ({
+        started_at: w.started_at ?? new Date().toISOString(),
+        finished_at: w.ended_at ?? new Date().toISOString(),
+        sets: (w.sets ?? []).map((s) => ({
+          exercise: s.exercise?.name ?? 'Desconocido',
+          set_num: s.set_num ?? 1,
+          reps: s.reps ?? 0,
+          weight: s.weight ?? 0,
+          is_warmup: s.is_warmup ?? false,
+          rpe: s.rpe ?? null,
+          notes: s.notes ?? null,
+        })),
+      })),
+    };
+
+    // Empty Fitbit cardio load map (no external data connected yet)
+    const fitbitCardioLoadMap: Record<string, number> = {};
+
+    return calculateDailyHybridLoad(gymlogExport, fitbitCardioLoadMap, userWeightKg);
+  }, [workouts, bodyMeasurements]);
 
   const tips = useMemo(
     () =>
@@ -534,6 +582,19 @@ export function UserStatsPage() {
 
         {/* ── Wearables (sueño / pasos / FC) ── */}
         <WearablesSummary />
+
+        {/* ── Carga Híbrida (NML + ACWR) ── */}
+        {hybridLoadData.length > 0 && (
+          <m.section
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.18 }}
+            className="space-y-3"
+          >
+            <SectionLabel>{t('userStats.hybrid_load_title')}</SectionLabel>
+            <HybridLoadCard data={hybridLoadData} />
+          </m.section>
+        )}
 
         {/* ── Volumen semanal ── */}
         {weeklyVolumeData.some((w) => w.vol > 0) && (

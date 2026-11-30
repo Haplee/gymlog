@@ -46,12 +46,15 @@ export function Providers({ children }: ProvidersProps) {
   useEffect(() => {
     if (!isNative()) return;
 
-    void initNotifications();
-
+    // Ocultar splash inmediatamente en paralelo con initNotifications
     void (async () => {
       const { SplashScreen } = await import('@capacitor/splash-screen');
       await SplashScreen.hide();
     })();
+
+    // initNotifications puede tardar (crea canales, registra listeners)
+    // No debe bloquear la UI ni el ocultado del splash
+    void initNotifications();
   }, []);
 
   return (

@@ -178,7 +178,9 @@ export function ExerciseLoadType({
                 }`}
               >
                 {iconForValue(value)}
-                <span className="w-full">{t(`workout.load_type_${value}`)}</span>
+                <span className="w-full text-center truncate">
+                  {t(`workout.load_type_${value}`)}
+                </span>
               </button>
             );
           })}

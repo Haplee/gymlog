@@ -171,7 +171,7 @@ const SetRow = memo(function SetRow({ set: s, index: i, isActive, ctx }: SetRowP
     return (
       <div
         key={s.id ?? `active-${i}`}
-        className={`flex items-center gap-2 min-h-[48px] px-3 py-2 rounded-lg transition-colors ${
+        className={`flex items-center gap-2 min-h-[48px] px-3 py-2 rounded-lg transition-colors overflow-x-auto scrollbar-hide ${
           rowError ? 'bg-error/5 border border-error/20' : warmupRowClass
         }`}
       >
@@ -190,7 +190,7 @@ const SetRow = memo(function SetRow({ set: s, index: i, isActive, ctx }: SetRowP
           decimals={1}
           disabled={s.completed}
           error={!!rowError}
-          className="w-20"
+          className="w-18"
         />
 
         {/* REPS / TIEMPO */}
@@ -205,7 +205,7 @@ const SetRow = memo(function SetRow({ set: s, index: i, isActive, ctx }: SetRowP
             decimals={0}
             disabled={s.completed}
             error={!!rowError}
-            className="w-20"
+            className="w-18"
           />
         ) : (
           <InputNumber
@@ -218,20 +218,20 @@ const SetRow = memo(function SetRow({ set: s, index: i, isActive, ctx }: SetRowP
             decimals={0}
             disabled={s.completed}
             error={!!rowError}
-            className="w-16"
+            className="w-14"
           />
         )}
 
         {/* RPE / RIR — solo en modo reps */}
         {modo !== 'time' && (
           <div
-            className="flex items-center gap-1 ml-1"
+            className="flex items-center gap-1 ml-1 overflow-x-auto scrollbar-hide pb-1"
             role="group"
             aria-label={`${ctx.t('workout.rpe_label')} / ${ctx.t('workout.rir_label')}`}
           >
             {/* RPE chips */}
             <div
-              className="flex items-center gap-1"
+              className="flex items-center gap-1 flex-shrink-0"
               role="group"
               aria-label={ctx.t('workout.rpe_label')}
             >
@@ -242,7 +242,7 @@ const SetRow = memo(function SetRow({ set: s, index: i, isActive, ctx }: SetRowP
                   onClick={() => handleRPEChange(val)}
                   aria-pressed={s.rpe === val}
                   aria-label={`${ctx.t('workout.rpe_option')} ${val}`}
-                  className={`min-h-[44px] min-w-[44px] rounded-md px-2 text-sm font-medium transition-colors ${
+                  className={`min-h-[44px] min-w-[44px] rounded-md px-2 text-sm font-medium transition-colors flex-shrink-0 ${
                     s.rpe === val
                       ? 'bg-accent text-accent-fg border border-accent'
                       : 'bg-surface-2 text-fg-muted border border-line-interactive'
@@ -254,13 +254,13 @@ const SetRow = memo(function SetRow({ set: s, index: i, isActive, ctx }: SetRowP
             </div>
 
             {/* Separador visual */}
-            <span className="text-fg-subtle px-1" aria-hidden="true">
+            <span className="text-fg-subtle px-1 flex-shrink-0" aria-hidden="true">
               |
             </span>
 
             {/* RIR chips */}
             <div
-              className="flex items-center gap-1"
+              className="flex items-center gap-1 flex-shrink-0"
               role="group"
               aria-label={ctx.t('workout.rir_label')}
             >
@@ -271,7 +271,7 @@ const SetRow = memo(function SetRow({ set: s, index: i, isActive, ctx }: SetRowP
                   onClick={() => handleRIRChange(val)}
                   aria-pressed={s.rir === val}
                   aria-label={`${ctx.t('workout.rir_option')} ${val}`}
-                  className={`min-h-[44px] min-w-[44px] rounded-md px-2 text-sm font-medium transition-colors ${
+                  className={`min-h-[44px] min-w-[44px] rounded-md px-2 text-sm font-medium transition-colors flex-shrink-0 ${
                     s.rir === val
                       ? 'bg-warning text-fg-inverse border border-warning'
                       : 'bg-surface-2 text-fg-muted border border-line-interactive'
@@ -298,7 +298,7 @@ const SetRow = memo(function SetRow({ set: s, index: i, isActive, ctx }: SetRowP
           disabled={s.completed}
           aria-label={s.completed ? ctx.t('workout.set_completed') : ctx.t('workout.complete_set')}
           className={[
-            'flex min-h-[48px] min-w-[48px] items-center justify-center rounded-md',
+            'flex min-h-[48px] min-w-[48px] items-center justify-center rounded-md flex-shrink-0',
             'transition-transform active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed',
             s.completed ? 'bg-success text-fg-inverse cursor-default' : 'bg-accent text-accent-fg',
           ].join(' ')}

@@ -1,0 +1,5 @@
+<resources>
+    <string name="app_name">GymLog Wear</string>
+    <string name="tile_label">Cronómetro GymLog</string>
+    <string name="watchface_name">GymLog Watch Face</string>
+</resources>

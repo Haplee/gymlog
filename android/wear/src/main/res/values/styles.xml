@@ -1,0 +1,7 @@
+<resources>
+    <style name="Theme.GymLogWear" parent="android:Theme.DeviceDefault.Light.NoActionBar">
+        <item name="android:colorPrimary">@color/gymlog_yellow</item>
+        <item name="android:colorBackground">@color/gymlog_black</item>
+        <item name="android:textColorPrimary">@color/white</item>
+    </style>
+</resources>

@@ -838,95 +838,14 @@ export function WorkoutPage() {
         )}
       </AnimatePresence>
 
-      {/* Session Stats */}
-      <WorkoutSessionStats
-        startedAt={startedAt}
-        totalVolume={sessionVolume}
-        totalSets={validSetCount}
-        onCancel={() => clearPersistedState()}
-      />
-
-      {activeRoutine && todayRoutine && todayRoutine.exercises.length > 0 && (
-        <RoutineDayHeader
-          name={todayRoutine.name}
-          weekdayName={weekdayName}
-          isIdle={isIdle}
-          exercises={todayRoutine.exercises}
-          variants={containerVariants}
+      {/* Session Stats - only show when there's an active session with sets */}
+      {sets.length > 0 && startedAt && (
+        <WorkoutSessionStats
+          startedAt={startedAt}
+          totalVolume={sessionVolume}
+          totalSets={validSetCount}
+          onCancel={() => clearPersistedState()}
         />
-      )}
-
-      {user && (
-        <ExercisePicker
-          userId={user.id}
-          activeExerciseId={activeExerciseId}
-          exerciseName={selectedExercise?.name || customExerciseName || ''}
-          canDelete={!!selectedExercise?.user_id}
-          notes={exerciseNotes}
-          onSelect={(id) => {
-            setActiveExercise(id);
-            if (!sets.length) addSet();
-          }}
-          onDeleteExercise={() => selectedExercise && handleDeleteExercise(selectedExercise.id)}
-          onSaveNote={handleSaveNote}
-          onDeleteNote={handleDeleteNote}
-        >
-          {/* Contexto para decidir el peso: qué se hizo la última vez y qué
-              recomienda el motor.
-              Se pliega solo en cuanto hay una serie hecha. No es que estorbe
-              —es justo lo que hay que ver antes de la primera— sino que después
-              ya no se decide nada: el peso está en la barra y lo que se necesita
-              en pantalla es el teclado, que con estas dos tarjetas desplegadas
-              quedaba por debajo de todo. Se vuelve a abrir tocando el resumen. */}
-          {activeExerciseId &&
-            (contextoAbierto ? (
-              <>
-                <LastSessionCard
-                  userId={user.id}
-                  exerciseId={activeExerciseId}
-                  onCopySets={handleCopySets}
-                />
-
-                {exerciseAdvice && (
-                  <div className="mt-3">
-                    <NextSessionCard
-                      advice={{
-                        ...exerciseAdvice,
-                        exercise: selectedExercise?.name ?? customExerciseName ?? '',
-                      }}
-                      onApply={handleApplyAdvice}
-                    />
-                  </div>
-                )}
-
-                {haySerieHecha && (
-                  <button
-                    type="button"
-                    onClick={() => abrirContexto(false)}
-                    className="label-caps mt-2 flex min-h-11 w-full items-center justify-center gap-1.5 text-fg-subtle active:opacity-60"
-                  >
-                    <ChevronDown className="h-3.5 w-3.5 rotate-180" aria-hidden="true" />
-                    {t('workout.context_hide')}
-                  </button>
-                )}
-              </>
-            ) : (
-              <button
-                type="button"
-                onClick={() => abrirContexto(true)}
-                className="flex min-h-11 w-full items-center justify-between gap-2 rounded-sm bg-surface-2 px-3 text-left active:bg-hover"
-              >
-                <span className="label-caps text-fg-muted">
-                  {exerciseAdvice
-                    ? `${t('coach.next_label')} · ${formatWeightInput(
-                        convert(exerciseAdvice.suggestion.weight),
-                      )} ${weightUnit} × ${exerciseAdvice.suggestion.reps}`
-                    : t('workout.context_show')}
-                </span>
-                <ChevronDown className="h-4 w-4 flex-shrink-0 text-fg-subtle" aria-hidden="true" />
-              </button>
-            ))}
-        </ExercisePicker>
       )}
 
       <m.div
@@ -936,15 +855,6 @@ export function WorkoutPage() {
         transition={{ duration: 0.25, ease: 'easeOut', delay: 0.1 }}
         className={saveSuccess ? 'success-pulse' : ''}
       >
-        {selectedExercise && (
-          <ExerciseLoadType
-            exerciseId={selectedExercise.id}
-            exerciseName={selectedExercise.name}
-            loadType={(selectedExercise.load_type as LoadType | undefined) ?? 'external'}
-            equipment={selectedExercise.equipment}
-          />
-        )}
-
         {sets.length === 0 ? (
           <EmptyWorkoutState
             onAddSet={addSet}
@@ -958,10 +868,112 @@ export function WorkoutPage() {
             }}
             routineId={activeRoutineId ?? ''}
             day={dayOfWeek}
-            routineName={todayRoutine?.name}
+            onFreeWorkout={() => {
+              // Already handled by onAddSet which opens exercise picker
+            }}
+            onChangeRoutine={() => {
+              navigate('/routines');
+            }}
           />
         ) : (
           <>
+            {activeRoutine && todayRoutine && todayRoutine.exercises.length > 0 && (
+              <RoutineDayHeader
+                name={todayRoutine.name}
+                weekdayName={weekdayName}
+                isIdle={isIdle}
+                exercises={todayRoutine.exercises}
+                variants={containerVariants}
+              />
+            )}
+
+            {user && (
+              <ExercisePicker
+                userId={user.id}
+                activeExerciseId={activeExerciseId}
+                exerciseName={selectedExercise?.name || customExerciseName || ''}
+                canDelete={!!selectedExercise?.user_id}
+                notes={exerciseNotes}
+                onSelect={(id) => {
+                  setActiveExercise(id);
+                  if (!sets.length) addSet();
+                }}
+                onDeleteExercise={() =>
+                  selectedExercise && handleDeleteExercise(selectedExercise.id)
+                }
+                onSaveNote={handleSaveNote}
+                onDeleteNote={handleDeleteNote}
+              >
+                {/* Contexto para decidir el peso: qué se hizo la última vez y qué
+                    recomienda el motor.
+                    Se pliega solo en cuanto hay una serie hecha. No es que estorbe
+                    —es justo lo que hay que ver antes de la primera— sino que después
+                    ya no se decide nada: el peso está en la barra y lo que se necesita
+                    en pantalla es el teclado, que con estas dos tarjetas desplegadas
+                    quedaba por debajo de todo. Se vuelve a abrir tocando el resumen. */}
+                {activeExerciseId &&
+                  (contextoAbierto ? (
+                    <>
+                      <LastSessionCard
+                        userId={user.id}
+                        exerciseId={activeExerciseId}
+                        onCopySets={handleCopySets}
+                      />
+
+                      {exerciseAdvice && (
+                        <div className="mt-3">
+                          <NextSessionCard
+                            advice={{
+                              ...exerciseAdvice,
+                              exercise: selectedExercise?.name ?? customExerciseName ?? '',
+                            }}
+                            onApply={handleApplyAdvice}
+                          />
+                        </div>
+                      )}
+
+                      {haySerieHecha && (
+                        <button
+                          type="button"
+                          onClick={() => abrirContexto(false)}
+                          className="label-caps mt-2 flex min-h-11 w-full items-center justify-center gap-1.5 text-fg-subtle active:opacity-60"
+                        >
+                          <ChevronDown className="h-3.5 w-3.5 rotate-180" aria-hidden="true" />
+                          {t('workout.context_hide')}
+                        </button>
+                      )}
+                    </>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => abrirContexto(true)}
+                      className="flex min-h-11 w-full items-center justify-between gap-2 rounded-sm bg-surface-2 px-3 text-left active:bg-hover"
+                    >
+                      <span className="label-caps text-fg-muted">
+                        {exerciseAdvice
+                          ? `${t('coach.next_label')} · ${formatWeightInput(
+                              convert(exerciseAdvice.suggestion.weight),
+                            )} ${weightUnit} × ${exerciseAdvice.suggestion.reps}`
+                          : t('workout.context_show')}
+                      </span>
+                      <ChevronDown
+                        className="h-4 w-4 flex-shrink-0 text-fg-subtle"
+                        aria-hidden="true"
+                      />
+                    </button>
+                  ))}
+              </ExercisePicker>
+            )}
+
+            {selectedExercise && (
+              <ExerciseLoadType
+                exerciseId={selectedExercise.id}
+                exerciseName={selectedExercise.name}
+                loadType={(selectedExercise.load_type as LoadType | undefined) ?? 'external'}
+                equipment={selectedExercise.equipment}
+              />
+            )}
+
             {isBodyweightExercise && (
               <div className="mb-2 px-3 py-2 rounded-md bg-surface-2 text-xs text-fg-muted">
                 {currentBodyWeight != null

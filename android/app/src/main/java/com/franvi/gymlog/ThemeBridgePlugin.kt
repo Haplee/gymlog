@@ -3,6 +3,7 @@ package com.franvi.gymlog
 import android.content.Context
 import android.content.res.Configuration
 import android.graphics.Color
+import android.webkit.WebSettings
 import com.getcapacitor.JSObject
 import com.getcapacitor.Plugin
 import com.getcapacitor.PluginCall
@@ -40,6 +41,27 @@ class ThemeBridgePlugin : Plugin() {
             }
         }
         call.resolve()
+    }
+
+    /** Desactiva Force Dark en el WebView para que no invierta colores. */
+    @PluginMethod
+    fun disableForceDark(call: PluginCall) {
+        activity?.runOnUiThread {
+            try {
+                val webView = bridge?.webView
+                if (webView != null) {
+                    webView.settings?.apply {
+                        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.Q) {
+                            setForceDark(WebSettings.FORCE_DARK_OFF)
+                        }
+                    }
+                }
+            } catch (e: Exception) {
+                // No romper la app por esto
+            } finally {
+                call.resolve()
+            }
+        }
     }
 
     /** Espeja la preferencia de tema para que el arranque nativo la lea. */

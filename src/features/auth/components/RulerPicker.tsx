@@ -51,7 +51,7 @@ export function RulerPicker({
             <span
               key={i}
               aria-hidden="true"
-              className={`w-px bg-line-strong ${i % 5 === 0 ? 'h-6' : 'h-3'}`}
+              className={`w-px ${i % 5 === 0 ? 'h-6' : 'h-3'} bg-zinc-500/60 dark:bg-zinc-500/60`}
             />
           ))}
         </div>

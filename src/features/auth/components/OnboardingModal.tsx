@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Modal, Button } from '@shared/components/ui';
 import {
@@ -15,6 +15,8 @@ import { supabase } from '@shared/lib/supabase';
 import type { Profile } from '@shared/lib/types';
 import { RulerPicker } from './RulerPicker';
 import { grantHealthConsent, hasHealthConsent } from '@features/privacy/consent/healthConsent';
+
+const ONBOARDING_COMPLETED_KEY = 'gymlog-onboarding-v2-completed';
 
 const TOTAL_STEPS = 4;
 
@@ -44,6 +46,18 @@ export function OnboardingModal({ user, onComplete }: OnboardingModalProps) {
   // puerta que cubre ese camino.
   const [ageAccepted, setAgeAccepted] = useState(false);
 
+  // Check if onboarding was already completed for this user
+  useEffect(() => {
+    try {
+      const completed = localStorage.getItem(ONBOARDING_COMPLETED_KEY);
+      if (completed === 'true') {
+        onComplete();
+      }
+    } catch {
+      // localStorage unavailable, continue
+    }
+  }, [user.id, onComplete]);
+
   const [data, setData] = useState<Partial<Profile>>({
     goal: 'volume',
     days_per_week: 3,
@@ -72,6 +86,12 @@ export function OnboardingModal({ user, onComplete }: OnboardingModalProps) {
     // peores que no tener ninguno de los dos.
     if (healthAccepted && payload.weight_kg !== undefined) {
       grantHealthConsent(user.id);
+    }
+    // Persist onboarding completion
+    try {
+      localStorage.setItem(ONBOARDING_COMPLETED_KEY, 'true');
+    } catch {
+      // Ignore localStorage errors
     }
     onComplete();
   };
@@ -198,24 +218,24 @@ export function OnboardingModal({ user, onComplete }: OnboardingModalProps) {
               onChange={(weight_kg) => setData({ ...data, weight_kg })}
             />
             <p className="text-xs text-fg-subtle">{t('onboarding.body_hint')}</p>
-            <label className="flex items-start gap-2 text-xs leading-relaxed text-fg-muted">
+            <label className="flex items-start gap-3 text-sm leading-relaxed text-fg cursor-pointer select-none">
               <input
                 type="checkbox"
                 checked={healthAccepted}
                 onChange={(event) => setHealthAccepted(event.target.checked)}
-                className="mt-0.5 h-4 w-4 shrink-0 accent-[var(--interactive-primary)]"
+                className="mt-0.5 h-5 w-5 shrink-0 rounded border-2 border-zinc-400 bg-zinc-900 accent-yellow-400 checked:border-yellow-400 checked:bg-yellow-400 focus-visible:ring-2 focus-visible:ring-yellow-400/50"
               />
-              <span>{t('onboarding.health_consent')}</span>
+              <span className="leading-relaxed">{t('onboarding.health_consent')}</span>
             </label>
-            <label className="flex items-start gap-2 text-xs leading-relaxed text-fg-muted">
+            <label className="flex items-start gap-3 text-sm leading-relaxed text-fg cursor-pointer select-none">
               <input
                 type="checkbox"
                 checked={ageAccepted}
                 onChange={(event) => setAgeAccepted(event.target.checked)}
                 aria-describedby="onboarding-age-desc"
-                className="mt-0.5 h-4 w-4 shrink-0 accent-[var(--interactive-primary)]"
+                className="mt-0.5 h-5 w-5 shrink-0 rounded border-2 border-zinc-400 bg-zinc-900 accent-yellow-400 checked:border-yellow-400 checked:bg-yellow-400 focus-visible:ring-2 focus-visible:ring-yellow-400/50"
               />
-              <span id="onboarding-age-desc">
+              <span id="onboarding-age-desc" className="leading-relaxed">
                 {t('onboarding.age_confirm')}{' '}
                 <a
                   href="/legal/privacy"
@@ -247,7 +267,11 @@ export function OnboardingModal({ user, onComplete }: OnboardingModalProps) {
 
         <div className="flex gap-3 pt-4 border-t border-line">
           {step > 1 ? (
-            <Button variant="secondary" onClick={() => setStep(step - 1)} className="flex-1">
+            <Button
+              variant="secondary"
+              onClick={() => setStep(step - 1)}
+              className="flex-1 text-fg font-medium"
+            >
               <ChevronLeft className="w-4 h-4 mr-1" />
               {t('common.back')}
             </Button>

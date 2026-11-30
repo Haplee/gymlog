@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<complication-types xmlns:android="http://schemas.android.com/apk/res/android">
+    <type android:name="SHORT_TEXT" />
+    <type android:name="LONG_TEXT" />
+    <type android:name="RANGED_VALUE" />
+    <type android:name="SMALL_IMAGE" />
+    <type android:name="LARGE_IMAGE" />
+</complication-types>

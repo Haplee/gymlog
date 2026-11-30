@@ -14,6 +14,7 @@ interface ModalProps {
   showCloseButton?: boolean;
   icon?: ReactNode;
   variant?: 'default' | 'danger';
+  size?: 'sm' | 'md' | 'lg' | 'xl' | 'full';
 }
 
 export function Modal({

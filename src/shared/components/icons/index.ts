@@ -27,7 +27,9 @@ export {
   ChevronRight,
   ChevronDown,
   ChevronLeft,
+  ChevronUp,
   ArrowLeft,
+  ArrowRight,
   Xmark,
   X,
   XCircle,
@@ -121,6 +123,15 @@ export {
   // Avisos
   Bell,
   BellRing,
+  // Comparación y layout
+  Expand,
+  RowHorizontal,
+  Sliders,
+  Layout,
+  Grid,
+  Filter,
+  RotateLeft,
+  Maximize,
 } from 'reicon-react';
 
 // ── SVG propios de dominio ──────────────────────────

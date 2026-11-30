@@ -5,6 +5,7 @@ interface ThemeBridgeNative {
   getSystemDark(): Promise<{ dark: boolean }>;
   setWindowBackground(options: { color: string }): Promise<void>;
   persistTheme(options: { theme: string }): Promise<void>;
+  disableForceDark(): Promise<void>;
 }
 
 /**
@@ -47,6 +48,17 @@ export function onSystemDarkChange(listener: SystemDarkListener): () => void {
   const handler = (e: MediaQueryListEvent) => listener(e.matches);
   mq.addEventListener('change', handler);
   return () => mq.removeEventListener('change', handler);
+}
+
+/**
+ * Desactiva Force Dark en el WebView (Android 10+) para que no invierta colores.
+ * Debe llamarse una vez al arrancar la app.
+ */
+export function disableForceDark(): void {
+  if (!Capacitor.isNativePlatform()) return;
+  void ThemeBridge.disableForceDark().catch(() => {
+    /* plugin no disponible o API < 29 */
+  });
 }
 
 /**
