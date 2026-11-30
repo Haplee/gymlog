@@ -12,9 +12,6 @@ env:
   TURBO_TEAM: ${{ secrets.TURBO_TEAM }}
 
 jobs:
-  # ─────────────────────────────────────────────────────────────
-  # LINT & TYPE-CHECK (rápido, sin build)
-  # ─────────────────────────────────────────────────────────────
   lint-and-typecheck:
     name: Lint & TypeCheck
     runs-on: ubuntu-latest
@@ -23,30 +20,21 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Setup pnpm
-        uses: pnpm/action-setup@v4
-        with:
-          version: 9
-          run_install: false
-
       - name: Setup Node
         uses: actions/setup-node@v4
         with:
           node-version: ${{ env.NODE_VERSION }}
-          cache: 'pnpm'
+          cache: 'npm'
 
       - name: Install dependencies
-        run: pnpm install --frozen-lockfile
+        run: npm ci
 
       - name: TypeCheck
-        run: pnpm run type-check
+        run: npm run typecheck
 
       - name: Lint
-        run: pnpm run lint
+        run: npm run lint
 
-  # ─────────────────────────────────────────────────────────────
-  # TESTS (unit + integration)
-  # ─────────────────────────────────────────────────────────────
   test:
     name: Tests
     runs-on: ubuntu-latest
@@ -55,23 +43,17 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Setup pnpm
-        uses: pnpm/action-setup@v4
-        with:
-          version: 9
-          run_install: false
-
       - name: Setup Node
         uses: actions/setup-node@v4
         with:
           node-version: ${{ env.NODE_VERSION }}
-          cache: 'pnpm'
+          cache: 'npm'
 
       - name: Install dependencies
-        run: pnpm install --frozen-lockfile
+        run: npm ci
 
       - name: Run tests
-        run: pnpm run test --reporter=junit --outputFile=test-results.xml
+        run: npm run test -- --reporter=junit --outputFile=test-results.xml
 
       - name: Upload test results
         if: always()
@@ -81,9 +63,6 @@ jobs:
           path: test-results.xml
           retention-days: 7
 
-  # ─────────────────────────────────────────────────────────────
-  # BUILD WEB (Vite + PWA)
-  # ─────────────────────────────────────────────────────────────
   build-web:
     name: Build Web
     runs-on: ubuntu-latest
@@ -93,23 +72,17 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Setup pnpm
-        uses: pnpm/action-setup@v4
-        with:
-          version: 9
-          run_install: false
-
       - name: Setup Node
         uses: actions/setup-node@v4
         with:
           node-version: ${{ env.NODE_VERSION }}
-          cache: 'pnpm'
+          cache: 'npm'
 
       - name: Install dependencies
-        run: pnpm install --frozen-lockfile
+        run: npm ci
 
       - name: Build
-        run: pnpm run build
+        run: npm run build
         env:
           VITE_APP_VERSION: ${{ github.ref_name }}-${{ github.sha }}
 
@@ -119,99 +92,3 @@ jobs:
           name: dist-web
           path: dist
           retention-days: 7
-
-  # ─────────────────────────────────────────────────────────────
-  # BUILD ANDROID (Capacitor + Gradle)
-  # ─────────────────────────────────────────────────────────────
-  build-android:
-    name: Build Android (Debug)
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
-    needs: [lint-and-typecheck, test]
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-
-      - name: Setup pnpm
-        uses: pnpm/action-setup@v4
-        with:
-          version: 9
-          run_install: false
-
-      - name: Setup Node
-        uses: actions/setup-node@v4
-        with:
-          node-version: ${{ env.NODE_VERSION }}
-          cache: 'pnpm'
-
-      - name: Setup JDK 21
-        uses: actions/setup-java@v4
-        with:
-          distribution: 'temurin'
-          java-version: '21'
-          cache: 'gradle'
-
-      - name: Setup Android SDK
-        uses: android-actions/setup-android@v3
-        with:
-          api-level: 34
-          ndk-version: r27c
-          emulator: false
-
-      - name: Install dependencies
-        run: pnpm install --frozen-lockfile
-
-      - name: Build web
-        run: pnpm run build
-        env:
-          VITE_APP_VERSION: ${{ github.ref_name }}-${{ github.sha }}
-
-      - name: Capacitor sync
-        run: npx cap sync android
-
-      - name: Build Debug APK
-        run: |
-          cd android
-          ./gradlew assembleDebug --no-daemon
-
-      - name: Upload Debug APK
-        uses: actions/upload-artifact@v4
-        with:
-          name: app-debug-apk
-          path: android/app/build/outputs/apk/debug/app-debug.apk
-          retention-days: 30
-
-  # ─────────────────────────────────────────────────────────────
-  # SENTRY SOURCE MAPS (solo en main)
-  # ─────────────────────────────────────────────────────────────
-  sentry-sourcemaps:
-    name: Upload Sentry Source Maps
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    needs: build-web
-    if: github.ref == 'refs/heads/main' && secrets.SENTRY_AUTH_TOKEN != ''
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-
-      - name: Download web artifacts
-        uses: actions/download-artifact@v4
-        with:
-          name: dist-web
-          path: dist
-
-      - name: Upload source maps to Sentry
-        uses: getsentry/action-upload-sourcemaps@v2
-        with:
-          auth-token: ${{ secrets.SENTRY_AUTH_TOKEN }}
-          org: ${{ secrets.SENTRY_ORG }}
-          project: ${{ secrets.SENTRY_PROJECT }}
-          release: ${{ github.sha }}
-          source-map-dir: dist
-          url-prefix: '~/'
-          rewrite: true
-
----
-
-## 📦 **ENTREGABLE 3: RELEASE WORKFLOW**
----
