@@ -17,6 +17,7 @@ import {
 import { PreferencesSection } from '@features/auth/components/PreferencesSection';
 import { supabase } from '@shared/lib/supabase';
 import { App as CapApp } from '@capacitor/app';
+import { Camera as CapacitorCamera, CameraSource, CameraResultType } from '@capacitor/camera';
 import {
   requestPermission,
   isNative,
@@ -116,6 +117,8 @@ export function SettingsPage({
     setAutoFillWeights,
     keepScreenAwake,
     setKeepScreenAwake,
+    trainingPhase,
+    setTrainingPhase,
   } = useSettingsStore(
     useShallow((s) => ({
       biometricEnabled: s.biometricEnabled,
@@ -134,6 +137,8 @@ export function SettingsPage({
       setAutoFillWeights: s.setAutoFillWeights,
       keepScreenAwake: s.keepScreenAwake,
       setKeepScreenAwake: s.setKeepScreenAwake,
+      trainingPhase: s.trainingPhase,
+      setTrainingPhase: s.setTrainingPhase,
     })),
   );
 
@@ -167,7 +172,7 @@ export function SettingsPage({
     const fetchConfig = async () => {
       const { data } = await supabase
         .from('profiles')
-        .select('notifications_enabled, avatar_url, full_name')
+        .select('notifications_enabled, avatar_url, full_name, training_phase')
         .eq('id', user.id)
         .maybeSingle();
       if (data) {
@@ -178,6 +183,10 @@ export function SettingsPage({
         setNotificationsEnabled(!!data.notifications_enabled && osGranted);
         setAvatarUrl(data.avatar_url);
         setFullName(data.full_name ?? '');
+        // Sincronizar training_phase desde la base de datos
+        if (data.training_phase) {
+          setTrainingPhase(data.training_phase as 'overload' | 'maintenance' | 'deload');
+        }
       }
     };
 
@@ -373,11 +382,71 @@ export function SettingsPage({
     }
   };
 
+  const handleCameraAvatar = async () => {
+    if (!user) return;
+    try {
+      setIsUploadingAvatar(true);
+      const photo = await CapacitorCamera.getPhoto({
+        source: CameraSource.Prompt,
+        resultType: CameraResultType.DataUrl,
+        quality: 85,
+        allowEditing: true,
+        width: 512,
+        height: 512,
+      });
+
+      if (!photo.dataUrl) {
+        toast.error(t('settings.photo_error'));
+        return;
+      }
+
+      // Convert data URL to blob
+      const response = await fetch(photo.dataUrl);
+      const blob = await response.blob();
+      const ext = photo.format || 'jpg';
+      const path = `${user.id}/avatar-${Date.now()}.${ext}`;
+
+      const { error: uploadError } = await supabase.storage
+        .from('avatars')
+        .upload(path, blob, { upsert: true, contentType: blob.type });
+      if (uploadError) throw uploadError;
+
+      const { data: publicData } = supabase.storage.from('avatars').getPublicUrl(path);
+      const { error: updateError } = await supabase
+        .from('profiles')
+        .upsert({ id: user.id, avatar_url: publicData.publicUrl }, { onConflict: 'id' });
+      if (updateError) throw updateError;
+
+      const previousPath = avatarUrl?.split('/avatars/')[1];
+      if (previousPath && previousPath !== path) {
+        void supabase.storage.from('avatars').remove([decodeURIComponent(previousPath)]);
+      }
+
+      setAvatarUrl(publicData.publicUrl);
+      updateProfileCache(user.id, { avatarUrl: publicData.publicUrl });
+      toast.success(t('settings.photo_updated'));
+    } catch (err) {
+      devError('[Avatar] Error subiendo imagen desde cámara:', err);
+      toast.error(t('settings.photo_error'));
+    } finally {
+      setIsUploadingAvatar(false);
+    }
+  };
+
   const handleNameSave = async () => {
     if (!user) return;
     const trimmed = nameDraft.trim().slice(0, MAX_NAME_LENGTH);
     if (!trimmed || trimmed === fullName) {
       setIsEditingName(false);
+      return;
+    }
+    // Update both auth user metadata and profiles table
+    const { error: authError } = await supabase.auth.updateUser({
+      data: { full_name: trimmed },
+    });
+    if (authError) {
+      devError('[Perfil] Error actualizando auth user:', authError);
+      toast.error(t('settings.name_error'));
       return;
     }
     const { error } = await supabase
@@ -408,7 +477,7 @@ export function SettingsPage({
           <div className="flex items-center gap-3 bg-accent p-4">
             <button
               type="button"
-              onClick={() => avatarInputRef.current?.click()}
+              onClick={handleCameraAvatar}
               disabled={isUploadingAvatar}
               aria-label={t('settings.change_photo')}
               className="relative w-14 h-14 flex-shrink-0 rounded-full active:scale-95 transition-transform disabled:opacity-60"
@@ -462,17 +531,17 @@ export function SettingsPage({
                     type="button"
                     onClick={() => void handleNameSave()}
                     aria-label={t('common.save')}
-                    className="w-11 h-11 -my-2 flex-shrink-0 flex items-center justify-center text-accent"
+                    className="w-10 h-10 flex-shrink-0 flex items-center justify-center text-accent hover:bg-accent/10 rounded-lg transition-colors"
                   >
-                    <Check className="w-4 h-4" />
+                    <Check className="w-5 h-5" />
                   </button>
                   <button
                     type="button"
                     onClick={() => setIsEditingName(false)}
                     aria-label={t('common.cancel')}
-                    className="w-11 h-11 -my-2 -ml-2 flex-shrink-0 flex items-center justify-center text-fg-subtle"
+                    className="w-10 h-10 flex-shrink-0 flex items-center justify-center text-fg-subtle hover:bg-surface-2 rounded-lg transition-colors"
                   >
-                    <X className="w-4 h-4" />
+                    <X className="w-5 h-5" />
                   </button>
                 </div>
               ) : (
@@ -611,6 +680,46 @@ export function SettingsPage({
                     aria-pressed={saveScope === value}
                     className={`flex-1 min-h-11 rounded-sm px-2 text-2xs font-medium leading-tight cursor-pointer border transition-colors ${
                       saveScope === value
+                        ? 'bg-accent text-accent-fg border-accent'
+                        : 'bg-surface-2 text-fg-muted border-line'
+                    }`}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {/* Fase de entrenamiento (mesociclo). Determina cómo el motor de
+                recomendación calcula el peso estipulado: Superación sube carga,
+                Mantenimiento la fija, Descarga la reduce. */}
+            <div className="px-4 py-3.5">
+              <div className="text-base text-fg">{t('settings.training_phase')}</div>
+              <div className="text-xs mb-2.5 text-fg-subtle">
+                {t('settings.training_phase_desc')}
+              </div>
+              <div className="flex gap-1.5" role="group" aria-label={t('settings.training_phase')}>
+                {(
+                  [
+                    { value: 'overload', label: t('settings.phase_overload') },
+                    { value: 'maintenance', label: t('settings.phase_maintenance') },
+                    { value: 'deload', label: t('settings.phase_deload') },
+                  ] as const
+                ).map(({ value, label }) => (
+                  <button
+                    type="button"
+                    key={value}
+                    onClick={async () => {
+                      setTrainingPhase(value as 'overload' | 'maintenance' | 'deload');
+                      if (user) {
+                        await supabase
+                          .from('profiles')
+                          .upsert({ id: user.id, training_phase: value }, { onConflict: 'id' });
+                      }
+                    }}
+                    aria-pressed={trainingPhase === value}
+                    className={`flex-1 min-h-11 rounded-sm px-2 text-2xs font-medium leading-tight cursor-pointer border transition-colors ${
+                      trainingPhase === value
                         ? 'bg-accent text-accent-fg border-accent'
                         : 'bg-surface-2 text-fg-muted border-line'
                     }`}

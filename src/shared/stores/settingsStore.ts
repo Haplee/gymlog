@@ -24,6 +24,9 @@ import {
 /** Tema elegido por el usuario: 'system' sigue al modo claro/oscuro del sistema. */
 export type Theme = 'dark' | 'light' | 'system';
 
+/** Fase de entrenamiento actual del mesociclo. */
+export type TrainingPhase = 'overload' | 'maintenance' | 'deload';
+
 /** Familia de material con escalera propia en Ajustes. */
 export type EquipmentFamilyKey = 'dumbbell' | 'machine';
 
@@ -47,6 +50,8 @@ interface SettingsState {
   biometricEnabled: boolean;
   notificationsEnabled: boolean;
   trainingReminders: boolean;
+  /** Fase actual del mesociclo: 'overload' (Superación), 'maintenance' (Mantenimiento), 'deload' (Descarga). */
+  trainingPhase: TrainingPhase;
   /**
    * A qué hora suena cada aviso recurrente. Antes eran constantes de módulo en
    * notifications.ts; ahora las elige el usuario y `reconcileReminders` las
@@ -139,6 +144,7 @@ interface SettingsState {
   setGuideSeen: (seen: boolean) => void;
   setAccentColor: (accent: AccentId) => void;
   setAppIcon: (icon: AccentId) => void;
+  setTrainingPhase: (phase: TrainingPhase) => void;
   setAvailablePlatesKg: (plates: number[]) => void;
   setDumbbellStepKg: (step: number) => void;
   setMachineStepKg: (step: number) => void;
@@ -172,6 +178,7 @@ export const useSettingsStore = create<SettingsState>()(
       wearablesSyncOnOpen: true,
       keepScreenAwake: true,
       guideSeen: false,
+      trainingPhase: 'overload',
       accentColor: DEFAULT_ACCENT,
       appIcon: DEFAULT_ACCENT,
       availablePlatesKg: [...DEFAULT_PLATES_KG],
@@ -291,6 +298,8 @@ export const useSettingsStore = create<SettingsState>()(
       setWearablesSyncOnOpen: (wearablesSyncOnOpen) => set({ wearablesSyncOnOpen }),
       setKeepScreenAwake: (keepScreenAwake) => set({ keepScreenAwake }),
       setGuideSeen: (guideSeen) => set({ guideSeen }),
+
+      setTrainingPhase: (trainingPhase) => set({ trainingPhase }),
 
       setAccentColor: (accentColor) => {
         set({ accentColor });

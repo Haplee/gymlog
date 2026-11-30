@@ -4,8 +4,9 @@ import {
   PERIOD_WEEKS,
   type PeriodFilter,
 } from '@features/stats/utils/statsData';
-import { useState, useMemo, useEffect, lazy, Suspense } from 'react';
-import { useNavigate } from 'react-router';
+import { useState, useMemo, useEffect, useCallback, lazy, Suspense } from 'react';
+import { useNavigate, useSearchParams } from 'react-router';
+import { AnimatePresence } from 'framer-motion';
 import { useQuery } from '@tanstack/react-query';
 import { useAuthStore } from '@features/auth/stores/authStore';
 import { useCardioStore, CARDIO_LABELS } from '@features/cardio/stores/cardioStore';
@@ -27,6 +28,18 @@ import { StatsSummary } from '../components/StatsSummary';
 import { CardioStatsSection } from '../components/CardioStatsSection';
 import { ProgressionSection } from '../components/ProgressionSection';
 import type { ChartView } from '../components/Charts';
+import { ProgressPhotosGallery } from '@features/progress-photos/components/ProgressPhotosGallery';
+import { ProgressComparison } from '@features/progress-photos/components/ProgressComparison';
+import type { ProgressPhoto } from '@features/progress-photos/utils/progressPhotosApi';
+import {
+  useProgressPhotos,
+  useProgressMonths,
+  useCaptureProgressPhoto,
+} from '@features/progress-photos/hooks/useProgressPhotos';
+import { Camera, Upload } from '@shared/components/icons';
+import { Button } from '@shared/components/ui/Button';
+import { SectionHeader } from '@shared/components/ui/SectionHeader';
+import { toast } from 'sonner';
 
 // recharts es pesado: cargarlo bajo demanda saca ~100kb del chunk inicial de la página
 const MuscleGroupChart = lazy(() =>
@@ -62,7 +75,6 @@ import {
 import { useExerciseMusclesMap } from '../hooks/useExerciseMusclesMap';
 import { useWeight } from '@shared/hooks/useWeight';
 import { FatigueAnalysis } from '../components/FatigueAnalysis';
-import { toast } from 'sonner';
 import { m } from 'framer-motion';
 import { useTranslation } from 'react-i18next';
 import { devError } from '@shared/lib/devtools';
@@ -79,9 +91,15 @@ function SectionLabel({ children }: { children: React.ReactNode }) {
 export function StatsPage() {
   const { t } = useTranslation();
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
   const user = useAuthStore((s) => s.user);
   const cardioSessions = useCardioStore((s) => s.sessions);
   const syncCardio = useCardioStore((s) => s.syncFromRemote);
+
+  // Soporte ?tab=progress-photos para navegación directa
+  const [activeTab, setActiveTab] = useState<'stats' | 'progress-photos'>(
+    searchParams.get('tab') === 'progress-photos' ? 'progress-photos' : 'stats',
+  );
 
   useEffect(() => {
     if (user?.id) void syncCardio(user.id);
@@ -108,6 +126,36 @@ export function StatsPage() {
   const [showProgression, setShowProgression] = useState(true);
   const [goalInput, setGoalInput] = useState('');
   const [showTimeChart, setShowTimeChart] = useState(false);
+
+  // Progress photos state (declarado antes de handleCapturePhoto para evitar
+  // el error de ESLint "Cannot access variable before it is declared")
+  const [showComparison, setShowComparison] = useState(false);
+  const [comparisonPhotos, setComparisonPhotos] = useState<{
+    photoA?: ProgressPhoto;
+    photoB?: ProgressPhoto;
+  }>({});
+
+  // Hook para captura/subida de fotos de progreso (cámara o galería)
+  const { capture, capturing } = useCaptureProgressPhoto();
+
+  // Handler para capturar/subir foto de progreso
+  const handleCapturePhoto = useCallback(
+    async (source: 'camera' | 'gallery') => {
+      try {
+        const file = await capture(source);
+        if (file) {
+          // La mutación de subida se dispara desde ProgressComparison o similar
+          // Aquí solo abrimos el modal de comparación para que el usuario confirme
+          setComparisonPhotos({});
+          setShowComparison(true);
+        }
+      } catch (err) {
+        // El hook ya maneja errores de cancelación
+        console.error('[StatsPage] Error capturando foto:', err);
+      }
+    },
+    [capture],
+  );
 
   const { data, isLoading, error } = useQuery({
     queryKey: ['workoutsAndSets', user?.id],
@@ -357,6 +405,10 @@ export function StatsPage() {
     };
   }, [cardioSessions]);
 
+  // Progress photos hooks
+  const { data: progressPhotos = [], isLoading: loadingPhotos } = useProgressPhotos();
+  const { data: progressMonths = [] } = useProgressMonths();
+
   // Total volume + notes count + best 1RM
 
   const bestOneRm = useMemo(() => {
@@ -411,290 +463,473 @@ export function StatsPage() {
 
   return (
     <Layout>
-      {/* Cabecera de la referencia visual (`public/screens/stats.png`): titular
-          RENDIMIENTO, rango de la semana y los dos números protagonistas.
-          Ya no hay botón de volver —/stats es una pestaña, no una subpantalla—
-          y las medidas se abren desde el cajón. */}
-      <header className="mb-5">
-        <h1 className="font-display text-3xl font-bold uppercase tracking-tight text-fg">
-          {t('stats.performance')}
-        </h1>
-        <div className="label-caps mt-1 text-fg-subtle">{weekRangeLabel}</div>
+      {/* Tabs navigation */}
+      <nav
+        className="mb-4 flex gap-2 border-b border-line"
+        role="tablist"
+        aria-label={t('stats.tabs_label')}
+      >
+        <button
+          role="tab"
+          aria-selected={activeTab === 'stats'}
+          aria-controls="stats-panel"
+          id="stats-tab"
+          onClick={() => {
+            setActiveTab('stats');
+            navigate('/stats', { replace: true });
+          }}
+          className={`flex items-center gap-2 px-4 py-3 text-sm font-medium rounded-t-lg transition-colors border-b-2 -mb-px ${
+            activeTab === 'stats'
+              ? 'text-accent border-accent'
+              : 'text-fg-subtle hover:text-fg border-transparent'
+          }`}
+        >
+          {t('nav.stats')}
+        </button>
+        <button
+          role="tab"
+          aria-selected={activeTab === 'progress-photos'}
+          aria-controls="progress-photos-panel"
+          id="progress-photos-tab"
+          onClick={() => {
+            setActiveTab('progress-photos');
+            navigate('/stats?tab=progress-photos', { replace: true });
+          }}
+          className={`flex items-center gap-2 px-4 py-3 text-sm font-medium rounded-t-lg transition-colors border-b-2 -mb-px ${
+            activeTab === 'progress-photos'
+              ? 'text-accent border-accent'
+              : 'text-fg-subtle hover:text-fg border-transparent'
+          }`}
+        >
+          {t('nav.progress')}
+        </button>
+      </nav>
 
-        <div className="mt-5 flex items-end justify-between gap-4 hairline-separator pb-5">
-          <div>
-            <div className="label-caps text-fg-subtle">{t('stats.streak_short')}</div>
-            <div className="text-display-huge font-display tabular leading-none text-fg">
-              {currentStreak}
-              <span className="text-accent">{t('stats.day_short')}</span>
-            </div>
-          </div>
-          <div className="text-right">
-            <div className="label-caps text-fg-subtle">{t('stats.volume_short')}</div>
-            <div className="text-display-huge font-display tabular leading-none text-fg">
-              {formatVol(weeklyVolume)}
-            </div>
-          </div>
-        </div>
-      </header>
+      {activeTab === 'stats' && (
+        <>
+          {/* Cabecera de la referencia visual (`public/screens/stats.png`): titular
+              RENDIMIENTO, rango de la semana y los dos números protagonistas.
+              Ya no hay botón de volver —/stats es una pestaña, no una subpantalla—
+              y las medidas se abren desde el cajón. */}
+          <header className="mb-5" id="stats-panel" role="tabpanel" aria-labelledby="stats-tab">
+            <h1 className="font-display text-3xl font-bold uppercase tracking-tight text-fg">
+              {t('stats.performance')}
+            </h1>
+            <div className="label-caps mt-1 text-fg-subtle">{weekRangeLabel}</div>
 
-      {/* Tira «VOL. SEMANAL»: una barra por día de la semana en curso, hoy en el
-          acento. Es lo que dibuja la maqueta; los gráficos con filtros de
-          periodo siguen más abajo.
-
-          Sin volumen esta semana no se dibuja: la caja de 112 px se quedaba
-          vacía y parecía un fallo de render (visto en el emulador). */}
-      {weeklyVolume > 0 && (
-        <section className="mb-6">
-          <div className="flex items-baseline justify-between gap-3">
-            <span className="label-caps text-fg-subtle">{t('stats.weekly_volume_short')}</span>
-            <span className="tabular text-base text-fg">{formatKg(weeklyVolume, 0)}</span>
-          </div>
-          <div className="mt-3 flex items-end gap-2">
-            {dailyVolume.map((vol, i) => (
-              <div key={i} className="flex flex-1 flex-col items-center gap-2">
-                <span className="label-caps h-3 text-accent">
-                  {i === todayIndex ? t('common.today') : ''}
-                </span>
-                <div className="flex h-28 w-full items-end">
-                  <div
-                    className={`w-full rounded-sm ${i === todayIndex ? 'bg-accent' : 'bg-surface-2'}`}
-                    // Proporcional al día más cargado, con un mínimo visible para
-                    // que un día flojo no desaparezca del todo.
-                    style={{
-                      height: `${vol > 0 ? Math.max(8, (vol / maxDailyVolume) * 100) : 4}%`,
-                    }}
-                    aria-hidden="true"
-                  />
+            <div className="mt-5 flex items-end justify-between gap-4 hairline-separator pb-5">
+              <div>
+                <div className="label-caps text-fg-subtle">{t('stats.streak_short')}</div>
+                <div className="text-display-huge font-display tabular leading-none text-fg">
+                  {currentStreak}
+                  <span className="text-accent">{t('stats.day_short')}</span>
                 </div>
-                <span
-                  className={`label-caps ${i === todayIndex ? 'text-accent' : 'text-fg-subtle'}`}
-                >
-                  {WEEKDAY_INITIALS[i]}
-                </span>
               </div>
-            ))}
-          </div>
-        </section>
-      )}
-
-      <div className="space-y-5">
-        {/* ── Entrenamiento ── */}
-        <section className="space-y-3">
-          <SectionLabel>{t('stats.section_training')}</SectionLabel>
-
-          {/* Una sección, un ritmo. Antes eran dos rejillas —2 columnas con 3
-              tarjetas y 3 columnas con otras 3— y salían tres compases seguidos:
-              2, luego 1 a ancho completo con el 60 % vacío, luego 3 pequeñas. El
-              ancho completo lo provocaba el truco de `col-span-2` para la última
-              impar, que resolvía la media fila vacía creando media tarjeta vacía.
-              Con las seis juntas en 2 columnas no hay huérfana, no hace falta el
-              truco, y los números conservan su tamaño: `size="sm"` existe para
-              las rejillas de 3, donde no cabe `text-3xl`. */}
-          <m.div
-            className="grid grid-cols-2 gap-3"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-          >
-            {/* KPIs esenciales: variación semanal, frecuencia, duración media, tiempo total (si hay series por tiempo) */}
-            <KPICard
-              title={t('stats.kpi_vs_last_week')}
-              value={`${volumeChange > 0 ? '+' : ''}${volumeChange}%`}
-              subtitle={t('stats.kpi_volume')}
-              icon="volume"
-              delta={volumeChange}
-            />
-            <KPICard
-              title={t('stats.kpi_frequency')}
-              value={sessionCount}
-              subtitle={t('stats.kpi_sessions_30d')}
-              icon="frequency"
-            />
-            <KPICard
-              title={t('stats.kpi_avg_duration')}
-              value={`${avgDuration}m`}
-              subtitle={t('stats.kpi_per_session')}
-              icon="duration"
-            />
-            {allTimeSeconds > 0 && (
-              <KPICard
-                title={t('stats.kpi_total_time')}
-                value={`${Math.round(allTimeSeconds / 60)}m`}
-                subtitle={t('stats.kpi_all_time')}
-                icon="duration"
-              />
-            )}
-            <KPICard
-              title={t('stats.kpi_best_1rm')}
-              value={bestOneRm > 0 ? formatKg(bestOneRm, 0) : '—'}
-              subtitle={t('stats.kpi_estimated')}
-              icon="best-1rm"
-            />
-            <KPICard
-              title={t('stats.kpi_prs_total')}
-              value={totalPRs}
-              subtitle={t('stats.kpi_all_time')}
-              icon="prs"
-            />
-          </m.div>
-
-          {/* Racha max + PRs */}
-          <StatsSummary
-            maxStreak={maxStreak}
-            totalPRs={totalPRs}
-            stagnantExercises={stagnantExercises}
-          />
-        </section>
-
-        <CardioStatsSection
-          stats={cardioStats}
-          breakdown={cardioTypeBreakdown}
-          Label={SectionLabel}
-        />
-
-        {/* ── Volumen semanal (fuerza) ── */}
-        <section className="space-y-3">
-          <SectionLabel>{t('stats.section_analysis')}</SectionLabel>
-
-          <m.div
-            initial={{ opacity: 0, y: 10 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.18 }}
-            className="rounded-card p-4 bg-surface"
-          >
-            <div className="flex items-center justify-between mb-4">
-              <div className="flex items-center gap-2">
-                <TrendUp className="w-4 h-4 text-accent" />
-                <span className="text-sm font-medium text-fg-muted">
-                  {t('stats.weekly_volume')}
-                </span>
+              <div className="text-right">
+                <div className="label-caps text-fg-subtle">{t('stats.volume_short')}</div>
+                <div className="text-display-huge font-display tabular leading-none text-fg">
+                  {formatVol(weeklyVolume)}
+                </div>
               </div>
-              <div className="flex gap-1">
-                {periodButtons.map((p) => (
-                  <button
-                    type="button"
-                    key={p}
-                    onClick={() => setPeriodFilter(p)}
-                    className="text-2xs px-2 py-1 rounded-sm transition-colors font-medium"
-                    style={
-                      periodFilter === p
-                        ? {
-                            backgroundColor: 'var(--interactive-primary)',
-                            color: 'var(--interactive-primary-fg)',
-                          }
-                        : { backgroundColor: 'var(--bg-surface-2)', color: 'var(--text-tertiary)' }
-                    }
-                  >
-                    {PERIOD_LABELS[p]}
-                  </button>
+            </div>
+          </header>
+
+          {/* Tira «VOL. SEMANAL»: una barra por día de la semana en curso, hoy en el
+              acento. Es lo que dibuja la maqueta; los gráficos con filtros de
+              periodo siguen más abajo.
+
+              Sin volumen esta semana no se dibuja: la caja de 112 px se quedaba
+              vacía y parecía un fallo de render (visto en el emulador). */}
+          {weeklyVolume > 0 && (
+            <section className="mb-6">
+              <div className="flex items-baseline justify-between gap-3">
+                <span className="label-caps text-fg-subtle">{t('stats.weekly_volume_short')}</span>
+                <span className="tabular text-base text-fg">{formatKg(weeklyVolume, 0)}</span>
+              </div>
+              <div className="mt-3 flex items-end gap-2">
+                {dailyVolume.map((vol, i) => (
+                  <div key={i} className="flex flex-1 flex-col items-center gap-2">
+                    <span className="label-caps h-3 text-accent">
+                      {i === todayIndex ? t('common.today') : ''}
+                    </span>
+                    <div className="flex h-28 w-full items-end">
+                      <div
+                        className={`w-full rounded-sm ${i === todayIndex ? 'bg-accent' : 'bg-surface-2'}`}
+                        // Proporcional al día más cargado, con un mínimo visible para
+                        // que un día flojo no desaparezca del todo.
+                        style={{
+                          height: `${vol > 0 ? Math.max(8, (vol / maxDailyVolume) * 100) : 4}%`,
+                        }}
+                        aria-hidden="true"
+                      />
+                    </div>
+                    <span
+                      className={`label-caps ${i === todayIndex ? 'text-accent' : 'text-fg-subtle'}`}
+                    >
+                      {WEEKDAY_INITIALS[i]}
+                    </span>
+                  </div>
                 ))}
               </div>
-            </div>
-            <Suspense fallback={<ChartFallback />}>
-              <VolumeChart data={weeklyVolumeData} view={chartView} onViewChange={setChartView} />
-            </Suspense>
-            <div className="mt-3 pt-3 flex items-center justify-between text-xs border-t border-line">
-              <span className="text-fg-subtle">
-                {t('stats.total_for_period', { period: PERIOD_LABELS[periodFilter] })}
-              </span>
-              <span className="font-semibold text-fg">
-                {formatVol(weeklyVolumeData.reduce((s, d) => s + d.vol, 0))}
-              </span>
-            </div>
-          </m.div>
+            </section>
+          )}
 
-          {/* Volumen semanal (tiempo) — para planchas, pliometría, etc. */}
-          {timeSets.length > 0 && (
-            <m.div
-              initial={{ opacity: 0, y: 10 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 0.2 }}
-              className="rounded-card p-4 bg-surface"
-            >
-              <div className="flex items-center justify-between mb-4">
-                <div className="flex items-center gap-2">
-                  <Clock className="w-4 h-4 text-purple-400" />
-                  <span className="text-sm font-medium text-fg-muted">
-                    {t('stats.weekly_time')}
+          <div className="space-y-5">
+            {/* ── Entrenamiento ── */}
+            <section className="space-y-3">
+              <SectionLabel>{t('stats.section_training')}</SectionLabel>
+
+              {/* Una sección, un ritmo. Antes eran dos rejillas —2 columnas con 3
+                  tarjetas y 3 columnas con otras 3— y salían tres compases seguidos:
+                  2, luego 1 a ancho completo con el 60 % vacío, luego 3 pequeñas. El
+                  ancho completo lo provocaba el truco de `col-span-2` para la última
+                  impar, que resolvía la media fila vacía creando media tarjeta vacía.
+                  Con las seis juntas en 2 columnas no hay huérfana, no hace falta el
+                  truco, y los números conservan su tamaño: `size="sm"` existe para
+                  las rejillas de 3, donde no cabe `text-3xl`. */}
+              <m.div
+                className="grid grid-cols-2 gap-3"
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+              >
+                {/* KPIs esenciales: variación semanal, frecuencia, duración media, tiempo total (si hay series por tiempo) */}
+                <KPICard
+                  title={t('stats.kpi_vs_last_week')}
+                  value={`${volumeChange > 0 ? '+' : ''}${volumeChange}%`}
+                  subtitle={t('stats.kpi_volume')}
+                  icon="volume"
+                  delta={volumeChange}
+                />
+                <KPICard
+                  title={t('stats.kpi_frequency')}
+                  value={sessionCount}
+                  subtitle={t('stats.kpi_sessions_30d')}
+                  icon="frequency"
+                />
+                <KPICard
+                  title={t('stats.kpi_avg_duration')}
+                  value={`${avgDuration}m`}
+                  subtitle={t('stats.kpi_per_session')}
+                  icon="duration"
+                />
+                {allTimeSeconds > 0 && (
+                  <KPICard
+                    title={t('stats.kpi_total_time')}
+                    value={`${Math.round(allTimeSeconds / 60)}m`}
+                    subtitle={t('stats.kpi_all_time')}
+                    icon="duration"
+                  />
+                )}
+                <KPICard
+                  title={t('stats.kpi_best_1rm')}
+                  value={bestOneRm > 0 ? formatKg(bestOneRm, 0) : '—'}
+                  subtitle={t('stats.kpi_estimated')}
+                  icon="best-1rm"
+                />
+                <KPICard
+                  title={t('stats.kpi_prs_total')}
+                  value={totalPRs}
+                  subtitle={t('stats.kpi_all_time')}
+                  icon="prs"
+                />
+              </m.div>
+
+              {/* Racha max + PRs */}
+              <StatsSummary
+                maxStreak={maxStreak}
+                totalPRs={totalPRs}
+                stagnantExercises={stagnantExercises}
+              />
+            </section>
+
+            <CardioStatsSection
+              stats={cardioStats}
+              breakdown={cardioTypeBreakdown}
+              Label={SectionLabel}
+            />
+
+            {/* ── Volumen semanal (fuerza) ── */}
+            <section className="space-y-3">
+              <SectionLabel>{t('stats.section_analysis')}</SectionLabel>
+
+              <m.div
+                initial={{ opacity: 0, y: 10 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ delay: 0.18 }}
+                className="rounded-card p-4 bg-surface"
+              >
+                <div className="flex items-center justify-between mb-4">
+                  <div className="flex items-center gap-2">
+                    <TrendUp className="w-4 h-4 text-accent" />
+                    <span className="text-sm font-medium text-fg-muted">
+                      {t('stats.weekly_volume')}
+                    </span>
+                  </div>
+                  <div className="flex gap-1">
+                    {periodButtons.map((p) => (
+                      <button
+                        type="button"
+                        key={p}
+                        onClick={() => setPeriodFilter(p)}
+                        className="text-2xs px-2 py-1 rounded-sm transition-colors font-medium"
+                        style={
+                          periodFilter === p
+                            ? {
+                                backgroundColor: 'var(--interactive-primary)',
+                                color: 'var(--interactive-primary-fg)',
+                              }
+                            : {
+                                backgroundColor: 'var(--bg-surface-2)',
+                                color: 'var(--text-tertiary)',
+                              }
+                        }
+                      >
+                        {PERIOD_LABELS[p]}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+                <Suspense fallback={<ChartFallback />}>
+                  <VolumeChart
+                    data={weeklyVolumeData}
+                    view={chartView}
+                    onViewChange={setChartView}
+                  />
+                </Suspense>
+                <div className="mt-3 pt-3 flex items-center justify-between text-xs border-t border-line">
+                  <span className="text-fg-subtle">
+                    {t('stats.total_for_period', { period: PERIOD_LABELS[periodFilter] })}
+                  </span>
+                  <span className="font-semibold text-fg">
+                    {formatVol(weeklyVolumeData.reduce((s, d) => s + d.vol, 0))}
                   </span>
                 </div>
-                <div className="flex gap-1">
-                  <button
-                    type="button"
-                    onClick={() => setShowTimeChart(!showTimeChart)}
-                    className={`text-2xs px-2 py-1 rounded-sm transition-colors font-medium ${
-                      showTimeChart ? 'bg-accent text-accent-fg' : 'bg-surface-2 text-fg-subtle'
-                    }`}
-                  >
-                    {showTimeChart ? t('stats.time_chart_hide') : t('stats.time_chart_show')}
-                  </button>
+              </m.div>
+
+              {/* Volumen semanal (tiempo) — para planchas, pliometría, etc. */}
+              {timeSets.length > 0 && (
+                <m.div
+                  initial={{ opacity: 0, y: 10 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ delay: 0.2 }}
+                  className="rounded-card p-4 bg-surface"
+                >
+                  <div className="flex items-center justify-between mb-4">
+                    <div className="flex items-center gap-2">
+                      <Clock className="w-4 h-4 text-purple-400" />
+                      <span className="text-sm font-medium text-fg-muted">
+                        {t('stats.weekly_time')}
+                      </span>
+                    </div>
+                    <div className="flex gap-1">
+                      <button
+                        type="button"
+                        onClick={() => setShowTimeChart(!showTimeChart)}
+                        className={`text-2xs px-2 py-1 rounded-sm transition-colors font-medium ${
+                          showTimeChart ? 'bg-accent text-accent-fg' : 'bg-surface-2 text-fg-subtle'
+                        }`}
+                      >
+                        {showTimeChart ? t('stats.time_chart_hide') : t('stats.time_chart_show')}
+                      </button>
+                    </div>
+                  </div>
+                  {showTimeChart && (
+                    <Suspense fallback={<ChartFallback />}>
+                      <TimeChart data={weeklyTimeData} />
+                    </Suspense>
+                  )}
+                  <div className="mt-3 pt-3 flex items-center justify-between text-xs border-t border-line">
+                    <span className="text-fg-subtle">
+                      {t('stats.total_time_for_period', { period: PERIOD_LABELS[periodFilter] })}
+                    </span>
+                    <span className="font-semibold text-fg">
+                      {t('stats.min', {
+                        count: Math.round(weeklyTimeData.reduce((s, d) => s + d.seconds, 0) / 60),
+                      })}
+                    </span>
+                  </div>
+                </m.div>
+              )}
+
+              {/* Distribución muscular (solo series de fuerza) */}
+              {muscleGroupDistribution.length > 0 && (
+                <m.div
+                  initial={{ opacity: 0, y: 10 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ delay: 0.22 }}
+                  className="rounded-card p-4 bg-surface"
+                >
+                  <div className="flex items-center gap-2 mb-3">
+                    <Target className="w-4 h-4 text-accent" />
+                    <span className="text-sm font-medium text-fg-muted">
+                      {t('stats.muscle_distribution')}
+                    </span>
+                  </div>
+                  <Suspense fallback={<ChartFallback />}>
+                    <MuscleGroupChart data={muscleGroupDistribution} />
+                  </Suspense>
+                </m.div>
+              )}
+
+              <ProgressionSection
+                exercises={uniqueExercises}
+                selectedExercise={selectedExercise}
+                onSelectExercise={setSelectedExercise}
+                activeExerciseName={activeExercise}
+                activeExerciseId={activeExerciseId}
+                metric={metricFilter}
+                onMetric={setMetricFilter}
+                expanded={showProgression}
+                onToggle={() => setShowProgression(!showProgression)}
+                data={progressionData}
+                goal={activeGoal}
+                currentBest1rm={currentBest1rm}
+                goalInput={goalInput}
+                onGoalInput={setGoalInput}
+                onSaveGoal={handleSaveGoal}
+                onClearGoal={handleClearGoal}
+              />
+            </section>
+
+            {/* ── Recuperación ── */}
+            <FatigueAnalysis
+              muscleGroups={muscleRecovery}
+              daysSinceLastWorkout={daysSinceLast}
+              suggestedGroup={suggestedGroup}
+            />
+          </div>
+        </>
+      )}
+
+      {activeTab === 'progress-photos' && (
+        <section
+          id="progress-photos-panel"
+          role="tabpanel"
+          aria-labelledby="progress-photos-tab"
+          className="space-y-5"
+        >
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-4">
+            <SectionHeader title={t('progressPhotos.gallery.title')} />
+            <div className="flex flex-col sm:flex-row gap-2 w-full sm:w-auto">
+              <Button
+                variant="primary"
+                size="sm"
+                onClick={() => handleCapturePhoto('camera')}
+                disabled={capturing}
+                className="gap-2 flex-1 sm:flex-none"
+              >
+                <Camera className="h-4 w-4" />
+                <span className="hidden sm:inline">{t('progressPhotos.capture.title')}</span>
+              </Button>
+              <Button
+                variant="secondary"
+                size="sm"
+                onClick={() => handleCapturePhoto('gallery')}
+                disabled={capturing}
+                className="gap-2 flex-1 sm:flex-none border-zinc-700 bg-zinc-900 text-zinc-100 hover:bg-zinc-800"
+              >
+                <Upload className="h-4 w-4" />
+                <span className="hidden sm:inline">{t('progressPhotos.upload_from_gallery')}</span>
+              </Button>
+            </div>
+          </div>
+
+          {loadingPhotos ? (
+            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
+              {[1, 2, 3, 4].map((i) => (
+                <div key={i} className="aspect-square rounded-card bg-surface-2 animate-pulse" />
+              ))}
+            </div>
+          ) : progressPhotos.length === 0 ? (
+            <div className="text-center py-12">
+              <div className="mx-auto w-16 h-16 rounded-full bg-surface-2 flex items-center justify-center mb-4">
+                <Camera className="h-8 w-8 text-fg-subtle" />
+              </div>
+              <h3 className="font-display text-lg font-bold text-fg mb-1">
+                {t('progressPhotos.gallery.empty_title')}
+              </h3>
+              <p className="text-fg-subtle max-w-xs mx-auto">
+                {t('progressPhotos.gallery.empty_desc')}
+              </p>
+              <div className="flex flex-col sm:flex-row gap-2 mt-4 mx-auto max-w-xs">
+                <Button
+                  variant="primary"
+                  size="sm"
+                  onClick={() => handleCapturePhoto('camera')}
+                  disabled={capturing}
+                  className="flex-1"
+                >
+                  <Camera className="h-4 w-4" />
+                  <span>{t('progressPhotos.capture.title')}</span>
+                </Button>
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  onClick={() => handleCapturePhoto('gallery')}
+                  disabled={capturing}
+                  className="flex-1 border-zinc-700 bg-zinc-900 text-zinc-100 hover:bg-zinc-800"
+                >
+                  <Upload className="h-4 w-4" />
+                  <span>{t('progressPhotos.upload_from_gallery')}</span>
+                </Button>
+              </div>
+            </div>
+          ) : (
+            <>
+              <ProgressPhotosGallery
+                photos={progressPhotos}
+                onEdit={(photo) => {
+                  setComparisonPhotos({ photoA: photo });
+                  setShowComparison(true);
+                }}
+                onDelete={() => {
+                  // La mutación de borrado invalida las queries automáticamente
+                }}
+                onViewFullscreen={(photo) => {
+                  setComparisonPhotos({ photoA: photo });
+                  setShowComparison(true);
+                }}
+              />
+              {progressMonths.length > 1 && (
+                <div className="pt-4 border-t border-line">
+                  <h3 className="font-display text-base font-bold text-accent mb-3">
+                    {t('progressPhotos.comparison.title')}
+                  </h3>
+                  <ProgressComparison
+                    photos={progressPhotos}
+                    onClose={() => setShowComparison(false)}
+                  />
+                </div>
+              )}
+            </>
+          )}
+
+          {/* Modal de subida/comparador */}
+          <AnimatePresence>
+            {showComparison && (
+              <div
+                className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm"
+                onClick={() => setShowComparison(false)}
+                role="dialog"
+                aria-modal="true"
+                aria-labelledby="comparison-title"
+              >
+                <div
+                  className="w-full max-w-4xl max-h-[90vh] overflow-y-auto rounded-2xl bg-canvas"
+                  onClick={(e) => e.stopPropagation()}
+                >
+                  <ProgressComparison
+                    photos={progressPhotos}
+                    onClose={() => setShowComparison(false)}
+                    initialPhotoA={comparisonPhotos.photoA}
+                    initialPhotoB={comparisonPhotos.photoB}
+                  />
                 </div>
               </div>
-              {showTimeChart && (
-                <Suspense fallback={<ChartFallback />}>
-                  <TimeChart data={weeklyTimeData} />
-                </Suspense>
-              )}
-              <div className="mt-3 pt-3 flex items-center justify-between text-xs border-t border-line">
-                <span className="text-fg-subtle">
-                  {t('stats.total_time_for_period', { period: PERIOD_LABELS[periodFilter] })}
-                </span>
-                <span className="font-semibold text-fg">
-                  {t('stats.min', {
-                    count: Math.round(weeklyTimeData.reduce((s, d) => s + d.seconds, 0) / 60),
-                  })}
-                </span>
-              </div>
-            </m.div>
-          )}
-
-          {/* Distribución muscular (solo series de fuerza) */}
-          {muscleGroupDistribution.length > 0 && (
-            <m.div
-              initial={{ opacity: 0, y: 10 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 0.22 }}
-              className="rounded-card p-4 bg-surface"
-            >
-              <div className="flex items-center gap-2 mb-3">
-                <Target className="w-4 h-4 text-accent" />
-                <span className="text-sm font-medium text-fg-muted">
-                  {t('stats.muscle_distribution')}
-                </span>
-              </div>
-              <Suspense fallback={<ChartFallback />}>
-                <MuscleGroupChart data={muscleGroupDistribution} />
-              </Suspense>
-            </m.div>
-          )}
-
-          <ProgressionSection
-            exercises={uniqueExercises}
-            selectedExercise={selectedExercise}
-            onSelectExercise={setSelectedExercise}
-            activeExerciseName={activeExercise}
-            activeExerciseId={activeExerciseId}
-            metric={metricFilter}
-            onMetric={setMetricFilter}
-            expanded={showProgression}
-            onToggle={() => setShowProgression(!showProgression)}
-            data={progressionData}
-            goal={activeGoal}
-            currentBest1rm={currentBest1rm}
-            goalInput={goalInput}
-            onGoalInput={setGoalInput}
-            onSaveGoal={handleSaveGoal}
-            onClearGoal={handleClearGoal}
-          />
+            )}
+          </AnimatePresence>
         </section>
-
-        {/* ── Recuperación ── */}
-        <FatigueAnalysis
-          muscleGroups={muscleRecovery}
-          daysSinceLastWorkout={daysSinceLast}
-          suggestedGroup={suggestedGroup}
-        />
-      </div>
+      )}
     </Layout>
   );
 }

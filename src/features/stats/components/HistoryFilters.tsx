@@ -157,7 +157,7 @@ export function HistoryFilters({
               onClick={() => setExportOpen(true)}
               className="flex items-center gap-1.5 glass-2 rounded-card text-accent text-base px-3 py-2 cursor-pointer font-semibold transition-all hover:scale-[1.02] active:scale-[0.98]"
             >
-              <Download className="w-4 h-4" />
+              <Upload className="w-4 h-4" />
               {t('history.export_btn')}
             </button>
             <button
@@ -165,7 +165,7 @@ export function HistoryFilters({
               onClick={() => setImportOpen(true)}
               className="flex items-center gap-1.5 glass-2 rounded-card text-fg-muted text-base px-3 py-2 cursor-pointer font-semibold transition-all hover:scale-[1.02] active:scale-[0.98]"
             >
-              <Upload className="w-4 h-4" />
+              <Download className="w-4 h-4" />
               {t('history.import_btn')}
             </button>
           </>
@@ -176,7 +176,7 @@ export function HistoryFilters({
         open={exportOpen}
         onClose={() => setExportOpen(false)}
         title={t('history.export_title')}
-        icon={<Download className="w-5 h-5" />}
+        icon={<Upload className="w-5 h-5" />}
       >
         <div className="flex flex-col gap-2">
           <button
@@ -208,7 +208,7 @@ export function HistoryFilters({
         open={importOpen}
         onClose={() => setImportOpen(false)}
         title={t('history.import_title')}
-        icon={<Upload className="w-5 h-5" />}
+        icon={<Download className="w-5 h-5" />}
       >
         <div className="flex flex-col gap-2">
           <label className={`${optionClass} cursor-pointer`}>

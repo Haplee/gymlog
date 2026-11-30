@@ -9,7 +9,11 @@ import {
 import { computeReadiness } from '@features/wearables/utils/readiness';
 import { buildLoadAdvice } from '../utils/loadAdvisor';
 import { buildVolumeContext } from '../utils/trainingLoad';
+import { getUnifiedExerciseRecommendation, autoDetectWarmup } from '../utils/weightRecommendation';
+import { roundToStep } from '@shared/lib/loadStep';
+import { useSettingsStore } from '@shared/stores/settingsStore';
 import type { ExerciseAdvice } from './useAutoregulation';
+import type { AutoRegSession, AutoRegSet } from '../utils/autoregulation';
 
 /**
  * Sugerencia de carga para UN ejercicio, pensada para la pantalla de entreno.
@@ -27,6 +31,10 @@ import type { ExerciseAdvice } from './useAutoregulation';
  * el motor de autorregulación se niega a decidir y se cae a una sugerencia de
  * doble progresión sobre la última sesión (`suggestFromLastSession`), de modo
  * que registrar solo peso y reps también reciba una recomendación.
+ *
+ * Ahora integra la recomendación unificada por fase del mesociclo (Superación/
+ * Mantenimiento/Descarga) para ejercicios con carga externa, aplicando
+ * autoDetectWarmup para filtrar series de aproximación no marcadas.
  */
 
 export interface ExerciseAdviceOptions {
@@ -80,10 +88,73 @@ export function useExerciseAdvice(
     [muscleSets, muscleGroup],
   );
 
+  // Leer la fase de entrenamiento actual del store de ajustes
+  const trainingPhase = useSettingsStore((s) => s.trainingPhase);
+
   return useMemo(() => {
     if (sessions.length === 0) return null;
+
+    // Aplicar autoDetectWarmup a cada sesión para filtrar series de aproximación
+    // no marcadas explícitamente como calentamiento
+    const cleanedSessions: AutoRegSession[] = sessions.map((s) => ({
+      date: s.started_at,
+      sets: autoDetectWarmup(s.sets as AutoRegSet[]),
+    }));
+
+    // Para ejercicios con carga externa, usar la recomendación unificada por fase
+    if (!opts.bodyweight) {
+      const unified = getUnifiedExerciseRecommendation(cleanedSessions, trainingPhase, stepKg);
+      if (unified) {
+        // Generar escalera de calentamiento proporcional al peso recomendado
+        // (40% y 75% redondeados al escalón, igual que buildWarmupRamp)
+        const warmup: { weight: number; reps: number }[] = [];
+        const ratios = [0.4, 0.75];
+        for (const ratio of ratios) {
+          const w = roundToStep(unified.recommendedWeight * ratio, stepKg);
+          if (w > 0 && w < unified.recommendedWeight) {
+            warmup.push({ weight: w, reps: ratio === 0.4 ? 8 : 5 });
+          }
+        }
+        // Eliminar duplicados por si el redondeo produce el mismo peso
+        const uniqueWarmup = warmup.filter(
+          (w, i, arr) => arr.findIndex((x) => x.weight === w.weight) === i,
+        );
+
+        return {
+          exercise: '',
+          suggestion: {
+            weight: unified.recommendedWeight,
+            baseWeight: unified.referenceWeight,
+            baseReps: unified.targetReps,
+            reps: unified.targetReps,
+            action:
+              unified.phase === 'deload'
+                ? 'reduce'
+                : unified.phase === 'overload' &&
+                    unified.reasonKey === 'coach.reason.overload_increase'
+                  ? 'increase'
+                  : 'hold',
+            deltaPct:
+              unified.referenceWeight > 0
+                ? Math.round(
+                    ((unified.recommendedWeight - unified.referenceWeight) /
+                      unified.referenceWeight) *
+                      1000,
+                  ) / 10
+                : 0,
+            reasonKey: unified.reasonKey,
+            confidence: 'medium',
+            warmup: uniqueWarmup,
+          },
+          stall: null,
+          volume: volume ?? null,
+        };
+      }
+    }
+
+    // Fallback al motor de autorregulación existente (para peso corporal o si no hay datos)
     const advised = buildLoadAdvice({
-      sessions: sessions.map((s) => ({ date: s.started_at, sets: s.sets })),
+      sessions: cleanedSessions,
       repMin: opts.repMin,
       repMax: opts.repMax,
       bodyweight: opts.bodyweight,
@@ -105,5 +176,6 @@ export function useExerciseAdvice(
     opts.repMax,
     opts.bodyweight,
     opts.perSide,
+    trainingPhase,
   ]);
 }
