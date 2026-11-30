@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: 'Versión (ej. 6.1.0)'
+        description: 'Version (ej. 6.1.0)'
         required: true
         type: string
       track:
@@ -23,9 +23,6 @@ permissions:
   packages: write
 
 jobs:
-  # ─────────────────────────────────────────────────────────────
-  # RELEASE: Build signed AAB + Deploy to Play Store
-  # ─────────────────────────────────────────────────────────────
   release:
     name: Release to Play Store
     runs-on: ubuntu-latest
@@ -36,7 +33,7 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
         with:
-          fetch-depth: 0  # Para git tag
+          fetch-depth: 0
 
       - name: Setup pnpm
         uses: pnpm/action-setup@v4
@@ -112,51 +109,3 @@ jobs:
           files: |
             android/app/build/outputs/bundle/release/app-release.aab
             android/app/build/outputs/apk/release/app-release.apk
-
-      - name: Notify (opcional)
-        if: failure()
-        uses: slackapi/slack-github-action@v1.25
-        with:
-          payload: |
-            {
-              "text": "❌ Release v${{ github.event.inputs.version }} falló",
-              "blocks": [
-                {"type": "section", "text": {"type": "mrkdwn", "text": "*Release fallido*: `v${{ github.event.inputs.version }}`\n<${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}|Ver logs>"}}
-              ]
-            }
-        env:
-          SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
-
----
-
-## 📦 **SECRETS REQUERIDOS EN GITHUB**
-
-| Secret | Descripción | Cómo obtener |
-|--------|-------------|--------------|
-| `KEYSTORE_BASE64` | Keystore release codificado en base64 | `base64 -w 0 release.keystore` |
-| `KEYSTORE_PASSWORD` | Password del keystore | Tu password |
-| `KEY_ALIAS` | Alias de la clave | `keytool -list -keystore release.keystore` |
-| `KEY_PASSWORD` | Password de la clave | Tu password |
-| `PLAY_STORE_SERVICE_ACCOUNT` | JSON de service account Play Console | IAM > Service Accounts > Create Key (JSON) |
-| `SENTRY_AUTH_TOKEN` | Token auth Sentry | Sentry > Settings > Auth Tokens |
-| `SENTRY_ORG` | Organización Sentry | URL de Sentry |
-| `SENTRY_PROJECT` | Proyecto Sentry | URL de Sentry |
-| `SLACK_WEBHOOK_URL` | Webhook Slack (opcional) | Slack Apps > Incoming Webhooks |
-
----
-
-## 📋 **COMANDOS LOCALES PARA RELEASE**
-
-```bash
-# 1. Bump version en package.json (source of truth)
-npm version minor  # o patch / major
-
-# 2. Commit + tag
-git add package.json package-lock.json
-git commit -m "chore: release v$(node -p "require('./package.json').version")"
-git tag v$(node -p "require('./package.json').version")
-git push origin main --tags
-
-# 3. O usa workflow_dispatch desde GitHub Actions UI
-#    (selecciona version y track)
-```
