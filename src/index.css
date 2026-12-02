@@ -469,6 +469,7 @@ body {
   select,
   textarea {
     touch-action: manipulation;
+    color: var(--color-fg);
   }
 
   input:focus,
