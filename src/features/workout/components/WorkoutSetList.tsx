@@ -60,7 +60,7 @@ interface SetRowProps {
     convert: (kg: number) => number;
     convertToKg: (local: number) => number;
     weightUnit: string;
-    t: (key: string) => string;
+    t: (key: string, options?: Record<string, unknown>) => string;
     setErrors: Record<number, string>;
     onClearError: (index: number) => void;
     updateSet: (index: number, data: Partial<SetData>) => void;
@@ -75,17 +75,26 @@ interface SetRowProps {
       set_num: number;
       workout_started_at: string | null;
     } | null;
+    totalSets: number;
+    onAddNextSet?: (data: {
+      reps: string;
+      weight: string;
+      durationSeconds?: string;
+      loadType?: string;
+    }) => void;
   };
 }
 
 /**
- * Fila de serie individual — una sola línea compacta:
- * [Nº] [Input kg] [Input Reps/Tiempo] [✓]
+ * Fila de serie individual — una línea compacta + selector RPE debajo:
+ * [Nº] [Input kg] [Input Reps/Tiempo] [Badges] [✓]
+ * [Esfuerzo] [5] [6] [7] [8] [9] [10]
  */
 const SetRow = memo(function SetRow({ set: s, index: i, ctx }: SetRowProps) {
   const isPR = ctx.checkIsNewPR(s.weight, s.reps);
   const rowError = ctx.setErrors[i];
   const modo: 'reps' | 'time' = Number(s.durationSeconds) > 0 && !s.reps ? 'time' : 'reps';
+  const currentRPE = s.rpe ? Number(s.rpe) : null;
 
   const handleWeightChange = (val: string) => {
     const cleanForParse = val.replace(',', '.');
@@ -113,9 +122,17 @@ const SetRow = memo(function SetRow({ set: s, index: i, ctx }: SetRowProps) {
     if (rowError) ctx.onClearError(i);
   };
 
+  /** Marca esta serie como la activa al enfocar cualquier input */
+  const handleFocus = () => {
+    ctx.onSelect(i);
+  };
+
+  const handleRPEChange = (rpe: number) => {
+    ctx.updateSet(i, { rpe: String(rpe) });
+  };
+
   /** Confirma la serie: la marca completada y avanza a la siguiente (crea si no existe) */
   const handleComplete = useCallback(() => {
-    if (!ctx.onCommitSet) return;
     const mideAlgo = Number(s.reps) > 0 || Number(s.durationSeconds) > 0;
     if (!mideAlgo) {
       void startTimer();
@@ -125,12 +142,22 @@ const SetRow = memo(function SetRow({ set: s, index: i, ctx }: SetRowProps) {
     void completeSet();
     ctx.updateSet(i, { completed: true });
     ctx.onSelect(null);
-    ctx.onCommitSet();
-  }, [i, s.reps, s.durationSeconds, ctx]);
+
+    if (i === ctx.totalSets - 1) {
+      ctx.onAddNextSet?.({
+        reps: s.reps,
+        weight: s.weight,
+        durationSeconds: s.durationSeconds,
+        loadType: s.loadType,
+      });
+    } else {
+      ctx.onCommitSet?.();
+    }
+  }, [i, s.reps, s.durationSeconds, s.weight, s.loadType, ctx]);
 
   const isWarmup = s.isWarmup && ctx.showWarmupSets;
   const warmupBadge = isWarmup ? (
-    <span className="label-caps rounded-sm bg-warning/15 px-2 py-0.5 text-warning border border-warning/30">
+    <span className="label-caps rounded-sm bg-warning/20 px-2 py-0.5 text-warning border border-warning/30 font-mono tabular-nums">
       {ctx.t('workout.warmup')}
     </span>
   ) : null;
@@ -154,103 +181,151 @@ const SetRow = memo(function SetRow({ set: s, index: i, ctx }: SetRowProps) {
   return (
     <div
       key={s.id ?? `row-${i}`}
-      className={`flex w-full items-center gap-2 min-h-[48px] px-3 py-2 rounded-lg transition-colors ${
+      className={`flex flex-col w-full gap-1.5 px-3 py-2 rounded-lg transition-colors ${
         rowError ? 'bg-error/5 border border-error/20' : warmupRowClass
       }`}
       data-index={i}
       data-completed={s.completed}
       data-testid={`set-row-${i}`}
     >
-      {/* Nº Serie */}
-      <button
-        type="button"
-        onClick={() => ctx.onSelect(i)}
-        aria-label={`${ctx.t('workout.edit_set')} ${i + 1}`}
-        className="flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-md text-center text-fg-subtle tabular-nums font-mono text-sm transition-colors hover:bg-surface-2 active:bg-hover"
-      >
-        {i + 1}
-      </button>
+      {/* FILA PRINCIPAL: Nº | PESO | REPS/TIEMPO | BADGES | ✓ */}
+      <div className="flex w-full items-center gap-2 min-h-[48px]">
+        {/* Nº Serie */}
+        <button
+          type="button"
+          onClick={() => ctx.onSelect(i)}
+          aria-label={`${ctx.t('workout.edit_set')} ${i + 1}`}
+          className="flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-md text-center text-fg-subtle tabular-nums font-mono text-sm transition-colors hover:bg-surface-2 active:bg-hover"
+        >
+          {i + 1}
+        </button>
 
-      {/* PESO */}
-      <div className="flex-1 min-w-0">
-        <InputNumber
-          variant="compact"
-          label={`${ctx.weightUnit} ${i + 1}`}
-          value={s.weight}
-          onChange={handleWeightChange}
-          step={0.5}
-          min={0}
-          max={500}
-          decimals={1}
+        {/* PESO */}
+        <div className="flex-1 min-w-0">
+          <InputNumber
+            variant="compact"
+            label={`${ctx.weightUnit} ${i + 1}`}
+            value={s.weight}
+            onChange={handleWeightChange}
+            onFocus={handleFocus}
+            step={0.5}
+            min={0}
+            max={500}
+            decimals={1}
+            disabled={s.completed}
+            error={!!rowError}
+            widthClass="w-full"
+            placeholder={ctx.weightUnit}
+          />
+        </div>
+
+        {/* REPS / TIEMPO */}
+        <div className="flex-1 min-w-0">
+          {modo === 'time' ? (
+            <InputNumber
+              variant="compact"
+              label={`${ctx.t('workout.seconds')} ${i + 1}`}
+              value={s.durationSeconds ?? ''}
+              onChange={handleDurationChange}
+              onFocus={handleFocus}
+              step={5}
+              min={0}
+              max={3600}
+              decimals={0}
+              disabled={s.completed}
+              error={!!rowError}
+              widthClass="w-full"
+              placeholder={ctx.t('workout.seconds_short')}
+            />
+          ) : (
+            <InputNumber
+              variant="compact"
+              label={`${ctx.t('workout.reps')} ${i + 1}`}
+              value={s.reps}
+              onChange={handleRepsChange}
+              onFocus={handleFocus}
+              step={1}
+              min={0}
+              max={999}
+              decimals={0}
+              disabled={s.completed}
+              error={!!rowError}
+              widthClass="w-full"
+              placeholder={ctx.t('workout.reps')}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') {
+                  e.preventDefault();
+                  handleComplete();
+                }
+              }}
+            />
+          )}
+        </div>
+
+        {/* BADGES (warmup, setType, PR) — compactos a la derecha del input */}
+        <div className="flex items-center gap-1.5 flex-shrink-0">
+          {warmupBadge}
+          {setTypeBadge}
+          {prBadge}
+        </div>
+
+        {/* BOTÓN ✓ COMPLETAR — en TODAS las filas */}
+        <button
+          type="button"
+          onClick={handleComplete}
           disabled={s.completed}
-          error={!!rowError}
-          widthClass="w-full"
-          placeholder={ctx.weightUnit}
-        />
+          aria-label={s.completed ? ctx.t('workout.set_completed') : ctx.t('workout.complete_set')}
+          className={[
+            'flex min-h-[48px] min-w-[48px] items-center justify-center rounded-md flex-shrink-0',
+            'transition-transform active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed',
+            s.completed ? 'bg-success text-fg-inverse cursor-default' : 'bg-accent text-accent-fg',
+          ].join(' ')}
+        >
+          <Check className="h-5 w-5" strokeWidth={3} />
+        </button>
+
+        {/* BOTÓN ELIMINAR SERIE */}
+        <button
+          type="button"
+          onClick={() => ctx.removeSet(i)}
+          aria-label={ctx.t('workout.session_remove_set', { n: i + 1 })}
+          className="flex min-h-[48px] min-w-[36px] items-center justify-center rounded-md text-fg-subtle hover:text-error active:bg-error/10 transition-colors flex-shrink-0"
+        >
+          ×
+        </button>
       </div>
 
-      {/* REPS / TIEMPO */}
-      <div className="flex-1 min-w-0">
-        {modo === 'time' ? (
-          <InputNumber
-            variant="compact"
-            label={`${ctx.t('workout.seconds')} ${i + 1}`}
-            value={s.durationSeconds ?? ''}
-            onChange={handleDurationChange}
-            step={5}
-            min={0}
-            max={3600}
-            decimals={0}
-            disabled={s.completed}
-            error={!!rowError}
-            widthClass="w-full"
-            placeholder={ctx.t('workout.seconds_short')}
-          />
-        ) : (
-          <InputNumber
-            variant="compact"
-            label={`${ctx.t('workout.reps')} ${i + 1}`}
-            value={s.reps}
-            onChange={handleRepsChange}
-            step={1}
-            min={0}
-            max={999}
-            decimals={0}
-            disabled={s.completed}
-            error={!!rowError}
-            widthClass="w-full"
-            placeholder={ctx.t('workout.reps')}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter') {
-                e.preventDefault();
-                handleComplete();
-              }
-            }}
-          />
-        )}
+      {/* FILA RPE — selector compacto 5-10 */}
+      <div className="flex w-full max-w-full items-center gap-1 overflow-hidden">
+        <span className="label-caps text-fg-subtle flex-shrink-0 whitespace-nowrap">
+          {ctx.t('workout.rpe')}
+        </span>
+        <div
+          className="flex-1 min-w-0 grid grid-cols-6 gap-1"
+          role="group"
+          aria-label={ctx.t('workout.rpe_label')}
+        >
+          {[5, 6, 7, 8, 9, 10].map((rpe) => (
+            <button
+              key={rpe}
+              type="button"
+              onClick={() => handleRPEChange(rpe)}
+              disabled={s.completed}
+              aria-pressed={currentRPE === rpe}
+              aria-label={`${ctx.t('workout.rpe')} ${rpe}`}
+              className={[
+                'min-h-[32px] rounded-md font-mono text-xs font-medium transition-all duration-100',
+                'active:scale-[0.95] disabled:opacity-50 disabled:cursor-not-allowed',
+                currentRPE === rpe
+                  ? 'bg-accent text-zinc-950 font-bold shadow-accent-sm'
+                  : 'bg-surface-2 text-fg-subtle hover:bg-surface-3 hover:text-fg',
+              ].join(' ')}
+            >
+              {rpe}
+            </button>
+          ))}
+        </div>
       </div>
-
-      {/* BADGES (warmup, setType, PR) — compactos a la derecha del input */}
-      <div className="flex items-center gap-1.5 flex-shrink-0">
-        {warmupBadge}
-        {setTypeBadge}
-        {prBadge}
-      </div>
-
-      {/* BOTÓN ✓ COMPLETAR — en TODAS las filas */}
-      <button
-        type="button"
-        onClick={handleComplete}
-        disabled={s.completed}
-        aria-label={s.completed ? ctx.t('workout.set_completed') : ctx.t('workout.complete_set')}
-        className={[
-          'flex min-h-[48px] min-w-[48px] items-center justify-center rounded-md flex-shrink-0',
-          'transition-transform active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed',
-          s.completed ? 'bg-success text-fg-inverse cursor-default' : 'bg-accent text-accent-fg',
-        ].join(' ')}
-      >
-        <Check className="h-5 w-5" strokeWidth={3} />
-      </button>
     </div>
   );
 });
@@ -268,6 +343,13 @@ interface WorkoutSetListProps {
   removeSet: (index: number) => void;
   /** Cierra la serie actual y abre la siguiente (el botón de confirmar). */
   onCommitSet?: () => void;
+  /** Añade una nueva serie heredando valores específicos (para cuando se completa la última). */
+  onAddNextSet?: (data: {
+    reps: string;
+    weight: string;
+    durationSeconds?: string;
+    loadType?: string;
+  }) => void;
   checkIsNewPR: (weight: string, reps: string) => boolean;
   weightUnit: string;
   convert: (kg: number) => number;
@@ -311,6 +393,7 @@ export const WorkoutSetList = memo(function WorkoutSetList({
   updateSet,
   removeSet,
   onCommitSet,
+  onAddNextSet,
   checkIsNewPR,
   weightUnit,
   convert,
@@ -388,6 +471,8 @@ export const WorkoutSetList = memo(function WorkoutSetList({
     onSelect,
     setSetErrors,
     lastSet,
+    totalSets: sets.length,
+    onAddNextSet,
   };
 
   return (
@@ -441,11 +526,12 @@ export const WorkoutSetList = memo(function WorkoutSetList({
         </div>
       </div>
 
-      {/* FILAS DE SERIES */}
+      {/* FILAS DE SERIES — orden inverso visual (4, 3, 2, 1) manteniendo índices reales */}
       <m.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="space-y-2">
-        {sets.map((s, i) => (
-          <SetRow key={s.id ?? String(i)} set={s} index={i} ctx={rowCtx} />
-        ))}
+        {[...sets].reverse().map((s, displayIndex) => {
+          const i = sets.length - 1 - displayIndex; // índice real en el array
+          return <SetRow key={s.id ?? String(i)} set={s} index={i} ctx={rowCtx} />;
+        })}
       </m.div>
 
       {/* Cronómetro integrado en modo TIEMPO */}
@@ -459,8 +545,21 @@ export const WorkoutSetList = memo(function WorkoutSetList({
           <WorkTimer
             targetSeconds={null}
             onAccept={(seconds: number) => {
-              if (activeIndex !== null && activeIndex < sets.length) {
-                updateSet(activeIndex, { durationSeconds: String(seconds) });
+              // Determinar la serie objetivo para el tiempo:
+              // 1. Si hay una serie explícitamente seleccionada (pickedIndex), usar esa
+              // 2. Si no, buscar la serie que esté en modo tiempo (tiene durationSeconds pero no reps)
+              // 3. Fallback: última serie del array (la siguiente por rellenar)
+              let targetIndex = activeIndex;
+              if (pickedIndex !== null && pickedIndex < sets.length) {
+                targetIndex = pickedIndex;
+              } else {
+                const timeModeIndex = sets.findIndex(
+                  (st) => Number(st.durationSeconds) > 0 && !st.reps,
+                );
+                if (timeModeIndex !== -1) targetIndex = timeModeIndex;
+              }
+              if (targetIndex !== null && targetIndex < sets.length) {
+                updateSet(targetIndex, { durationSeconds: String(seconds) });
               }
             }}
           />
@@ -536,20 +635,6 @@ export const WorkoutSetList = memo(function WorkoutSetList({
               </div>
             </div>
           )}
-
-          {/* Borrar serie activa */}
-          <button
-            type="button"
-            onClick={() => {
-              void completeSet();
-              removeSet(activeIndex);
-              setPickedIndex(null);
-            }}
-            aria-label={t('workout.session_remove_set', { n: activeIndex + 1 })}
-            className="w-full min-h-11 rounded-md border border-error/30 text-error transition-colors active:bg-error/10 label-caps"
-          >
-            {t('workout.session_remove_set', { n: activeIndex + 1 })}
-          </button>
         </m.div>
       )}
     </div>

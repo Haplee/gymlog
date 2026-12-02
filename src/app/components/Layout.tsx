@@ -22,7 +22,7 @@ import { useRestAlarm } from '@features/workout/hooks/useRestAlarm';
 import { RestAlarmBanner } from '@features/workout/components/RestAlarmBanner';
 import { RestTimerPill } from '@features/workout/components/RestTimerPill';
 import { ExerciseSearchSheet } from '@features/workout/components/ExerciseSearchSheet';
-import { useNotificationsStore, selectUnreadCount } from '@shared/stores/notificationsStore';
+import { useSettingsStore, selectUnreadCount } from '@shared/stores/settingsStore';
 import { useWearableSync } from '@features/wearables/hooks/useWearableSync';
 import { registerBackAction } from '@shared/lib/backHandler';
 import { useCardioStore } from '@features/cardio/stores/cardioStore';
@@ -107,7 +107,7 @@ export function Layout({ children }: LayoutProps) {
   const cardioActive = useCardioStore((s) => s.isActive);
   const [searchOpen, setSearchOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
-  const unreadCount = useNotificationsStore(selectUnreadCount);
+  const unreadCount = useSettingsStore(selectUnreadCount);
   const { avatarUrl, displayName } = useProfile();
   // Timer de descanso: leer estado para montar la píldora solo si hay descanso activo
   // (running o paused) y NO estamos en la página de entrenamiento libre (/),

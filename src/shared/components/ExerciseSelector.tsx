@@ -405,6 +405,25 @@ export function ExerciseSelector({
     </div>
   );
 
+  // Botón "Crear ejercicio" movido arriba del todo (antes de los grupos)
+  const createExerciseButton = !isLoading && !isCreating && (
+    <button
+      type="button"
+      onClick={() => {
+        setIsCreating(true);
+        setQuery('');
+      }}
+      className={`w-full text-left transition-colors text-accent border-b border-line hover:bg-hover active:bg-hover ${
+        isModal
+          ? 'px-4 py-3.5 text-base flex items-center gap-3'
+          : 'px-3 py-2.5 text-sm flex items-center gap-2'
+      }`}
+    >
+      <Plus className={isModal ? 'w-5 h-5 flex-shrink-0' : 'w-4 h-4'} />
+      <span className={isModal ? 'font-medium' : ''}>{t('workout.create_custom_exercise')}</span>
+    </button>
+  );
+
   const listBody = (
     <>
       {isLoading && (
@@ -419,27 +438,9 @@ export function ExerciseSelector({
         </div>
       )}
 
-      {!isLoading && exercises.length > 0 && <div className="py-1">{renderGroupedExercises()}</div>}
+      {createExerciseButton}
 
-      {!isLoading && !isCreating && (
-        <button
-          type="button"
-          onClick={() => {
-            setIsCreating(true);
-            setQuery('');
-          }}
-          className={`w-full text-left transition-colors text-accent border-t border-line hover:bg-hover active:bg-hover ${
-            isModal
-              ? 'px-4 py-3.5 text-base flex items-center gap-3'
-              : 'px-3 py-2.5 text-sm flex items-center gap-2'
-          }`}
-        >
-          <Plus className={isModal ? 'w-5 h-5 flex-shrink-0' : 'w-4 h-4'} />
-          <span className={isModal ? 'font-medium' : ''}>
-            {t('workout.create_custom_exercise')}
-          </span>
-        </button>
-      )}
+      {!isLoading && exercises.length > 0 && <div className="py-1">{renderGroupedExercises()}</div>}
 
       {isCreating && (
         <CreateExerciseForm
@@ -458,6 +459,9 @@ export function ExerciseSelector({
           onCreate={handleCreate}
         />
       )}
+
+      {/* Espacio extra al final para que el último elemento no quede pillado contra la barra de navegación inferior */}
+      <div className="h-24" aria-hidden="true" />
     </>
   );
 
@@ -484,7 +488,7 @@ export function ExerciseSelector({
           id={listId}
           role="listbox"
           aria-label={t('workout.select_exercise')}
-          className="mt-2 min-h-0 flex-1 overflow-y-auto overscroll-contain bg-surface rounded-card"
+          className="mt-2 min-h-0 flex-1 overflow-y-auto overscroll-contain bg-surface rounded-card pb-[calc(var(--bottom-nav-height,52px)+env(safe-area-inset-bottom)+1rem)]"
         >
           {listBody}
         </div>
@@ -496,13 +500,12 @@ export function ExerciseSelector({
                 id={listId}
                 role="listbox"
                 aria-label={t('workout.select_exercise')}
-                className="relative z-50 mt-1.5 overflow-y-auto rounded-card bg-surface"
+                className="relative z-50 mt-1.5 overflow-y-auto rounded-card bg-surface min-h-0 pb-[calc(var(--bottom-nav-height,52px)+env(safe-area-inset-bottom)+1rem)]"
                 style={{ maxHeight: DROPDOWN_MAX_HEIGHT }}
                 onMouseDown={(e) => {
-                  const tag = (e.target as HTMLElement).tagName;
-                  if (tag !== 'INPUT' && tag !== 'SELECT' && tag !== 'BUTTON') {
-                    e.preventDefault();
-                  }
+                  const target = e.target as HTMLElement;
+                  if (target.closest('input, select, textarea')) return;
+                  e.preventDefault();
                 }}
               >
                 {listBody}

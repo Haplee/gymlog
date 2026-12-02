@@ -35,7 +35,9 @@ export function useExerciseSearch({ debounceMs = 250, userId }: UseExerciseSearc
   const [isFocused, setIsFocused] = useState(false);
   const debounceTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  // Reuses the same cache as WorkoutPage — zero extra network requests
+  // Reuses the same cache as WorkoutPage — zero extra network requests.
+  // queryKey SOLO incluye userId para compartir caché; el filtro por debouncedQuery
+  // se hace en cliente (scoreExerciseMatch) sobre los mismos datos cacheados.
   const { data: allExercises = [], isLoading } = useQuery({
     queryKey: ['exercises', userId],
     queryFn: () => fetchExercises(userId ?? ''),

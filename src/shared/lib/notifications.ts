@@ -2,8 +2,7 @@ import { Capacitor } from '@capacitor/core';
 import { LocalNotifications, type Weekday } from '@capacitor/local-notifications';
 import { toast } from 'sonner';
 import { devError, devLog } from '@shared/lib/devtools';
-import { useNotificationsStore, type NotificationType } from '@shared/stores/notificationsStore';
-import { useSettingsStore } from '@shared/stores/settingsStore';
+import { useSettingsStore, type NotificationType } from '@shared/stores/settingsStore';
 import { formatTime, isWithinQuietHours } from '@shared/lib/reminderTimes';
 
 export const isNative = (): boolean => Capacitor.isNativePlatform();
@@ -179,7 +178,7 @@ export async function notify(
 
   // Registro local para la pantalla de Notificaciones. Se apunta aquí porque
   // esta función es el embudo único de los avisos inmediatos.
-  useNotificationsStore
+  useSettingsStore
     .getState()
     .add(title, options.body ?? '', { type: options.type, url: options.url });
 

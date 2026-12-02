@@ -5,6 +5,8 @@ interface InputNumberProps {
   value: string;
   /** Callback al cambiar el valor */
   onChange: (value: string) => void;
+  /** Callback al recibir el foco */
+  onFocus?: (e: React.FocusEvent<HTMLInputElement>) => void;
   /** Callback al perder el foco (para formatear/validar final) */
   onBlur?: (e: React.FocusEvent<HTMLInputElement>) => void;
   /** Callback al presionar tecla (para Enter, etc.) */

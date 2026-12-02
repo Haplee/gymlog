@@ -74,6 +74,12 @@ interface Overrides {
   convertToKg?: (local: number) => number;
   setErrors?: Record<number, string>;
   onCommitSet?: () => void;
+  onAddNextSet?: (data: {
+    reps: string;
+    weight: string;
+    durationSeconds?: string;
+    loadType?: string;
+  }) => void;
 }
 
 function setup(overrides: Overrides = {}) {
@@ -81,6 +87,7 @@ function setup(overrides: Overrides = {}) {
   const removeSet = vi.fn();
   const setSetErrors = vi.fn();
   const onCommitSet = overrides.onCommitSet ?? vi.fn();
+  const onAddNextSet = overrides.onAddNextSet ?? vi.fn();
   const onLoggingModeChange = vi.fn();
   const checkIsNewPR = vi.fn(() => false);
 
@@ -93,6 +100,7 @@ function setup(overrides: Overrides = {}) {
       updateSet={updateSet}
       removeSet={removeSet}
       onCommitSet={onCommitSet}
+      onAddNextSet={onAddNextSet}
       loggingMode={overrides.loggingMode ?? 'reps'}
       onLoggingModeChange={onLoggingModeChange}
       checkIsNewPR={checkIsNewPR}
@@ -104,7 +112,15 @@ function setup(overrides: Overrides = {}) {
     />,
   );
 
-  return { updateSet, removeSet, setSetErrors, onCommitSet, onLoggingModeChange, checkIsNewPR };
+  return {
+    updateSet,
+    removeSet,
+    setSetErrors,
+    onCommitSet,
+    onAddNextSet,
+    onLoggingModeChange,
+    checkIsNewPR,
+  };
 }
 
 // Helper functions to find inputs by their label (sr-only labels in InputNumber)
@@ -254,7 +270,7 @@ describe('WorkoutSetList', () => {
 
   it('marca la serie por tiempo aunque no lleve repeticiones', async () => {
     const user = userEvent.setup();
-    const { updateSet, onCommitSet } = setup({
+    const { updateSet, onCommitSet, onAddNextSet } = setup({
       sets: [{ id: 'a', reps: '', weight: '0', durationSeconds: '45' }],
       loggingMode: 'time',
     });
@@ -262,10 +278,12 @@ describe('WorkoutSetList', () => {
     await user.click(completeButton());
 
     expect(updateSet).toHaveBeenCalledWith(0, { completed: true });
-    expect(onCommitSet).toHaveBeenCalled();
+    // Al ser la última (y única) serie, se llama onAddNextSet en lugar de onCommitSet
+    expect(onAddNextSet).toHaveBeenCalled();
+    expect(onCommitSet).not.toHaveBeenCalled();
   });
 
-  it('borra la serie activa con el botón de borrar en detalles', async () => {
+  it('borra la serie activa con el botón de borrar en la fila principal', async () => {
     const user = userEvent.setup();
     const { removeSet } = setup({
       sets: [
@@ -274,8 +292,7 @@ describe('WorkoutSetList', () => {
       ],
     });
 
-    await user.click(screen.getByRole('button', { name: 'workout.edit_set 1' }));
-
+    // El botón de borrar está ahora en la fila principal (icono ×)
     await user.click(screen.getByRole('button', { name: /workout\.session_remove_set 1/i }));
     expect(removeSet).toHaveBeenCalledWith(0);
   });
@@ -295,12 +312,9 @@ describe('WorkoutSetList', () => {
 
     await user.keyboard('{Enter}');
 
-    expect(
-      screen.getByRole('button', { name: /workout\.session_remove_set 2/i }),
-    ).toBeInTheDocument();
-    expect(
-      screen.queryByRole('button', { name: /workout\.session_remove_set 1/i }),
-    ).not.toBeInTheDocument();
+    // Los detalles muestran el botón de nota (se expande con animación)
+    expect(screen.getByRole('button', { name: 'workout.set_note' })).toBeInTheDocument();
+    // El botón de borrar ya no está en los detalles (está en la fila principal)
   });
 
   it('al cambiar de serie descarta el texto a medio escribir', async () => {
@@ -348,14 +362,21 @@ describe('WorkoutSetList', () => {
 
   it('el botón de confirmar marca la serie como completada y añade la siguiente', async () => {
     const user = userEvent.setup();
-    const { updateSet, onCommitSet } = setup({
+    const { updateSet, onCommitSet, onAddNextSet } = setup({
       sets: [{ id: 'a', reps: '8', weight: '100' }],
     });
 
     await user.click(completeButton());
 
     expect(updateSet).toHaveBeenCalledWith(0, { completed: true });
-    expect(onCommitSet).toHaveBeenCalledOnce();
+    // Al ser la última (y única) serie, se llama onAddNextSet en lugar de onCommitSet
+    expect(onAddNextSet).toHaveBeenCalledWith({
+      reps: '8',
+      weight: '100',
+      durationSeconds: undefined,
+      loadType: undefined,
+    });
+    expect(onCommitSet).not.toHaveBeenCalled();
   });
 
   it('muestra el valor de la serie anterior cuando la activa está vacía', () => {
@@ -469,14 +490,16 @@ describe('WorkoutSetList — entrada rápida consecutiva', () => {
 
   it('pulsar ✓ en fila con datos marca completada y avanza', async () => {
     const user = userEvent.setup();
-    const { updateSet, onCommitSet } = setup({
+    const { updateSet, onCommitSet, onAddNextSet } = setup({
       sets: [{ id: 'a', reps: '8', weight: '100' }],
     });
 
     await user.click(completeButton());
 
     expect(updateSet).toHaveBeenCalledWith(0, { completed: true });
-    expect(onCommitSet).toHaveBeenCalled();
+    // Al ser la última (y única) serie, se llama onAddNextSet en lugar de onCommitSet
+    expect(onAddNextSet).toHaveBeenCalled();
+    expect(onCommitSet).not.toHaveBeenCalled();
   });
 
   it('pulsar ✓ en fila vacía no hace nada (requiere datos)', async () => {

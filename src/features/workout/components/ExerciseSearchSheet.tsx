@@ -189,7 +189,7 @@ export function ExerciseSearchSheet({ onClose }: ExerciseSearchSheetProps) {
                         <IconDumbbell className="h-5 w-5" />
                       </span>
                       <span className="min-w-0 flex-1">
-                        <span className="block truncate text-sm font-semibold text-white">
+                        <span className="block truncate text-sm font-semibold text-fg">
                           {ex.name}
                         </span>
                         <span className="block truncate text-xs text-fg-muted">

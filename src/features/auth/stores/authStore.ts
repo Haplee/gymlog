@@ -20,48 +20,12 @@ let _authSubscription: Subscription | null = null;
 let signOutInFlight = false;
 
 /**
- * Aplica una identidad nueva con la garantía de que los datos locales de la
- * anterior no se muestran ni un fotograma.
- *
- * Los stores persistidos (rutinas, progresión, cardio…) no guardan a quién
- * pertenecen. Si el token caduca, lo revocan desde otro sitio o alguien entra
- * con otra cuenta sin pasar por `signOut`, la única forma segura de arrancar es
- * limpiar antes de exponer la sesión. `adoptAccount` compara con la marca de
- * dueño del dispositivo y se salta la limpieza cuando la cuenta es la misma.
+ * Limpia las queries de TanStack Query solo de la cuenta saliente.
+ * Evita `queryClient.clear()` que borra todo (incluyendo datos de otras cuentas si no se limpiaron).
  */
-async function syncIdentity(nextUser: User | null): Promise<void> {
-  const state = useAuthStore.getState();
-  const previous = state.user;
-
-  if (previous?.id === nextUser?.id) {
-    useAuthStore.setState({ user: nextUser, loading: false });
-    return;
-  }
-
-  // Se oculta la cuenta anterior mientras se limpia: dejar `previous` en
-  // pantalla mientras corre el borrado enseña datos de otra persona.
-  useAuthStore.setState({ user: null, loading: true });
-
-  try {
-    if (previous && !(nextUser === null && signOutInFlight)) {
-      // La sesión ya cambió, así que `pre-signout` no puede escribir nada:
-      // solo queda el borrado local.
-      await runSignOutPhase('cleanup', previous.id);
-    }
-
-    const { adoptAccount, writeDataOwner } = await import('@app/userDataCleanup');
-    if (nextUser) {
-      await adoptAccount(nextUser.id);
-    } else {
-      writeDataOwner(null);
-    }
-  } catch (err) {
-    // La limpieza es best-effort: si IndexedDB está bloqueado, se entra igual
-    // (los stores ya se han reseteado en memoria) pero queda rastro.
-    devError('[GymLog] Error limpiando datos al cambiar de cuenta:', err);
-  }
-
-  useAuthStore.setState({ user: nextUser, loading: false });
+function clearUserQueries(userId: string | null): void {
+  if (!userId) return;
+  queryClient.removeQueries({ queryKey: ['*', userId] });
 }
 
 interface AuthState {
@@ -78,6 +42,8 @@ interface AuthState {
   ) => Promise<{ error: Error | null; needsVerification: boolean }>;
   signInWithGoogle: () => Promise<void>;
   signOut: () => Promise<void>;
+  // Internal: used by onAuthStateChange to sync identity atomically
+  _syncIdentity: (nextUser: User | null) => Promise<void>;
 }
 
 export const useAuthStore = create<AuthState>((set, get) => ({
@@ -116,10 +82,8 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       const {
         data: { subscription },
       } = supabase.auth.onAuthStateChange((_event, session) => {
-        // `syncIdentity` es asíncrono y decide si hay que limpiar. No se puede
-        // hacer trabajo pesado dentro del callback: Supabase lo ejecuta en el
-        // hilo del evento y bloquearlo retrasa la propia sesión.
-        void syncIdentity(session?.user ?? null);
+        // Usa el método interno del store para evitar getState() externo y race conditions.
+        void get()._syncIdentity(session?.user ?? null);
       });
 
       _authSubscription = subscription;
@@ -127,6 +91,40 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       devError('[GymLog] Error initializing auth:', err);
       set({ loading: false, initialized: true });
     }
+  },
+
+  _syncIdentity: async (nextUser: User | null) => {
+    const previous = get().user;
+
+    if (previous?.id === nextUser?.id) {
+      set({ user: nextUser, loading: false });
+      return;
+    }
+
+    // Se oculta la cuenta anterior mientras se limpia: dejar `previous` en
+    // pantalla mientras corre el borrado enseña datos de otra persona.
+    set({ user: null, loading: true });
+
+    try {
+      if (previous && !(nextUser === null && signOutInFlight)) {
+        // La sesión ya cambió, así que `pre-signout` no puede escribir nada:
+        // solo queda el borrado local.
+        await runSignOutPhase('cleanup', previous.id);
+      }
+
+      const { adoptAccount, writeDataOwner } = await import('@app/userDataCleanup');
+      if (nextUser) {
+        await adoptAccount(nextUser.id);
+      } else {
+        writeDataOwner(null);
+      }
+    } catch (err) {
+      // La limpieza es best-effort: si IndexedDB está bloqueado, se entra igual
+      // (los stores ya se han reseteado en memoria) pero queda rastro.
+      devError('[GymLog] Error limpiando datos al cambiar de cuenta:', err);
+    }
+
+    set({ user: nextUser, loading: false });
   },
 
   signIn: async (email, password) => {
@@ -207,7 +205,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       // Con la sesión aún viva: es el último momento con credenciales válidas.
       await runSignOutPhase('pre-signout', userId);
 
-      queryClient.clear();
+      clearUserQueries(userId);
       await runSignOutPhase('cleanup', userId);
 
       // La marca de dueño se borra antes del signOut: si el borrado de la

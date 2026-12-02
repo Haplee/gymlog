@@ -24,6 +24,11 @@ import { devError } from './devtools';
  */
 export type SignOutPhase = 'pre-signout' | 'cleanup';
 
+/**
+ * Tarea de cierre de sesión tipada.
+ * `run` recibe el `userId` (puede ser null en logout sin sesión activa)
+ * y debe ser idempotente / best-effort.
+ */
 export interface SignOutTask {
   phase: SignOutPhase;
   /** Identifica la tarea en los logs cuando falla. */
@@ -35,6 +40,10 @@ export interface SignOutTask {
 
 const tasks: SignOutTask[] = [];
 
+/**
+ * Registra una tarea de signOut.
+ * Debe llamarse en `src/app/sessionTasks.ts` al arranque de la app.
+ */
 export function registerSignOutTask(task: SignOutTask): void {
   tasks.push(task);
 }
@@ -56,4 +65,30 @@ export async function runSignOutPhase(phase: SignOutPhase, userId: string | null
       devError(`[GymLog] Tarea de signOut «${task.name}» falló:`, err);
     }
   }
+}
+
+/**
+ * Tipos de ayuda para registrar tareas con inferencia completa.
+ * Evita `as const` manual en cada llamada a `registerSignOutTask`.
+ */
+export function createPreSignOutTask(
+  name: string,
+  run: (userId: string) => void | Promise<void>,
+): SignOutTask {
+  // `requiresUser: true` garantiza que `run` solo se llama con userId no-null.
+  // El cast es seguro porque `runSignOutPhase` filtra por `requiresUser`.
+  return {
+    phase: 'pre-signout',
+    name,
+    requiresUser: true,
+    run: run as (userId: string | null) => void | Promise<void>,
+  };
+}
+
+export function createCleanupTask(
+  name: string,
+  run: (userId: string | null) => void | Promise<void>,
+  requiresUser = false,
+): SignOutTask {
+  return { phase: 'cleanup', name, requiresUser, run };
 }

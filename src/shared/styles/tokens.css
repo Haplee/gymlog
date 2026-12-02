@@ -83,6 +83,7 @@
   --border-strong: rgba(255, 255, 255, 0.18); /* Focus, active */
   --border-interactive: var(--accent-border); /* Focus rings */
   --border-accent: var(--accent-border);
+  --border-line-accent: var(--accent-border); /* Accent border for UI elements */
 
   --accent-border: rgba(255, 212, 0, 0.4);
 
@@ -284,6 +285,7 @@
   --border-strong: rgba(0, 0, 0, 0.2);
   --border-accent: rgba(180, 140, 0, 0.4);
   --border-interactive: var(--border-accent);
+  --border-line-accent: var(--accent-border); /* Accent border for UI elements */
 
   /* ── Glass — White-based, subtle ─────────────────── */
   --glass-bg: rgba(255, 255, 255, 0.9);

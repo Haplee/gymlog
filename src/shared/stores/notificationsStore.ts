@@ -1,131 +1,100 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
+import {
+  DEFAULT_QUIET_HOURS,
+  DEFAULT_REMINDER_TIMES,
+  normalizeTime,
+  normalizeWeekly,
+  type QuietHours,
+  type ReminderTime,
+  type ReminderTimes,
+  type WeeklyReminderTime,
+} from '@shared/lib/reminderTimes';
 
-/**
- * Categoría del aviso. Es lo que permite filtrar el historial y decidir el
- * icono; antes todos los avisos eran indistinguibles entre sí.
- */
-export type NotificationType = 'routine' | 'streak' | 'summary' | 'pr' | 'timer' | 'generic';
+export type { QuietHours, ReminderTime, ReminderTimes, WeeklyReminderTime };
 
-export interface NotificationItem {
-  id: string;
-  title: string;
-  body: string;
-  /** Epoch ms en que se emitió. */
-  at: number;
-  read: boolean;
-  /** Categoría; los items guardados antes de existir este campo son 'generic'. */
-  type: NotificationType;
-  /** Ruta interna que abre el aviso al tocarlo. Ausente = no navega. */
-  url?: string;
+interface SystemNotificationsState {
+  notificationsEnabled: boolean;
+  trainingReminders: boolean;
+  reminderTimes: ReminderTimes;
+  quietHours: QuietHours;
+  setNotificationsEnabled: (enabled: boolean) => void;
+  setTrainingReminders: (enabled: boolean) => void;
+  setRoutineReminderTime: (time: ReminderTime) => void;
+  setStreakReminderTime: (time: ReminderTime) => void;
+  setSummaryReminderTime: (time: WeeklyReminderTime) => void;
+  setQuietHours: (quiet: Partial<QuietHours>) => void;
 }
 
-/** Tope del registro: es un historial de cortesía, no un archivo. */
-const MAX_ITEMS = 50;
-
-/** Sube al añadir campos al item persistido. Ver `migrate`. */
-const PERSIST_VERSION = 1;
-
-const VALID_TYPES: readonly NotificationType[] = [
-  'routine',
-  'streak',
-  'summary',
-  'pr',
-  'timer',
-  'generic',
-];
-
-interface AddOptions {
-  type?: NotificationType;
-  url?: string;
-}
-
-interface NotificationsState {
-  items: NotificationItem[];
-  add: (title: string, body: string, options?: AddOptions) => void;
-  markAllRead: () => void;
-  markRead: (id: string) => void;
-  remove: (id: string) => void;
-  clear: () => void;
-}
-
-/**
- * Los items guardados antes de la v1 no tienen `type` ni `url`. Sin esta
- * migración quedarían con `type: undefined` y el filtro por categoría los
- * escondería: el usuario vería desaparecer su historial en vez de verlo sin
- * clasificar. Se les asigna 'generic', que la pantalla sabe pintar.
- *
- * Se sanea también lo demás: un item sin `at` válido rompería el agrupado por
- * día, y el orden del historial deja de tener sentido.
- *
- * Exportada para poder probarla: es la pieza que, si falla, borra historial
- * ajeno sin que nadie se entere.
- */
-export function migrateNotifications(persisted: unknown): { items: NotificationItem[] } {
-  const state = persisted as { items?: unknown } | undefined;
-  const raw = Array.isArray(state?.items) ? state.items : [];
-
-  const items: NotificationItem[] = raw
-    .filter((it): it is Record<string, unknown> => !!it && typeof it === 'object')
-    .map((it) => {
-      const type = it.type as NotificationType | undefined;
-      const at = typeof it.at === 'number' && Number.isFinite(it.at) ? it.at : Date.now();
-      return {
-        id: typeof it.id === 'string' ? it.id : `${at}-${Math.random().toString(36).slice(2, 8)}`,
-        title: typeof it.title === 'string' ? it.title : '',
-        body: typeof it.body === 'string' ? it.body : '',
-        at,
-        read: it.read === true,
-        type: type && VALID_TYPES.includes(type) ? type : 'generic',
-        url: typeof it.url === 'string' ? it.url : undefined,
-      };
-    })
-    .slice(0, MAX_ITEMS);
-
-  return { items };
-}
-
-export const useNotificationsStore = create<NotificationsState>()(
+export const useSystemNotificationsStore = create<SystemNotificationsState>()(
   persist(
     (set) => ({
-      items: [],
+      notificationsEnabled: true,
+      trainingReminders: true,
+      reminderTimes: DEFAULT_REMINDER_TIMES,
+      quietHours: DEFAULT_QUIET_HOURS,
 
-      add: (title, body, options) =>
+      setNotificationsEnabled: (notificationsEnabled) => {
+        set({ notificationsEnabled });
+        if (notificationsEnabled) localStorage.removeItem('notif_disabled');
+        else localStorage.setItem('notif_disabled', 'true');
+      },
+
+      setTrainingReminders: (trainingReminders) => set({ trainingReminders }),
+
+      setRoutineReminderTime: (time) =>
         set((state) => ({
-          items: [
-            {
-              id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
-              title,
-              body,
-              at: Date.now(),
-              read: false,
-              type: options?.type ?? 'generic',
-              url: options?.url,
+          reminderTimes: {
+            ...state.reminderTimes,
+            routine: normalizeTime(time, DEFAULT_REMINDER_TIMES.routine),
+          },
+        })),
+
+      setStreakReminderTime: (time) =>
+        set((state) => ({
+          reminderTimes: {
+            ...state.reminderTimes,
+            streak: normalizeTime(time, DEFAULT_REMINDER_TIMES.streak),
+          },
+        })),
+
+      setSummaryReminderTime: (time) =>
+        set((state) => ({
+          reminderTimes: {
+            ...state.reminderTimes,
+            summary: normalizeWeekly(time, DEFAULT_REMINDER_TIMES.summary),
+          },
+        })),
+
+      setQuietHours: (quiet) =>
+        set((state) => {
+          const merged = { ...state.quietHours, ...quiet };
+          return {
+            quietHours: {
+              enabled: merged.enabled,
+              start: normalizeTime(merged.start, DEFAULT_QUIET_HOURS.start),
+              end: normalizeTime(merged.end, DEFAULT_QUIET_HOURS.end),
             },
-            ...state.items,
-          ].slice(0, MAX_ITEMS),
-        })),
-
-      markAllRead: () =>
-        set((state) => ({ items: state.items.map((n) => ({ ...n, read: true })) })),
-
-      markRead: (id) =>
-        set((state) => ({
-          items: state.items.map((n) => (n.id === id ? { ...n, read: true } : n)),
-        })),
-
-      remove: (id) => set((state) => ({ items: state.items.filter((n) => n.id !== id) })),
-
-      clear: () => set({ items: [] }),
+          };
+        }),
     }),
     {
-      name: 'gymlog-notifications',
-      version: PERSIST_VERSION,
-
-      migrate: migrateNotifications,
+      name: 'gymlog-system-notifications',
+      onRehydrateStorage: () => (state) => {
+        if (!state) return;
+        state.reminderTimes = {
+          routine: normalizeTime(state.reminderTimes?.routine, DEFAULT_REMINDER_TIMES.routine),
+          streak: normalizeTime(state.reminderTimes?.streak, DEFAULT_REMINDER_TIMES.streak),
+          summary: normalizeWeekly(state.reminderTimes?.summary, DEFAULT_REMINDER_TIMES.summary),
+        };
+        state.quietHours = {
+          enabled: state.quietHours?.enabled ?? DEFAULT_QUIET_HOURS.enabled,
+          start: normalizeTime(state.quietHours?.start, DEFAULT_QUIET_HOURS.start),
+          end: normalizeTime(state.quietHours?.end, DEFAULT_QUIET_HOURS.end),
+        };
+        if (state.notificationsEnabled) localStorage.removeItem('notif_disabled');
+        else localStorage.setItem('notif_disabled', 'true');
+      },
     },
   ),
 );
-
-/** Número de no leídas; para el punto del icono de la campana. */
-export const selectUnreadCount = (s: NotificationsState) => s.items.filter((n) => !n.read).length;

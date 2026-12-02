@@ -14,10 +14,10 @@ import {
 } from '@shared/components/icons';
 import { PageHeader } from '@shared/components/ui';
 import {
-  useNotificationsStore,
+  useSettingsStore,
   type NotificationItem,
   type NotificationType,
-} from '@shared/stores/notificationsStore';
+} from '@shared/stores/settingsStore';
 import { toLocalDateKey } from '@shared/lib/dateKeys';
 
 /** "hace 5 min", "hace 2 h", "hace 3 d" — suficiente para un historial corto. */
@@ -72,10 +72,10 @@ function groupByDay(items: NotificationItem[]): [string, NotificationItem[]][] {
 export function NotificationsPage() {
   const { t } = useTranslation();
   const navigate = useNavigate();
-  const items = useNotificationsStore((s) => s.items);
-  const markAllRead = useNotificationsStore((s) => s.markAllRead);
-  const remove = useNotificationsStore((s) => s.remove);
-  const clear = useNotificationsStore((s) => s.clear);
+  const items = useSettingsStore((s) => s.items);
+  const markAllRead = useSettingsStore((s) => s.markAllRead);
+  const remove = useSettingsStore((s) => s.remove);
+  const clear = useSettingsStore((s) => s.clear);
   const relative = useRelativeTime();
   const [filter, setFilter] = useState<Filter>('all');
 

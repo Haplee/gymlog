@@ -31,12 +31,44 @@ export default defineConfig(({ mode }) => {
       rollupOptions: {
         output: {
           manualChunks: {
+            // Vendor chunks - stable, rarely change
+            'vendor-react': ['react', 'react-dom', 'react-router'],
+            'vendor-query': ['@tanstack/react-query'],
+            'vendor-supabase': ['@supabase/supabase-js'],
+            'vendor-utils': ['date-fns', 'zustand', 'immer', 'idb'],
+
+            // Heavy libraries - loaded on demand
             recharts: ['recharts'],
-            supabase: ['@supabase/supabase-js'],
-            // framer-motion sin manualChunk: con LazyMotion, Rollup separa el core (m)
-            // de las features (domMax), que cargan async vía motionFeatures.ts
-            query: ['@tanstack/react-query'],
             excel: ['exceljs'],
+            framer: ['framer-motion'],
+
+            // i18n - loaded when language changes
+            i18n: ['react-i18next', 'i18next'],
+
+            // Capacitor - native only
+            capacitor: [
+              '@capacitor/core',
+              '@capacitor/app',
+              '@capacitor/browser',
+              '@capacitor/camera',
+              '@capacitor/filesystem',
+              '@capacitor/haptics',
+              '@capacitor/keyboard',
+              '@capacitor/local-notifications',
+              '@capacitor/push-notifications',
+              '@capacitor/share',
+              '@capacitor/splash-screen',
+              '@capacitor/status-bar',
+            ],
+
+            // Sonner - toast library
+            sonner: ['sonner'],
+
+            // Sentry - error tracking
+            sentry: ['@sentry/browser', '@sentry/react'],
+
+            // Icons
+            icons: ['lucide-react'],
           },
         },
       },

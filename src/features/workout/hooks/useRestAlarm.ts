@@ -1,7 +1,7 @@
 import { useCallback, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useRestTimerStore } from '@features/workout/stores/restTimerStore';
-import { useNotificationsStore } from '@shared/stores/notificationsStore';
+import { useSettingsStore } from '@shared/stores/settingsStore';
 import { useVisibilityPausedInterval } from '@shared/hooks/useVisibilityPausedInterval';
 import { resumeIfRinging } from '@shared/lib/alarm';
 import { impact, ImpactStyle } from '@shared/lib/haptics';
@@ -42,7 +42,7 @@ export function useRestAlarm(): void {
     // El fin de descanso no pasa por notify(): la notificación del sistema se
     // programa por adelantado y el aviso in-app es este banner. Se apunta aquí,
     // que es el momento en que el usuario realmente recibe el aviso.
-    useNotificationsStore.getState().add(t('workout.rest_over'), '');
+    useSettingsStore.getState().add(t('workout.rest_over'), '');
   }, [remaining, complete, stop, t]);
 
   useVisibilityPausedInterval(check, 1000, isRunning && endTime !== null);

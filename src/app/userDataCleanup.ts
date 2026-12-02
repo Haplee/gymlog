@@ -25,7 +25,7 @@ import { useRoutineSessionStore } from '@features/routine/stores/routineSessionS
 import { useCardioStore } from '@features/cardio/stores/cardioStore';
 import { useCoachStore } from '@features/coach/stores/coachStore';
 import { useWearableStore } from '@features/wearables/stores/wearableStore';
-import { useNotificationsStore } from '@shared/stores/notificationsStore';
+import { useSettingsStore } from '@shared/stores/settingsStore';
 import { useOutboxStore } from '@shared/stores/outboxStore';
 import { clearOutboxForUser } from '@shared/lib/workoutOutbox';
 
@@ -94,7 +94,7 @@ export function resetUserScopedStores(): void {
     ['cardio', () => useCardioStore.getState().clearLocal()],
     ['coach', () => useCoachStore.getState().clearLocal()],
     ['wearables', () => useWearableStore.getState().clearLocal()],
-    ['notifications', () => useNotificationsStore.getState().clear()],
+    ['notifications', () => useSettingsStore.getState().clear()],
     ['work-timer', () => useWorkTimerStore.getState().reset()],
     ['rest-timer', () => useRestTimerStore.getState().stop()],
     ['outbox-counter', () => useOutboxStore.getState().reset()],

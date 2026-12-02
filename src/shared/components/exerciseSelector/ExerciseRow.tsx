@@ -46,19 +46,13 @@ export function ExerciseRow({
         <button
           type="button"
           onClick={onSelect}
-          className="flex-1 min-h-[48px] px-3 py-3 text-left flex items-center justify-between transition-colors text-white bg-zinc-900 hover:bg-zinc-800 active:bg-zinc-700 relative z-10"
+          className="flex-1 min-h-[48px] px-3 py-3 text-left flex items-center justify-between transition-colors text-fg bg-surface hover:bg-surface-2 active:bg-surface-3 relative z-10"
           role="option"
           aria-selected={isActive}
         >
-          <span className="text-base font-medium">{exercise.name}</span>
+          <span className="text-base font-medium text-fg">{exercise.name}</span>
           {isOwn && (
-            <span
-              className="text-2xs px-1.5 py-0.5 rounded-sm font-medium ml-2 flex-shrink-0"
-              style={{
-                backgroundColor: 'rgba(200,255,0,0.1)',
-                color: 'var(--interactive-primary)',
-              }}
-            >
+            <span className="text-2xs px-1.5 py-0.5 rounded-sm font-medium ml-2 flex-shrink-0 bg-accent/10 text-accent">
               {t('workout.custom_badge')}
             </span>
           )}
@@ -71,10 +65,8 @@ export function ExerciseRow({
               e.stopPropagation();
               onToggleEdit();
             }}
-            className="px-2 py-2 transition-colors relative z-10"
-            style={{
-              color: isEditing ? 'var(--interactive-primary)' : 'var(--text-tertiary)',
-            }}
+            className="px-2 py-2 transition-colors relative z-10 text-fg-subtle"
+            style={{ color: isEditing ? 'var(--interactive-primary)' : '' }}
             aria-label={t('library.edit_muscle_group', { name: exercise.name })}
             title={t('library.edit_muscle_group', { name: exercise.name })}
           >
@@ -106,11 +98,7 @@ export function ExerciseRow({
             type="button"
             onClick={onSave}
             disabled={updatePending}
-            className="w-full flex items-center justify-center py-2 rounded-md text-sm font-semibold transition-transform active:scale-[0.98]"
-            style={{
-              backgroundColor: 'var(--interactive-primary)',
-              color: 'var(--interactive-primary-fg)',
-            }}
+            className="w-full flex items-center justify-center py-2 rounded-md text-sm font-semibold transition-transform active:scale-[0.98] bg-accent text-accent-on"
           >
             {updatePending ? (
               <Loader className="w-4 h-4 animate-spin" />

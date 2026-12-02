@@ -3,9 +3,9 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import {
   migrateNotifications,
   selectUnreadCount,
-  useNotificationsStore,
+  useInAppNotificationsStore,
   type NotificationItem,
-} from '../notificationsStore';
+} from '../inAppNotificationsStore';
 
 function item(overrides: Partial<NotificationItem> = {}): NotificationItem {
   return {
@@ -21,8 +21,8 @@ function item(overrides: Partial<NotificationItem> = {}): NotificationItem {
 
 beforeEach(() => {
   localStorage.clear();
-  useNotificationsStore.persist.clearStorage();
-  useNotificationsStore.setState({ items: [] });
+  useInAppNotificationsStore.persist.clearStorage();
+  useInAppNotificationsStore.setState({ items: [] });
 });
 
 describe('migrateNotifications', () => {
@@ -98,14 +98,14 @@ describe('migrateNotifications', () => {
   });
 });
 
-describe('notificationsStore', () => {
+describe('inAppNotificationsStore', () => {
   it('añade avisos al principio con categoría y enlace opcionales', () => {
-    useNotificationsStore.getState().add('Récord', 'Press banca', {
+    useInAppNotificationsStore.getState().add('Récord', 'Press banca', {
       type: 'pr',
       url: '/stats',
     });
 
-    const [notification] = useNotificationsStore.getState().items;
+    const [notification] = useInAppNotificationsStore.getState().items;
     expect(notification?.title).toBe('Récord');
     expect(notification?.body).toBe('Press banca');
     expect(notification?.type).toBe('pr');
@@ -114,60 +114,60 @@ describe('notificationsStore', () => {
   });
 
   it('usa generic cuando no se indica categoría', () => {
-    useNotificationsStore.getState().add('Aviso', 'Sin categoría');
+    useInAppNotificationsStore.getState().add('Aviso', 'Sin categoría');
 
-    expect(useNotificationsStore.getState().items[0]?.type).toBe('generic');
+    expect(useInAppNotificationsStore.getState().items[0]?.type).toBe('generic');
   });
 
   it('no conserva más de cincuenta avisos', () => {
     for (let index = 0; index < 55; index += 1) {
-      useNotificationsStore.getState().add(`Aviso ${index}`, 'body');
+      useInAppNotificationsStore.getState().add(`Aviso ${index}`, 'body');
     }
 
-    const items = useNotificationsStore.getState().items;
+    const items = useInAppNotificationsStore.getState().items;
     expect(items).toHaveLength(50);
     expect(items[0]?.title).toBe('Aviso 54');
     expect(items.at(-1)?.title).toBe('Aviso 5');
   });
 
   it('marca uno y todos como leídos', () => {
-    useNotificationsStore.setState({ items: [item({ id: 'a' }), item({ id: 'b' })] });
+    useInAppNotificationsStore.setState({ items: [item({ id: 'a' }), item({ id: 'b' })] });
 
-    useNotificationsStore.getState().markRead('a');
-    expect(useNotificationsStore.getState().items[0]?.read).toBe(true);
-    expect(useNotificationsStore.getState().items[1]?.read).toBe(false);
+    useInAppNotificationsStore.getState().markRead('a');
+    expect(useInAppNotificationsStore.getState().items[0]?.read).toBe(true);
+    expect(useInAppNotificationsStore.getState().items[1]?.read).toBe(false);
 
-    useNotificationsStore.getState().markAllRead();
-    expect(useNotificationsStore.getState().items.every((entry) => entry.read)).toBe(true);
+    useInAppNotificationsStore.getState().markAllRead();
+    expect(useInAppNotificationsStore.getState().items.every((entry) => entry.read)).toBe(true);
   });
 
   it('elimina un aviso y puede vaciar todo el historial', () => {
-    useNotificationsStore.setState({ items: [item({ id: 'a' }), item({ id: 'b' })] });
+    useInAppNotificationsStore.setState({ items: [item({ id: 'a' }), item({ id: 'b' })] });
 
-    useNotificationsStore.getState().remove('a');
-    expect(useNotificationsStore.getState().items.map((entry) => entry.id)).toEqual(['b']);
+    useInAppNotificationsStore.getState().remove('a');
+    expect(useInAppNotificationsStore.getState().items.map((entry) => entry.id)).toEqual(['b']);
 
-    useNotificationsStore.getState().clear();
-    expect(useNotificationsStore.getState().items).toEqual([]);
+    useInAppNotificationsStore.getState().clear();
+    expect(useInAppNotificationsStore.getState().items).toEqual([]);
   });
 
   it('cuenta únicamente los avisos no leídos', () => {
-    useNotificationsStore.setState({
+    useInAppNotificationsStore.setState({
       items: [item({ id: 'a', read: false }), item({ id: 'b', read: true })],
     });
 
-    expect(selectUnreadCount(useNotificationsStore.getState())).toBe(1);
+    expect(selectUnreadCount(useInAppNotificationsStore.getState())).toBe(1);
   });
 
   it('persiste el historial y lo recupera al rehidratar', async () => {
-    useNotificationsStore.getState().add('Persistido', 'body', { type: 'summary' });
-    const stored = localStorage.getItem('gymlog-notifications');
+    useInAppNotificationsStore.getState().add('Persistido', 'body', { type: 'summary' });
+    const stored = localStorage.getItem('gymlog-in-app-notifications');
 
-    useNotificationsStore.setState({ items: [] });
-    localStorage.setItem('gymlog-notifications', stored ?? '{}');
-    await useNotificationsStore.persist.rehydrate();
+    useInAppNotificationsStore.setState({ items: [] });
+    localStorage.setItem('gymlog-in-app-notifications', stored ?? '{}');
+    await useInAppNotificationsStore.persist.rehydrate();
 
-    expect(useNotificationsStore.getState().items[0]?.title).toBe('Persistido');
-    expect(useNotificationsStore.getState().items[0]?.type).toBe('summary');
+    expect(useInAppNotificationsStore.getState().items[0]?.title).toBe('Persistido');
+    expect(useInAppNotificationsStore.getState().items[0]?.type).toBe('summary');
   });
 });

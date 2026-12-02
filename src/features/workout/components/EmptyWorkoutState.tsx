@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { useNavigate } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { useQuery } from '@tanstack/react-query';
@@ -14,6 +14,9 @@ import {
   Walk,
   Flame,
   Fire,
+  Search,
+  X,
+  ChevronRight,
 } from '@shared/components/icons';
 import { useAuthStore } from '@features/auth/stores/authStore';
 import {
@@ -24,6 +27,7 @@ import {
 import { useWearableSync } from '@features/wearables/hooks/useWearableSync';
 import { useWearableStore } from '@features/wearables/stores/wearableStore';
 import { fetchWorkoutsAndSets } from '@shared/api/queries';
+import { fetchExercises } from '@shared/api/queries';
 import {
   calculateWeeklyVolume,
   calculateCurrentStreak,
@@ -35,36 +39,58 @@ import {
   isAggregatorAvailable,
   aggregatorHasPermission,
 } from '@features/wearables/api/healthAggregator';
-import type { WorkoutWithSets } from '@shared/lib/types';
+import type { WorkoutWithSets, Exercise } from '@shared/lib/types';
+import { debounce } from '@shared/lib/debounce';
 
 function getTodayDayOfWeek(): DayOfWeek {
   return dayOfWeekFromDate(new Date());
 }
 
-function RoutineExerciseItem({
-  exercise,
-  index,
-}: {
-  exercise: { name: string; sets?: number; reps?: string };
+interface RoutineExerciseItemProps {
+  exercise: {
+    name: string;
+    sets?: number;
+    reps?: string;
+    load_type?: string;
+    targetWeight?: number;
+  };
   index: number;
-}) {
+  onClick: () => void;
+  hasHistory?: boolean;
+}
+
+function RoutineExerciseItem({ exercise, index, onClick, hasHistory }: RoutineExerciseItemProps) {
   const repsText =
     exercise.sets && exercise.reps ? `${exercise.sets} × ${exercise.reps}` : (exercise.reps ?? '—');
 
   return (
-    <div className="flex items-center justify-between gap-3 py-3 px-4 min-w-0">
+    <button
+      type="button"
+      onClick={onClick}
+      className="flex items-center justify-between gap-3 py-3 px-4 min-w-0 w-full text-left text-fg hover:bg-surface-2 active:bg-surface-3 transition-colors group"
+      aria-label={`Iniciar ${exercise.name}`}
+    >
       <div className="flex items-center gap-3 min-w-0 flex-1">
-        <span className="text-fg-tertiary text-sm font-mono tabular w-6 text-right shrink-0">
+        <span className="text-fg-subtle text-sm font-mono tabular w-6 text-right shrink-0">
           {index + 1}.
         </span>
         <span className="text-fg font-medium truncate min-w-0">{exercise.name}</span>
+        {hasHistory && (
+          <span className="label-caps px-1.5 py-0.5 rounded-xs bg-accent/15 text-accent border border-accent/30">
+            Historial
+          </span>
+        )}
       </div>
       <div className="flex items-center gap-2 shrink-0">
-        <span className="font-mono tabular text-fg-secondary text-sm text-right whitespace-nowrap">
+        <span className="font-mono tabular text-fg-muted text-sm text-right whitespace-nowrap">
           {repsText}
         </span>
+        <ChevronRight
+          className="h-4 w-4 text-fg-subtle group-hover:text-accent transition-colors"
+          aria-hidden="true"
+        />
       </div>
-    </div>
+    </button>
   );
 }
 
@@ -211,6 +237,14 @@ export function EmptyWorkoutState({
   const activeRoutine = getActiveRoutine();
   const todayDayOfWeek = getTodayDayOfWeek();
 
+  // Fetch catalog exercises for routine exercise matching
+  const { data: catalogExercises = [] } = useQuery({
+    queryKey: ['catalogExercisesForHome', user?.id],
+    queryFn: () => fetchExercises(user?.id ?? ''),
+    enabled: !!user?.id,
+    staleTime: 1000 * 60 * 5,
+  });
+
   // Fetch workouts for KPIs
   const { data: workoutsData } = useQuery({
     queryKey: ['workoutsForHomeKPIs', user?.id],
@@ -240,7 +274,7 @@ export function EmptyWorkoutState({
   const stepsToday = todayWearable?.steps ?? 0;
   const caloriesToday = todayWearable?.calories ?? 0;
 
-  // Determine Health Connect status - mirroring WearablesPage logic
+  // Determine Health Connect status
   const [aggregatorAvailable, setAggregatorAvailable] = useState(false);
   const [aggregatorGranted, setAggregatorGranted] = useState(false);
 
@@ -249,7 +283,6 @@ export function EmptyWorkoutState({
     void aggregatorHasPermission().then(setAggregatorGranted);
   }, []);
 
-  // Determine status - matches WearablesPage: connected only when both available AND granted
   const isHealthConnected = aggregatorAvailable && aggregatorGranted;
   let hcStatus: 'connected' | 'disconnected' | 'unavailable' | 'error' = 'disconnected';
   if (wearableSyncing) hcStatus = 'connected';
@@ -262,6 +295,69 @@ export function EmptyWorkoutState({
   const isRestDay = Boolean(todayRoutine && todayExercises.length === 0);
   const dayName = t(`routine.days.${todayDayOfWeek}`);
 
+  // Search state
+  const [searchQuery, setSearchQuery] = useState('');
+  const [showSearch, setShowSearch] = useState(false);
+  const [searchResults, setSearchResults] = useState<Exercise[]>([]);
+  const [isSearching, setIsSearching] = useState(false);
+
+  // Debounced search
+  const userId = user?.id ?? '';
+  const debouncedSearch = useMemo(
+    () =>
+      debounce(async (query: string) => {
+        if (!query.trim()) {
+          setSearchResults([]);
+          return;
+        }
+        setIsSearching(true);
+        try {
+          const exercises = await fetchExercises(userId);
+          const filtered = exercises
+            .filter((ex) => ex.name.toLowerCase().includes(query.toLowerCase()))
+            .slice(0, 8);
+          setSearchResults(filtered);
+        } catch {
+          setSearchResults([]);
+        } finally {
+          setIsSearching(false);
+        }
+      }, 200),
+    [userId],
+  );
+
+  useEffect(() => {
+    debouncedSearch(searchQuery);
+    return () => debouncedSearch.cancel();
+  }, [searchQuery, debouncedSearch]);
+
+  const handleSearchChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    setSearchQuery(e.target.value);
+  };
+
+  const clearSearch = () => {
+    setSearchQuery('');
+    setSearchResults([]);
+    setShowSearch(false);
+  };
+
+  const handleExerciseSelect = (exerciseId: string) => {
+    navigate(`/?exercise=${encodeURIComponent(exerciseId)}`, { replace: true });
+    onAddSet();
+  };
+
+  const handleRoutineExerciseClick = (exerciseName: string) => {
+    const matched = catalogExercises.find(
+      (ex) => ex.name.trim().toLowerCase() === exerciseName.trim().toLowerCase(),
+    );
+    if (matched) {
+      navigate(`/?exercise=${encodeURIComponent(matched.id)}`, { replace: true });
+    } else {
+      navigate(`/?exerciseName=${encodeURIComponent(exerciseName)}`, { replace: true });
+    }
+    onAddSet();
+  };
+
   const handleFreeWorkout = () => {
     onFreeWorkout?.();
     onAddSet();
@@ -271,6 +367,18 @@ export function EmptyWorkoutState({
     onChangeRoutine?.();
     navigate('/routines');
   };
+
+  // Check which routine exercises have history
+  const exercisesWithHistory = useMemo(() => {
+    if (!workouts.length) return new Set<string>();
+    const exerciseNames = new Set<string>();
+    workouts.forEach((w) => {
+      w.sets?.forEach((s) => {
+        if (s.exercise?.name) exerciseNames.add(s.exercise.name);
+      });
+    });
+    return exerciseNames;
+  }, [workouts]);
 
   return (
     <div className="space-y-4 pb-20">
@@ -289,11 +397,76 @@ export function EmptyWorkoutState({
         />
       </div>
 
+      {/* Quick Search Bar - always accessible */}
+      <div className="px-4">
+        <div className="relative">
+          <Search
+            className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-fg-subtle"
+            aria-hidden="true"
+          />
+          <input
+            type="search"
+            value={searchQuery}
+            onChange={handleSearchChange}
+            onFocus={() => setShowSearch(true)}
+            placeholder={t('search.placeholder')}
+            className="w-full pl-10 pr-10 py-2.5 rounded-xl bg-surface border border-line text-fg placeholder:text-fg-subtle outline-none focus:border-accent focus:ring-1 focus:ring-accent transition-colors"
+            aria-label={t('search.placeholder')}
+            aria-expanded={showSearch && searchResults.length > 0}
+            aria-controls="exercise-search-results"
+            autoComplete="off"
+          />
+          {searchQuery && (
+            <button
+              type="button"
+              onClick={clearSearch}
+              className="absolute right-3 top-1/2 -translate-y-1/2 flex h-8 w-8 items-center justify-center rounded-full bg-surface-2 text-fg-subtle active:bg-surface-3 transition-colors"
+              aria-label={t('search.clear')}
+            >
+              <X className="h-4 w-4" aria-hidden="true" />
+            </button>
+          )}
+        </div>
+
+        {/* Search Results Dropdown */}
+        {(showSearch || searchQuery) && searchResults.length > 0 && (
+          <div
+            id="exercise-search-results"
+            className="mt-2 glass-2 rounded-xl border border-line overflow-hidden shadow-lg animate-in fade-in-0 duration-150"
+            role="listbox"
+            aria-label={t('workout.select_exercise')}
+          >
+            {searchResults.map((exercise) => (
+              <button
+                key={exercise.id}
+                type="button"
+                onClick={() => handleExerciseSelect(exercise.id)}
+                className="w-full px-4 py-3 text-left hover:bg-surface-2 active:bg-surface-3 transition-colors flex items-center gap-3 border-b border-line/50 last:border-0"
+                role="option"
+                aria-selected="false"
+              >
+                <Dumbbell className="h-5 w-5 text-accent flex-shrink-0" aria-hidden="true" />
+                <span className="text-fg font-medium truncate flex-1">{exercise.name}</span>
+                <span className="label-caps text-xs px-2 py-0.5 rounded bg-surface-2 text-fg-subtle">
+                  {exercise.muscle_group}
+                </span>
+              </button>
+            ))}
+            {isSearching && (
+              <div className="px-4 py-3 flex items-center justify-center gap-2 text-fg-subtle text-sm">
+                <div className="w-4 h-4 border-2 border-accent border-t-transparent rounded-full animate-spin" />
+                {t('common.loading')}
+              </div>
+            )}
+          </div>
+        )}
+      </div>
+
       {/* Main Card: Today's Routine / Rest Day / No Routine */}
       <div className="px-4">
         {hasRoutineToday ? (
           <div className="bg-surface border border-line rounded-2xl overflow-hidden divide-y divide-line/50">
-            {/* Header */}
+            {/* Header with search toggle */}
             <div className="flex items-center justify-between px-4 py-3 bg-accent/5 border-b border-line">
               <div className="flex items-center gap-2">
                 <Dumbbell size={20} className="text-accent" aria-hidden="true" />
@@ -304,42 +477,45 @@ export function EmptyWorkoutState({
                   <div className="text-xs text-fg-subtle">{activeRoutine?.name}</div>
                 </div>
               </div>
-              <span className="label-caps px-2.5 py-1 rounded-full bg-accent text-accent-fg text-xs font-semibold">
-                {dayName}
-              </span>
+              <div className="flex items-center gap-2">
+                <span className="label-caps px-2.5 py-1 rounded-full bg-accent text-accent-fg text-xs font-semibold">
+                  {dayName}
+                </span>
+                {/* Compact change routine button */}
+                <button
+                  type="button"
+                  onClick={handleChangeRoutine}
+                  className="p-2 rounded-lg bg-surface-2 border border-line text-fg-subtle hover:bg-surface-3 active:bg-hover transition-colors"
+                  aria-label={t('workout.home_change_routine')}
+                >
+                  <Refresh size={18} aria-hidden="true" />
+                </button>
+              </div>
             </div>
 
-            {/* Exercise List - clean list with subtle dividers */}
+            {/* Exercise List - now interactive */}
             <div>
               {todayExercises.map((exercise, index) => (
                 <RoutineExerciseItem
                   key={`${exercise.name}-${index}`}
                   exercise={exercise}
                   index={index}
+                  onClick={() => handleRoutineExerciseClick(exercise.name)}
+                  hasHistory={exercisesWithHistory.has(exercise.name)}
                 />
               ))}
             </div>
 
-            {/* Secondary Actions - no "Iniciar rutina" button */}
+            {/* Secondary Actions */}
             <div className="p-4 space-y-3">
-              <div className="flex flex-col sm:flex-row gap-2">
-                <button
-                  type="button"
-                  onClick={handleFreeWorkout}
-                  className="flex-1 py-3 rounded-xl bg-surface-2 border border-line text-fg font-medium text-sm inline-flex items-center justify-center gap-2 whitespace-nowrap active:bg-hover transition-colors"
-                >
-                  <Fire size={16} aria-hidden="true" />
-                  <span>{t('workout.home_free_workout')}</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={handleChangeRoutine}
-                  className="flex-1 py-3 rounded-xl bg-surface-2 border border-line text-fg font-medium text-sm inline-flex items-center justify-center gap-2 whitespace-nowrap active:bg-hover transition-colors"
-                >
-                  <Refresh size={16} aria-hidden="true" />
-                  <span>{t('workout.home_change_routine')}</span>
-                </button>
-              </div>
+              <button
+                type="button"
+                onClick={handleFreeWorkout}
+                className="w-full py-3 rounded-xl bg-surface-2 border border-line text-fg font-medium text-sm inline-flex items-center justify-center gap-2 whitespace-nowrap active:bg-hover transition-colors"
+              >
+                <Fire size={16} aria-hidden="true" />
+                <span>{t('workout.home_free_workout')}</span>
+              </button>
             </div>
           </div>
         ) : isRestDay ? (

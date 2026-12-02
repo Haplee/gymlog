@@ -11,7 +11,11 @@
 // así que un usuario que nunca hubiera abierto /routines no tendría registrado
 // el respaldo de rutinas y lo perdería al cerrar sesión sin enterarse.
 
-import { registerSignOutTask } from '@shared/lib/sessionLifecycle';
+import {
+  registerSignOutTask,
+  createPreSignOutTask,
+  createCleanupTask,
+} from '@shared/lib/sessionLifecycle';
 import { unregisterPushToken } from '@shared/lib/push';
 import { useRoutineStore } from '@features/routine/stores/routineStore';
 import { useProgressionStore } from '@features/routine/stores/progressionStore';
@@ -21,42 +25,36 @@ import { useProgressionStore } from '@features/routine/stores/progressionStore';
  * credenciales válidas, y cubre el caso de que el storage se haya limpiado
  * entre dos ventanas de `checkAndBackup`.
  */
-registerSignOutTask({
-  phase: 'pre-signout',
-  name: 'routine:backup',
-  requiresUser: true,
-  // `saveToDb` devuelve un boolean de éxito que aquí no se consulta: el
-  // registro ya trata cualquier fallo como best-effort.
-  run: async (userId) => {
-    await useRoutineStore.getState().saveToDb(userId as string);
-  },
-});
+registerSignOutTask(
+  createPreSignOutTask('routine:backup', async (userId) => {
+    await useRoutineStore.getState().saveToDb(userId);
+  }),
+);
 
 /**
  * Respaldo de la progresión automática: sube las últimas sesiones registradas
  * y el estado del ciclo (carga, contador de descarga) antes de perder las
  * credenciales. Best-effort, igual que el de rutinas.
  */
-registerSignOutTask({
-  phase: 'pre-signout',
-  name: 'progression:backup',
-  requiresUser: true,
-  run: async (userId) => {
-    await useProgressionStore.getState().saveToDb(userId as string);
-  },
-});
+registerSignOutTask(
+  createPreSignOutTask('progression:backup', async (userId) => {
+    await useProgressionStore.getState().saveToDb(userId);
+  }),
+);
 
 /** Borrado local del entrenamiento en curso: no necesita sesión. */
-registerSignOutTask({
-  phase: 'cleanup',
-  name: 'user:clearLocalData',
-  run: async (userId) => {
-    // Import dinámico: este módulo se carga en el arranque y en tests sin
-    // `indexedDB`; la limpieza real solo hace falta cuando hay un cierre.
-    const { clearLocalUserData } = await import('@app/userDataCleanup');
-    await clearLocalUserData({ userId, clearOutbox: false });
-  },
-});
+registerSignOutTask(
+  createCleanupTask(
+    'user:clearLocalData',
+    async (userId) => {
+      // Import dinámico: este módulo se carga en el arranque y en tests sin
+      // `indexedDB`; la limpieza real solo hace falta cuando hay un cierre.
+      const { clearLocalUserData } = await import('@app/userDataCleanup');
+      await clearLocalUserData({ userId, clearOutbox: false });
+    },
+    false,
+  ),
+);
 
 /**
  * Token push del dispositivo. Va en `pre-signout` porque la fila se borra en el
@@ -64,14 +62,11 @@ registerSignOutTask({
  * de notificaciones: quien cerraba sesión dejaba su token vivo y podía seguir
  * recibiendo avisos de una cuenta a la que ya no entra.
  */
-registerSignOutTask({
-  phase: 'pre-signout',
-  name: 'push:unregister',
-  requiresUser: true,
-  run: async (userId) => {
+registerSignOutTask(
+  createPreSignOutTask('push:unregister', async (userId) => {
     await unregisterPushToken(userId ?? undefined);
-  },
-});
+  }),
+);
 
 /**
  * Caché persistida de TanStack Query (IndexedDB), memoria de consultas y

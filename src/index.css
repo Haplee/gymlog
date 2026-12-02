@@ -8,7 +8,8 @@
 @theme inline {
   /* Colors */
   --color-canvas: var(--color-canvas);
-  --color-base: var(--color-base);
+  /* Sin --color-base a propósito: colisiona con --text-base y hace que
+     `text-base` emita color en vez de font-size. Usa bg-surface. */
   --color-elevated: var(--color-elevated);
   --color-overlay: var(--color-overlay);
   --color-separator: var(--color-separator);
@@ -35,18 +36,23 @@
   --color-fg: var(--text-primary);
   --color-fg-muted: var(--text-secondary);
   --color-fg-subtle: var(--text-tertiary);
+  --color-fg-inverse: var(--text-inverse);
   --color-surface: var(--color-base);
   --color-surface-2: var(--color-elevated);
   --color-surface-3: var(--color-overlay);
   --color-line: var(--border-standard);
   --color-line-strong: var(--border-strong);
   --color-accent-fg: var(--accent-on);
+  --color-interactive-primary: var(--interactive-primary);
+  --color-interactive-primary-fg: var(--interactive-primary-fg);
   --radius-card: var(--radius-lg);
 
   --color-border-hairline: var(--border-hairline);
   --color-border-standard: var(--border-standard);
   --color-border-strong: var(--border-strong);
   --color-border-interactive: var(--border-interactive);
+  --color-border-line-accent: var(--border-line-accent);
+  --color-line-interactive: var(--border-interactive);
 
   /* Fonts */
   --font-sans: var(--font-sans);
@@ -469,7 +475,7 @@ body {
   select,
   textarea {
     touch-action: manipulation;
-    color: var(--color-fg);
+    color: var(--color-fg, var(--text-primary, currentColor));
   }
 
   input:focus,

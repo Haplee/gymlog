@@ -67,6 +67,9 @@ vi.mock('@app/queryClient', () => ({
     clear: vi.fn(() => {
       calls.push('queryClient.clear');
     }),
+    removeQueries: vi.fn(({ queryKey }) => {
+      calls.push(`queryClient.removeQueries:${JSON.stringify(queryKey)}`);
+    }),
   },
 }));
 
@@ -336,10 +339,12 @@ describe('useAuthStore.signOut', () => {
     expect(saveToDb).toHaveBeenCalledWith(USER.id);
   });
 
-  it('limpia la caché de queries y el estado persistido de workout', async () => {
+  it('limpia la caché de queries del usuario y el estado persistido de workout', async () => {
     await useAuthStore.getState().signOut();
 
-    expect(queryClient.clear).toHaveBeenCalled();
+    expect(queryClient.removeQueries).toHaveBeenCalledWith(
+      expect.objectContaining({ queryKey: expect.arrayContaining(['*', USER.id]) }),
+    );
     expect(calls).toContain('workout.clearPersistedState');
   });
 
@@ -373,10 +378,12 @@ describe('useAuthStore.signOut', () => {
       expect(useAuthStore.getState().user).toBeNull();
     });
 
-    it('sigue limpiando la caché y el estado persistido', async () => {
+    it('sigue limpiando la caché del usuario y el estado persistido', async () => {
       await useAuthStore.getState().signOut();
 
-      expect(queryClient.clear).toHaveBeenCalled();
+      expect(queryClient.removeQueries).toHaveBeenCalledWith(
+        expect.objectContaining({ queryKey: expect.arrayContaining(['*', USER.id]) }),
+      );
       expect(calls).toContain('workout.clearPersistedState');
     });
   });

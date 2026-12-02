@@ -658,6 +658,51 @@ export function WorkoutPage() {
     startForExercise,
   ]);
 
+  const handleAddNextSet = useCallback(
+    (data: { reps: string; weight: string; durationSeconds?: string; loadType?: string }) => {
+      void impact(ImpactStyle.Light);
+      const newSet = {
+        id: crypto.randomUUID(),
+        reps: data.reps,
+        weight: data.weight,
+        durationSeconds: data.durationSeconds ?? '',
+        isWarmup: false,
+        notes: '',
+        rpe: '',
+        rir: '',
+        setType: 'normal' as const,
+        completed: false,
+        loadType: data.loadType,
+        autofilled: true,
+      };
+      setSets([...sets, newSet]);
+      if (restAutoStart && !restTimerRunning && defaultRest > 0) {
+        const fallbackRest =
+          restByExercise && selectedExercise?.is_compound
+            ? Math.min(defaultRest * 2, 600)
+            : defaultRest;
+        if (activeExerciseId) {
+          const setIndex = sets.length; // La nueva serie se añade al final
+          startForExercise(activeExerciseId, setIndex);
+        } else {
+          startRestTimer(fallbackRest);
+        }
+      }
+    },
+    [
+      sets,
+      setSets,
+      restAutoStart,
+      restTimerRunning,
+      defaultRest,
+      restByExercise,
+      selectedExercise,
+      activeExerciseId,
+      startRestTimer,
+      startForExercise,
+    ],
+  );
+
   /**
    * Cómo se registra el ejercicio activo: repeticiones o tiempo.
    *
@@ -992,6 +1037,7 @@ export function WorkoutPage() {
                 updateSet={updateSet}
                 removeSet={removeSet}
                 onCommitSet={handleAddSet}
+                onAddNextSet={handleAddNextSet}
                 checkIsNewPR={checkIsNewPR}
                 weightUnit={weightUnit}
                 convert={convert}
@@ -1006,7 +1052,7 @@ export function WorkoutPage() {
               {/* Chips de la maqueta: calculadora de discos, 1RM estimado y notas
                 del ejercicio. Sustituyen a la cabecera con el récord suelto: la
                 misma información, pero pulsable y en su sitio. */}
-              <div className="mt-5 flex flex-wrap gap-2">
+              <div className="mt-1 flex flex-wrap gap-2">
                 <button
                   type="button"
                   onClick={() => setShowPlates(true)}
@@ -1026,7 +1072,7 @@ export function WorkoutPage() {
               {/* Récords por banda de reps: no salen en la maqueta pero son datos
                 reales, así que se quedan debajo, en tono apagado. */}
               {(currentPR || currentPRs.length > 1) && (
-                <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1">
+                <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1">
                   {currentPR && (
                     <span className="label-caps text-accent">
                       {t('workout.recent_pr')} {convert(Number(currentPR.weight)).toFixed(1)}{' '}

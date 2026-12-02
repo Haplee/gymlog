@@ -143,10 +143,10 @@ export const HybridLoadCard: React.FC<HybridLoadCardProps> = ({ data, currentAcw
 
       <div className="pt-5 pb-3">
         <div className="flex items-center justify-between mb-3">
-          <span className="text-xs font-mono text-fg-tertiary">
+          <span className="text-xs font-mono text-fg-subtle">
             Distribución diaria (toca una barra para inspeccionar)
           </span>
-          <div className="flex items-center gap-3 text-[11px] font-mono text-fg-tertiary">
+          <div className="flex items-center gap-3 text-[11px] font-mono text-fg-subtle">
             <span className="flex items-center gap-1.5">
               <span className="w-2 h-2 rounded-xs bg-amber-400" />
               Fuerza (NML)
@@ -163,7 +163,7 @@ export const HybridLoadCard: React.FC<HybridLoadCardProps> = ({ data, currentAcw
             className="absolute inset-x-0 border-t border-dashed border-line pointer-events-none flex justify-end"
             style={{ bottom: `${Math.min((20 / maxLoad) * 100, 95)}%` }}
           >
-            <span className="text-[10px] font-mono text-fg-tertiary -mt-4 pr-1">20 uds (Pico)</span>
+            <span className="text-[10px] font-mono text-fg-subtle -mt-4 pr-1">20 uds (Pico)</span>
           </div>
 
           {recentDays.map((day, idx) => {
@@ -214,7 +214,7 @@ export const HybridLoadCard: React.FC<HybridLoadCardProps> = ({ data, currentAcw
                   >
                     {weekday}
                   </div>
-                  <div className="text-[10px] font-mono text-fg-tertiary">{dayNum}</div>
+                  <div className="text-[10px] font-mono text-fg-subtle">{dayNum}</div>
                 </div>
               </button>
             );
@@ -223,7 +223,7 @@ export const HybridLoadCard: React.FC<HybridLoadCardProps> = ({ data, currentAcw
       </div>
 
       <div className="mt-2 rounded-xl bg-surface-2/70 border border-line/80 p-3.5">
-        <div className="flex items-center justify-between text-xs font-mono text-fg-tertiary pb-2.5 border-b border-line/70">
+        <div className="flex items-center justify-between text-xs font-mono text-fg-subtle pb-2.5 border-b border-line/70">
           <span>DESGLOSE · {selectedDay.date}</span>
           <span>{selectedDay.effectiveSets} series efectivas</span>
         </div>
@@ -257,7 +257,7 @@ export const HybridLoadCard: React.FC<HybridLoadCardProps> = ({ data, currentAcw
           </div>
         </div>
 
-        <p className="mt-3 pt-2.5 border-t border-line/70 text-xs text-fg-tertiary leading-relaxed">
+        <p className="mt-3 pt-2.5 border-t border-line/70 text-xs text-fg-subtle leading-relaxed">
           {status.advice}
         </p>
       </div>
