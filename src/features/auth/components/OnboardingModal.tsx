@@ -223,7 +223,7 @@ export function OnboardingModal({ user, onComplete }: OnboardingModalProps) {
                 type="checkbox"
                 checked={healthAccepted}
                 onChange={(event) => setHealthAccepted(event.target.checked)}
-                className="mt-0.5 h-5 w-5 shrink-0 rounded border-2 border-zinc-400 bg-zinc-900 accent-yellow-400 checked:border-yellow-400 checked:bg-yellow-400 focus-visible:ring-2 focus-visible:ring-yellow-400/50"
+                className="mt-0.5 h-5 w-5 shrink-0 rounded border-2 border-line-strong bg-surface-2 accent-yellow-400 checked:border-yellow-400 checked:bg-yellow-400 focus-visible:ring-2 focus-visible:ring-yellow-400/50"
               />
               <span className="leading-relaxed">{t('onboarding.health_consent')}</span>
             </label>
@@ -233,7 +233,7 @@ export function OnboardingModal({ user, onComplete }: OnboardingModalProps) {
                 checked={ageAccepted}
                 onChange={(event) => setAgeAccepted(event.target.checked)}
                 aria-describedby="onboarding-age-desc"
-                className="mt-0.5 h-5 w-5 shrink-0 rounded border-2 border-zinc-400 bg-zinc-900 accent-yellow-400 checked:border-yellow-400 checked:bg-yellow-400 focus-visible:ring-2 focus-visible:ring-yellow-400/50"
+                className="mt-0.5 h-5 w-5 shrink-0 rounded border-2 border-line-strong bg-surface-2 accent-yellow-400 checked:border-yellow-400 checked:bg-yellow-400 focus-visible:ring-2 focus-visible:ring-yellow-400/50"
               />
               <span id="onboarding-age-desc" className="leading-relaxed">
                 {t('onboarding.age_confirm')}{' '}

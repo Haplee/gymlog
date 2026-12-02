@@ -361,8 +361,13 @@ interface RoutineStore {
    * - Sincroniza `routineSessionStore.start(...)` para la pantalla de sesión de rutina.
    *
    * NO muta la plantilla original de la rutina.
+   *
+   * Devuelve `false` cuando no se pudo arrancar (no existe la rutina, el dia
+   * no tiene ejercicios o el dia no existe en el plan). Antes devolvia `void`
+   * y el fallo era silencioso: la UI creia haber arrancado una sesion que no
+   * existia.
    */
-  startWorkoutFromRoutine: (routineId: string, day: DayOfWeek) => void;
+  startWorkoutFromRoutine: (routineId: string, day: DayOfWeek) => boolean;
 
   saveToDb: (userId: string) => Promise<boolean>;
   loadFromDb: (userId: string) => Promise<void>;
@@ -387,6 +392,18 @@ const dayNames: Record<number, DayOfWeek> = {
   5: 'friday',
   6: 'saturday',
 };
+
+/**
+ * Dia de la semana en clave interna (ingles) a partir de `date.getDay()`.
+ *
+ * `Date.getDay()` no depende del idioma: es el unico dato fiable para mapear
+ * un dia a `DayOfWeek`. Formatear la fecha con `date-fns` y un locale no lo es:
+ * con locale `es` sale «miércoles» y el cast a `DayOfWeek` produce una clave
+ * que no existe en ninguna rutina.
+ */
+export function dayOfWeekFromDate(date: Date): DayOfWeek {
+  return dayNames[date.getDay()];
+}
 
 /**
  * Nombres de los días **para uso interno**, no para pintar.
@@ -1347,13 +1364,13 @@ export const useRoutineStore = create<RoutineStore>()(
        */
       startWorkoutFromRoutine: (routineId: string, day: DayOfWeek) => {
         const routine = get().routines.find((r) => r.id === routineId);
-        if (!routine) return;
+        if (!routine) return false;
 
         const sourceDay = get().getSourceDay(day);
-        if (!sourceDay) return;
+        if (!sourceDay) return false;
 
         const dayRoutine = routine.days[sourceDay];
-        if (!dayRoutine?.exercises.length) return;
+        if (!dayRoutine?.exercises.length) return false;
 
         // Clonar profundamente los ejercicios del día con nuevos UUIDs y flags limpios
         // ex.sets es number | undefined (cantidad de series objetivo), no un array
@@ -1410,12 +1427,11 @@ export const useRoutineStore = create<RoutineStore>()(
         // Activar la rutina si no lo estaba
         const { setActiveRoutine } = get();
         setActiveRoutine(routine.id);
+
+        return true;
       },
 
-      getDayName: () => {
-        const dayIndex = new Date().getDay();
-        return dayNames[dayIndex];
-      },
+      getDayName: () => dayOfWeekFromDate(new Date()),
 
       saveToDb: async (userId: string) => {
         // Nunca escribir sin haber leído antes.

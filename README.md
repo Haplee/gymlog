@@ -295,6 +295,18 @@ MIT — ver [LICENSE](./LICENSE).
 
 El registro completo se encuentra en **[CHANGELOG.md](./CHANGELOG.md)**.
 
+### v6.0.0 — Galería de Progreso, Comparador y Sistema de Diseño Unificado (2026-11-30)
+
+- **📸 Galería de Progreso completa**: check-ins visuales mensuales con cámara/galería, compresión cliente (1440px, JPEG 82%), metadatos pose/peso/notas, múltiples fotos por pose/mes (timestamp en storage path), compresión cliente, validación 5 MB.
+- **🔍 Comparador visual Antes/Después**: vista lado a lado + slider reveal, diferencia de días y Δ kg, visor fullscreen con zoom/navegación, metadatos completos.
+- **🎨 Filtros de pose mejorados**: chips horizontales scrollables con contadores, i18n completo (ES/EN).
+- **🎨 Sistema de diseño unificado (v6.0)**: tokens semánticos (`tokens.css` + `@theme inline`), alias semánticos (`bg-surface`, `text-fg`, `border-line`, `text-accent`), modo oscuro/claro con persistencia, `prefers-contrast`/`prefers-reduced-motion`/`prefers-reduced-transparency`, glassmorphism con `backdrop-filter`, motion Apple-style springs.
+- **📱 Android nativo edge-to-edge**: Capacitor 6 + safe-areas CSS (`env(safe-area-inset-*)` + `--inset-top/bottom/left/right` con fallback `env()`), `Modal.tsx` (overlay + panel con safe-area), `Layout.tsx`, `AppDrawer.tsx`, `GuidePage.tsx`. WebView sincronizado con status bar nativa (`@capacitor/status-bar`).
+- **🚀 Despliegue Android automatizado**: `scripts/deploy-android.ps1` con flags `-SkipChecks`, `-Clean`, `-ClearAppData`, `-Screenshot` (combinables). Compila web, sincroniza Capacitor, compila APK Debug con Gradle, instala vía ADB, lanza app, captura opcional.
+- **🧪 Tests**: 1649 tests (Vitest), type-check estricto (`tsc -b --force`), lint (ESLint + Prettier), build PWA (Workbox `generateSW`, 142 assets, 5.3 MB precache).
+- **🔧 i18n completo**: claves ES/EN para `progressPhotos.upload_from_gallery`, `capture`, `upload`, `filter_chips`, `compare_action`, `weight_label_with_value`, `delete_success`, `update_success`.
+- **🗄️ Migración SQL**: `20261130163000_allow_multiple_progress_photos_per_month.sql` elimina `UNIQUE (user_id, month_key, pose)`, mantiene unicidad por `storage_path`.
+
 ### v5.15.5 — Catálogo de ejercicios ampliado y búsqueda inteligente
 
 - **Catálogo público**: +129 ejercicios (200+ total) con variantes de máquinas Smith, Landmine, anillas/TRX, kettlebells, balón medicinal, trineo, pliometría avanzada, olímpicos, core funcional, manguito rotador, agarre/antebrazo y cuerpo libre avanzado.
@@ -333,5 +345,5 @@ El registro completo se encuentra en **[CHANGELOG.md](./CHANGELOG.md)**.
 <a href="https://x.com/FranVidalMateo"><img src="https://img.shields.io/badge/X-000000?style=for-the-badge&logo=x&logoColor=white" alt="X" /></a>
 <a href="https://www.instagram.com/franvidalmateo"><img src="https://img.shields.io/badge/Instagram-E4405F?style=for-the-badge&logo=instagram&logoColor=white" alt="Instagram" /></a>
 <br><br>
-<b>GymLog v5.15.5</b> — <a href="https://github.com/Haplee">Francisco Vidal Mateo</a>
+<b>GymLog v6.0.0</b> — <a href="https://github.com/Haplee">Francisco Vidal Mateo</a>
 </div>

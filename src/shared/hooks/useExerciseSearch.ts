@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback, useRef, useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { fetchExercises } from '@shared/api/queries';
+import { scoreExerciseMatch } from '@shared/lib/exerciseFilter';
 
 interface UseExerciseSearchOptions {
   debounceMs?: number;
@@ -27,43 +28,6 @@ export function trackRecentExercise(id: string) {
  * Normaliza texto para búsqueda: minúsculas, trim, elimina diacríticos básicos.
  * En producción la BD usa `f_unaccent` + `pg_trgm`; aquí hacemos un fallback cliente.
  */
-function normalizeForSearch(text: string): string {
-  return text
-    .toLowerCase()
-    .trim()
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '') // elimina marcas diacríticas (tildes, etc.)
-    .replace(/\s+/g, ' ');
-}
-
-function fuzzyScore(query: string, text: string): number {
-  const q = normalizeForSearch(query);
-  const t = normalizeForSearch(text);
-  if (t.includes(q)) return 3;
-  if (t.startsWith(q)) return 2;
-  let qi = 0;
-  for (let i = 0; i < t.length && qi < q.length; i++) {
-    if (t[i] === q[qi]) qi++;
-  }
-  return qi === q.length ? 1 : 0;
-}
-
-/**
- * Busca en nombre + aliases (si existen) para coincidencia difusa.
- */
-function matchExercise(query: string, ex: { name: string; aliases?: string[] }): number {
-  const nameScore = fuzzyScore(query, ex.name);
-  if (nameScore === 3) return 3; // coincidencia exacta en nombre
-  let best = nameScore;
-  if (ex.aliases?.length) {
-    for (const alias of ex.aliases) {
-      const aliasScore = fuzzyScore(query, alias);
-      if (aliasScore > best) best = aliasScore;
-      if (best === 3) break;
-    }
-  }
-  return best;
-}
 
 export function useExerciseSearch({ debounceMs = 250, userId }: UseExerciseSearchOptions) {
   const [query, setQuery] = useState('');
@@ -91,7 +55,7 @@ export function useExerciseSearch({ debounceMs = 250, userId }: UseExerciseSearc
       return [...recent, ...rest];
     }
     return allExercises
-      .map((ex) => ({ ex, score: matchExercise(trimmed, ex) }))
+      .map((ex) => ({ ex, score: scoreExerciseMatch(ex, trimmed) }))
       .filter(({ score }) => score > 0)
       .sort((a, b) => b.score - a.score)
       .map(({ ex }) => ex)

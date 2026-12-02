@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { m } from 'framer-motion';
+
 import { useAuthStore } from '@features/auth/stores/authStore';
 import {
   fetchBodyMeasurements,
@@ -9,22 +9,35 @@ import {
   type BodyMeasurement,
 } from '@shared/api/queries';
 import { toLocalDateKey } from '@shared/lib/dateKeys';
-import { isWeightPromptDue } from '@features/workout/utils/bodyweight';
+import { isMonday } from '@features/workout/utils/bodyweight';
 import { Scale, X } from '@shared/components/icons';
 import { useHealthConsentGate } from '@features/privacy/hooks/useHealthConsentGate';
 import { HealthConsentDialog } from '@features/privacy/components/HealthConsentDialog';
 
-const DISMISS_KEY = 'gymlog-weight-prompt-dismissed';
-
-/** Límite superior (excluyente) del peso corporal aceptado, en kg. */
 const MAX_WEIGHT_KG = 500;
 
-/** ISO week key (yyyy-Www aprox) para no repetir el prompt dentro de la semana. */
+/** Clave de semana ISO (yyyy-Www) para no repetir el prompt dentro de la semana. */
 function currentWeekKey(): string {
   const d = new Date();
   const onejan = new Date(d.getFullYear(), 0, 1);
   const week = Math.ceil(((d.getTime() - onejan.getTime()) / 86_400_000 + onejan.getDay() + 1) / 7);
   return `${d.getFullYear()}-W${week}`;
+}
+
+function getWeekStart(dateStr: string): string {
+  const date = new Date(`${dateStr}T12:00:00`);
+  const day = date.getDay();
+  const diff = date.getDate() - day + (day === 0 ? -6 : 1); // lunes
+  const monday = new Date(date.setDate(diff));
+  return toLocalDateKey(monday);
+}
+
+function getWeekEnd(dateStr: string): string {
+  const date = new Date(`${dateStr}T12:00:00`);
+  const day = date.getDay();
+  const diff = date.getDate() - day + (day === 0 ? 0 : 7); // domingo
+  const sunday = new Date(date.setDate(diff));
+  return toLocalDateKey(sunday);
 }
 
 /**
@@ -44,7 +57,7 @@ export function WeeklyWeightPrompt() {
   const [value, setValue] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [dismissedThisWeek, setDismissedThisWeek] = useState(
-    () => localStorage.getItem(DISMISS_KEY) === currentWeekKey(),
+    () => localStorage.getItem('gymlog-weight-prompt-dismissed-week') === currentWeekKey(),
   );
 
   const { data: measurements = [] } = useQuery({
@@ -52,6 +65,16 @@ export function WeeklyWeightPrompt() {
     queryFn: () => fetchBodyMeasurements(user?.id ?? ''),
     enabled: !!user?.id,
     staleTime: 1000 * 60 * 30,
+  });
+
+  // Calcular si hay peso esta semana — derivado, no en effect
+  const today = toLocalDateKey(new Date());
+  const currentWeekStart = getWeekStart(today);
+  const currentWeekEnd = getWeekEnd(today);
+
+  const hasWeightThisWeek = measurements.some((m) => {
+    if (m.weight_kg == null) return false;
+    return m.date >= currentWeekStart && m.date <= currentWeekEnd;
   });
 
   const saveMutation = useMutation({
@@ -89,12 +112,12 @@ export function WeeklyWeightPrompt() {
     },
   });
 
-  const due = isWeightPromptDue(measurements, toLocalDateKey(new Date()));
+  const due = isMonday(today) && !hasWeightThisWeek && !dismissedThisWeek;
 
-  if (!user?.id || dismissedThisWeek || !due || saveMutation.isSuccess) return null;
+  if (!user?.id || !due) return null;
 
   const dismiss = () => {
-    localStorage.setItem(DISMISS_KEY, currentWeekKey());
+    localStorage.setItem('gymlog-weight-prompt-dismissed-week', currentWeekKey());
     setDismissedThisWeek(true);
   };
 
@@ -111,11 +134,7 @@ export function WeeklyWeightPrompt() {
   };
 
   return (
-    <m.div
-      initial={{ opacity: 0, y: -8 }}
-      animate={{ opacity: 1, y: 0 }}
-      className="mb-4 glass-2 rounded-card p-3"
-    >
+    <>
       <div className="flex items-start gap-3">
         <div className="w-9 h-9 rounded-full bg-accent/12 flex items-center justify-center flex-shrink-0">
           <Scale className="w-4 h-4 text-accent" />
@@ -164,7 +183,7 @@ export function WeeklyWeightPrompt() {
           aria-label={t('common.close')}
           className="h-11 w-11 rounded-full flex items-center justify-center text-fg-subtle hover:text-fg-muted active:opacity-60 flex-shrink-0"
         >
-          <X className="w-4 h-4" />
+          <X className="w-4 w-4" />
         </button>
       </div>
       <HealthConsentDialog
@@ -172,6 +191,6 @@ export function WeeklyWeightPrompt() {
         onAccept={healthConsent.accept}
         onCancel={healthConsent.cancel}
       />
-    </m.div>
+    </>
   );
 }

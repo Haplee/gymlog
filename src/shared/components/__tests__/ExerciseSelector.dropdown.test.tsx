@@ -42,8 +42,9 @@ vi.mock('@shared/api/queries', () => ({
 
 type SelectHandler = (exerciseId: string, isCustom: boolean) => void;
 
+/** `modal` abre la lista al montar; `inline` la abre al enfocar. */
 function montar(
-  defaultOpen: boolean,
+  variant: 'inline' | 'modal',
   onSelect: SelectHandler = vi.fn(),
   extra: { activeExerciseId?: string; excludeIds?: string[] } = {},
 ) {
@@ -55,7 +56,7 @@ function montar(
       <ExerciseSelector
         userId="u1"
         onSelect={onSelect}
-        defaultOpen={defaultOpen}
+        variant={variant}
         activeExerciseId={extra.activeExerciseId}
         excludeIds={extra.excludeIds}
       />
@@ -83,7 +84,7 @@ afterEach(cleanup);
 
 describe('ExerciseSelector — el desplegable no se sale de la pantalla', () => {
   it('la lista puede desplazarse por dentro', async () => {
-    montar(true);
+    montar('modal');
     const lista = await screen.findByRole('listbox');
 
     // Sin esto el alto máximo no serviría de nada: recortaría el contenido en
@@ -92,9 +93,9 @@ describe('ExerciseSelector — el desplegable no se sale de la pantalla', () => 
   });
 
   it('el colgante acota el alto contra el viewport, no con un número fijo', async () => {
-    // `defaultOpen: false` es la variante de la pantalla de inicio, donde el
+    // `variant="inline"` es la variante de la pantalla de inicio, donde el
     // desplegable va en `absolute` y estaba el fallo.
-    montar(false);
+    montar('inline');
     act(() => screen.getByLabelText('search.placeholder').focus());
 
     const lista = await screen.findByRole('listbox');
@@ -111,7 +112,7 @@ describe('ExerciseSelector — el desplegable no se sale de la pantalla', () => 
   });
 
   it('descuenta la barra inferior, que va fija encima del contenido', async () => {
-    montar(false);
+    montar('inline');
     act(() => screen.getByLabelText('search.placeholder').focus());
 
     const lista = await screen.findByRole('listbox');
@@ -125,7 +126,7 @@ describe('ExerciseSelector — el desplegable no se sale de la pantalla', () => 
 describe('ExerciseSelector — interacción', () => {
   it('selecciona un ejercicio público y notifica que no es propio', async () => {
     const onSelect = vi.fn();
-    montar(true, onSelect);
+    montar('modal', onSelect);
 
     fireEvent.click(await screen.findByRole('option', { name: 'Press banca' }));
 
@@ -134,7 +135,7 @@ describe('ExerciseSelector — interacción', () => {
 
   it('selecciona un ejercicio propio y lo registra como reciente', async () => {
     const onSelect = vi.fn();
-    montar(true, onSelect);
+    montar('modal', onSelect);
 
     fireEvent.click(await screen.findByRole('option', { name: /Press militar/ }));
 
@@ -143,7 +144,7 @@ describe('ExerciseSelector — interacción', () => {
   });
 
   it('filtra los ejercicios con el texto de búsqueda', async () => {
-    montar(true);
+    montar('modal');
     const input = screen.getByLabelText('search.placeholder');
 
     fireEvent.change(input, { target: { value: 'sentadilla' } });
@@ -158,7 +159,7 @@ describe('ExerciseSelector — interacción', () => {
   });
 
   it('abre el editor del grupo muscular para un ejercicio propio', async () => {
-    montar(true);
+    montar('modal');
 
     fireEvent.click(await screen.findByRole('button', { name: 'library.edit_muscle_group' }));
 
@@ -166,7 +167,7 @@ describe('ExerciseSelector — interacción', () => {
   });
 
   it('cierra el desplegable con Escape y devuelve el foco al cuerpo', async () => {
-    montar(false);
+    montar('inline');
     const input = screen.getByLabelText('search.placeholder');
     act(() => input.focus());
     await screen.findByRole('listbox');
@@ -180,7 +181,7 @@ describe('ExerciseSelector — interacción', () => {
   });
 
   it('cierra el desplegable al pulsar fuera', async () => {
-    const { container } = montar(false);
+    const { container } = montar('inline');
     const input = screen.getByLabelText('search.placeholder');
     act(() => input.focus());
     await screen.findByRole('listbox');

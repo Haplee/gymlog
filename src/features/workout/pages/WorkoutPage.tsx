@@ -16,7 +16,7 @@ import { formatWeightInput } from '@shared/lib/weight';
 import { toLocalDateKey } from '@shared/lib/dateKeys';
 import { calcular1RM } from '@shared/lib/brzycki';
 import { loadStepFromSettings } from '@shared/hooks/useLoadStep';
-import { useRoutineStore, type DayOfWeek } from '@features/routine/stores/routineStore';
+import { useRoutineStore } from '@features/routine/stores/routineStore';
 import { useRestTimerStore } from '@features/workout/stores/restTimerStore';
 import { Layout } from '@app/components/Layout';
 import { ConfirmDialog } from '@shared/components/ui/ConfirmDialog';
@@ -290,6 +290,8 @@ export function WorkoutPage() {
     () => exercises.find((e) => e.id === activeExerciseId),
     [exercises, activeExerciseId],
   );
+  const platesLoadType = (selectedExercise?.load_type as LoadType | undefined) ?? 'external';
+  const platesEquipment = selectedExercise?.equipment ?? null;
 
   // Peso corporal vigente (hoy) para ejercicios de peso corporal.
   const { data: bodyMeasurements = [] } = useQuery({
@@ -347,8 +349,6 @@ export function WorkoutPage() {
 
   // Día de la semana para el titular «Rutina · Lunes».
   const weekdayName = useMemo(() => format(new Date(), 'EEEE', { locale: es }), []);
-  // Día de la semana tipado para `startWorkoutFromRoutine` (requiere `DayOfWeek`).
-  const dayOfWeek = weekdayName.toLowerCase() as DayOfWeek;
 
   // Filas que el usuario ha escrito de verdad y que se pueden guardar. Los
   // contadores de la pantalla salen de aquí y no del array crudo: una fila a
@@ -862,12 +862,6 @@ export function WorkoutPage() {
             onRepeatLast={() => {
               if (lastWorkout) repeatWorkout(lastWorkout);
             }}
-            onStartRoutine={(routineId, day) => {
-              const { startWorkoutFromRoutine } = useRoutineStore.getState();
-              startWorkoutFromRoutine(routineId, day as DayOfWeek);
-            }}
-            routineId={activeRoutineId ?? ''}
-            day={dayOfWeek}
             onFreeWorkout={() => {
               // Already handled by onAddSet which opens exercise picker
             }}
@@ -983,73 +977,77 @@ export function WorkoutPage() {
                   : t('workout.bodyweight_no_weight')}
               </div>
             )}
-            <WorkoutSetList
-              sets={sets}
-              // `||` y no `??`: sin ejercicio elegido `customExerciseName` es
-              // cadena vacía, y con `??` el titular desaparecía y «SERIE n» se
-              // quedaba solo a la izquierda (visto en el emulador).
-              exerciseName={selectedExercise?.name || customExerciseName || t('workout.sets')}
-              showWarmupSets={showWarmupSets}
-              setErrors={setErrors}
-              setSetErrors={setSetErrors}
-              updateSet={updateSet}
-              removeSet={removeSet}
-              onCommitSet={handleAddSet}
-              checkIsNewPR={checkIsNewPR}
-              weightUnit={weightUnit}
-              convert={convert}
-              convertToKg={convertToKg}
-              loggingMode={loggingMode}
-              onLoggingModeChange={setLoggingMode}
-              focusSet={focusSet}
-              userId={user?.id ?? ''}
-              exerciseId={activeExerciseId ?? ''}
-            />
+            {/* Safe area padding para que la última serie, botón ✓ y controles
+                no queden ocultos detrás de la barra de navegación inferior. */}
+            <div className="pb-[calc(7.5rem+env(safe-area-inset-bottom))]">
+              <WorkoutSetList
+                sets={sets}
+                // `||` y no `??`: sin ejercicio elegido `customExerciseName` es
+                // cadena vacía, y con `??` el titular desaparecía y «SERIE n» se
+                // quedaba solo a la izquierda (visto en el emulador).
+                exerciseName={selectedExercise?.name || customExerciseName || t('workout.sets')}
+                showWarmupSets={showWarmupSets}
+                setErrors={setErrors}
+                setSetErrors={setSetErrors}
+                updateSet={updateSet}
+                removeSet={removeSet}
+                onCommitSet={handleAddSet}
+                checkIsNewPR={checkIsNewPR}
+                weightUnit={weightUnit}
+                convert={convert}
+                convertToKg={convertToKg}
+                loggingMode={loggingMode}
+                onLoggingModeChange={setLoggingMode}
+                focusSet={focusSet}
+                userId={user?.id ?? ''}
+                exerciseId={activeExerciseId ?? ''}
+              />
 
-            {/* Chips de la maqueta: calculadora de discos, 1RM estimado y notas
+              {/* Chips de la maqueta: calculadora de discos, 1RM estimado y notas
                 del ejercicio. Sustituyen a la cabecera con el récord suelto: la
                 misma información, pero pulsable y en su sitio. */}
-            <div className="mt-5 flex flex-wrap gap-2">
-              <button
-                type="button"
-                onClick={() => setShowPlates(true)}
-                className="label-caps flex min-h-11 items-center gap-2 rounded-sm bg-surface-2 px-3 text-fg-muted transition-colors active:bg-hover"
-              >
-                <Calculator className="h-4 w-4 text-accent" />
-                {t('workout.plates_calc_short')}
-              </button>
-              {bestEstimate && (
-                <span className="label-caps flex min-h-11 items-center gap-2 rounded-sm bg-surface-2 px-3 text-fg-muted">
-                  <Trophy className="h-4 w-4 text-accent" aria-hidden="true" />
-                  {t('workout.e1rm')} {convert(bestEstimate.e1rm).toFixed(1)} {weightUnit}
-                </span>
-              )}
-            </div>
-
-            {/* Récords por banda de reps: no salen en la maqueta pero son datos
-                reales, así que se quedan debajo, en tono apagado. */}
-            {(currentPR || currentPRs.length > 1) && (
-              <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1">
-                {currentPR && (
-                  <span className="label-caps text-accent">
-                    {t('workout.recent_pr')} {convert(Number(currentPR.weight)).toFixed(1)}{' '}
-                    {weightUnit} × {currentPR.reps}
+              <div className="mt-5 flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  onClick={() => setShowPlates(true)}
+                  className="label-caps flex min-h-11 items-center gap-2 rounded-sm bg-surface-2 px-3 text-fg-muted transition-colors active:bg-hover"
+                >
+                  <Calculator className="h-4 w-4 text-accent" />
+                  {t('workout.plates_calc_short')}
+                </button>
+                {bestEstimate && (
+                  <span className="label-caps flex min-h-11 items-center gap-2 rounded-sm bg-surface-2 px-3 text-fg-muted">
+                    <Trophy className="h-4 w-4 text-accent" aria-hidden="true" />
+                    {t('workout.e1rm')} {convert(bestEstimate.e1rm).toFixed(1)} {weightUnit}
                   </span>
                 )}
-                {currentPRs.length > 1 &&
-                  currentPRs.map((pr) => (
-                    <span
-                      key={pr.rep_band}
-                      className="label-caps tabular text-fg-subtle"
-                      title={t('workout.pr_by_band')}
-                    >
-                      {pr.rep_band === 15 ? '15+' : pr.rep_band}r ·{' '}
-                      {convert(Number(pr.weight)).toFixed(0)}
-                      {weightUnit}
-                    </span>
-                  ))}
               </div>
-            )}
+
+              {/* Récords por banda de reps: no salen en la maqueta pero son datos
+                reales, así que se quedan debajo, en tono apagado. */}
+              {(currentPR || currentPRs.length > 1) && (
+                <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1">
+                  {currentPR && (
+                    <span className="label-caps text-accent">
+                      {t('workout.recent_pr')} {convert(Number(currentPR.weight)).toFixed(1)}{' '}
+                      {weightUnit} × {currentPR.reps}
+                    </span>
+                  )}
+                  {currentPRs.length > 1 &&
+                    currentPRs.map((pr) => (
+                      <span
+                        key={pr.rep_band}
+                        className="label-caps tabular text-fg-subtle"
+                        title={t('workout.pr_by_band')}
+                      >
+                        {pr.rep_band === 15 ? '15+' : pr.rep_band}r ·{' '}
+                        {convert(Number(pr.weight)).toFixed(0)}
+                        {weightUnit}
+                      </span>
+                    ))}
+                </div>
+              )}
+            </div>
           </>
         )}
       </m.div>
@@ -1105,6 +1103,9 @@ export function WorkoutPage() {
         key={showPlates ? `plates-${Math.round(bestEstimate?.weightKg ?? 0)}` : 'plates-closed'}
         open={showPlates}
         initialTargetKg={bestEstimate?.weightKg}
+        exerciseId={selectedExercise?.id ?? activeExerciseId ?? ''}
+        loadType={platesLoadType}
+        equipment={platesEquipment}
         onClose={() => setShowPlates(false)}
       />
 

@@ -1,5 +1,7 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { act } from 'react';
+import { es } from 'date-fns/locale';
+import { format } from 'date-fns';
 
 // Mock dependencies - must be at top level
 vi.mock('@shared/lib/supabase', () => ({
@@ -184,5 +186,79 @@ describe('routineStore - startWorkoutFromRoutine', () => {
     });
 
     expect(store.getState().activeRoutineId).toBe('routine-test-1');
+  });
+
+  it('devuelve true cuando arranca la sesión', async () => {
+    const store = await setupStore();
+
+    let started = false;
+    await act(async () => {
+      started = store.getState().startWorkoutFromRoutine('routine-test-1', 'monday');
+    });
+
+    expect(started).toBe(true);
+  });
+
+  it('devuelve false (sin fallo silencioso) si la rutina no existe', async () => {
+    const store = await setupStore();
+
+    let started = true;
+    await act(async () => {
+      started = store.getState().startWorkoutFromRoutine('routine-inexistente', 'monday');
+    });
+
+    expect(started).toBe(false);
+    expect(mockSetSets).not.toHaveBeenCalled();
+  });
+
+  it('devuelve false si el día no tiene ejercicios', async () => {
+    const store = await setupStore();
+
+    let started = true;
+    await act(async () => {
+      started = store.getState().startWorkoutFromRoutine('routine-test-1', 'tuesday');
+    });
+
+    expect(started).toBe(false);
+    expect(mockSetSets).not.toHaveBeenCalled();
+  });
+});
+
+describe('dayOfWeekFromDate', () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it('devuelve la clave english de DayOfWeek para cada día de la semana', async () => {
+    const { dayOfWeekFromDate } = await import('../routineStore');
+
+    // 2026-12-06 es domingo; se recorre una semana completa.
+    const expected = [
+      'sunday',
+      'monday',
+      'tuesday',
+      'wednesday',
+      'thursday',
+      'friday',
+      'saturday',
+    ] as const;
+
+    expected.forEach((day, offset) => {
+      const date = new Date(2026, 11, 6 + offset);
+      expect(dayOfWeekFromDate(date)).toBe(day);
+    });
+  });
+
+  it('no depende del locale: con locale es el nombre formateado no es una clave válida', async () => {
+    const { dayOfWeekFromDate } = await import('../routineStore');
+
+    // Miércoles 2026-12-02: en español sale «miércoles», que no existe en
+    // DayOfWeek. El cast desde el texto formateado rompía aquí.
+    const wednesday = new Date(2026, 11, 2);
+    const localized = format(wednesday, 'EEEE', { locale: es });
+
+    expect(localized).toBe('miércoles');
+    expect(localized.toLowerCase()).not.toBe(dayOfWeekFromDate(wednesday));
+    expect(dayOfWeekFromDate(wednesday)).toBe('wednesday');
   });
 });

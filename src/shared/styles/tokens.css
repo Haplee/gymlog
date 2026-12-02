@@ -42,6 +42,7 @@
   --accent-rgb: 255 212 0;
   --accent: #ffd400; /* Primary brand */
   --accent-strong: #ffe033; /* Hover / focus */
+  --accent-dim: #e6be00; /* Toggle track when checked (slightly dimmed) */
   --accent-subtle: rgba(255, 212, 0, 0.12); /* Backgrounds */
   --accent-border: rgba(255, 212, 0, 0.35); /* Focus rings */
   --accent-on: #1a1a1a; /* Text on accent */

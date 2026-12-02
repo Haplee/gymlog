@@ -49,7 +49,7 @@ export function ExerciseRow({
         <button
           type="button"
           onClick={onSelect}
-          className="flex-1 px-3 py-3 text-left flex items-center justify-between transition-colors text-fg hover:bg-hover active:bg-hover"
+          className="flex-1 px-3 py-3 text-left flex items-center justify-between transition-colors text-white bg-zinc-900 hover:bg-zinc-800 active:bg-zinc-700"
           role="option"
           aria-selected={isActive}
         >

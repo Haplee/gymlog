@@ -18,6 +18,7 @@ import androidx.biometric.BiometricManager
 import androidx.core.content.ContextCompat
 import android.content.Context
 import android.content.res.Configuration
+import com.franvi.gymlog.BuildConfig
 
 class MainActivity : GymLogBridgeActivity() {
     private var lockView: View? = null
@@ -61,6 +62,14 @@ class MainActivity : GymLogBridgeActivity() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             bridge?.webView?.settings?.apply {
                 setForceDark(WebSettings.FORCE_DARK_OFF)
+            }
+        }
+
+        // En debug: limpiar caché del WebView para evitar cargar bundle JS/CSS viejo
+        if (BuildConfig.DEBUG) {
+            bridge?.webView?.apply {
+                clearCache(true)
+                clearHistory()
             }
         }
         

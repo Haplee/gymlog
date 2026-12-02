@@ -12,8 +12,8 @@ import {
 } from '@shared/lib/haptics';
 import { playTimerComplete, resumeIfRinging } from '@shared/lib/alarm';
 import { useVisibilityPausedInterval } from '@shared/hooks/useVisibilityPausedInterval';
-import { m, AnimatePresence } from 'framer-motion';
-import { Minus, Plus, Timer, X, Bookmark } from '@shared/components/icons';
+import { m } from 'framer-motion';
+import { Bookmark, Minus, Pause, Play, Plus, Stop, Timer, X } from '@shared/components/icons';
 
 const CIRCLE_RADIUS = 44; // 88px diameter
 const CIRCLE_CIRCUMFERENCE = 2 * Math.PI * CIRCLE_RADIUS; // ~276
@@ -31,6 +31,10 @@ export function RestTimer() {
     remaining,
     alarmRinging,
     dismissAlarm,
+    pause,
+    resume,
+    skip,
+    pausedRemainingMs,
     currentExerciseId,
   } = useRestTimerStore(
     useShallow((s) => ({
@@ -43,6 +47,10 @@ export function RestTimer() {
       remaining: s.remaining,
       alarmRinging: s.alarmRinging,
       dismissAlarm: s.dismissAlarm,
+      pause: s.pause,
+      resume: s.resume,
+      skip: s.skip,
+      pausedRemainingMs: s.pausedRemainingMs,
       currentExerciseId: s.currentExerciseId,
     })),
   );
@@ -58,18 +66,14 @@ export function RestTimer() {
       ).setRestDurationForExercise,
   );
   const [display, setDisplay] = useState(() => remaining());
-  const [expanded, setExpanded] = useState(false);
 
-  // Refresh countdown every second while running
   const tick = useCallback(() => setDisplay(remaining()), [remaining]);
   useVisibilityPausedInterval(tick, 1000, isRunning && !!endTime);
 
-  // Resume audio alarm if it was ringing and we return to foreground
   useEffect(() => {
     if (alarmRinging) resumeIfRinging();
   }, [alarmRinging]);
 
-  // Play completion sound/haptic when timer reaches 0
   useEffect(() => {
     if (!isRunning && !alarmRinging && endTime !== null && display <= 0) {
       void timerDone();
@@ -77,17 +81,19 @@ export function RestTimer() {
     }
   }, [display, isRunning, alarmRinging, endTime, soundEnabled]);
 
-  const shown = !isRunning || !endTime ? 0 : display;
+  const isPaused = pausedRemainingMs !== null && !isRunning;
+  const isActive = isRunning || isPaused;
+  const shown = isActive ? display : 0;
   const mins = Math.floor(shown / 60);
   const secs = shown % 60;
-  const progress = duration > 0 ? 1 - Math.max(0, shown / duration) : 0; // 0→1 (circle fills up)
+  const progress = duration > 0 ? 1 - Math.max(0, shown / duration) : 0;
   const strokeDashoffset = CIRCLE_CIRCUMFERENCE * (1 - progress);
-  const urgent = shown <= 10 && shown > 0;
+  const urgent = isRunning && shown <= 10 && shown > 0;
 
   const handleStart = useCallback(
     (seconds: number) => {
       start(seconds);
-      setExpanded(false);
+      setDisplay(useRestTimerStore.getState().remaining());
       void impact(ImpactStyle.Heavy);
     },
     [start],
@@ -96,6 +102,7 @@ export function RestTimer() {
   const handleExtend = useCallback(
     (seconds: number) => {
       extend(seconds);
+      setDisplay(useRestTimerStore.getState().remaining());
       void impact(ImpactStyle.Light);
     },
     [extend],
@@ -103,7 +110,6 @@ export function RestTimer() {
 
   const handleStop = useCallback(() => {
     stop();
-    setExpanded(false);
     void impact(ImpactStyle.Medium);
   }, [stop]);
 
@@ -112,7 +118,22 @@ export function RestTimer() {
     void notificationHaptic(NotificationType.Success);
   }, [dismissAlarm]);
 
-  // Alarm ringing: full-screen overlay
+  const handleTogglePause = useCallback(() => {
+    if (isPaused) {
+      resume();
+      setDisplay(useRestTimerStore.getState().remaining());
+    } else {
+      pause();
+      setDisplay(useRestTimerStore.getState().remaining());
+    }
+    void impact(ImpactStyle.Light);
+  }, [isPaused, pause, resume]);
+
+  const handleSkip = useCallback(() => {
+    skip();
+    void impact(ImpactStyle.Medium);
+  }, [skip]);
+
   if (alarmRinging) {
     return (
       <m.div
@@ -139,8 +160,8 @@ export function RestTimer() {
     );
   }
 
-  // Timer running: sticky bottom bar with circular progress
-  if (isRunning && endTime) {
+  if (isActive) {
+    const pauseLabel = isPaused ? t('workout.rest_resume') : t('workout.rest_pause');
     return (
       <m.div
         initial={{ opacity: 0, y: 20 }}
@@ -152,23 +173,15 @@ export function RestTimer() {
             'calc(var(--bottom-nav-height) + var(--inset-bottom, env(safe-area-inset-bottom)))',
         }}
         role="timer"
-        aria-label={t('workout.rest_timer_running')}
+        aria-label={isPaused ? t('workout.rest_paused') : t('workout.rest_timer_running')}
         aria-valuemin={0}
         aria-valuemax={duration}
         aria-valuenow={shown}
       >
         <div className="mx-auto max-w-[360px] glass-3 rounded-xl border border-glass-edge p-3 shadow-lg">
-          {/* Circular progress + time */}
-          <button
-            type="button"
-            onClick={() => setExpanded((v) => !v)}
-            aria-expanded={expanded}
-            aria-label={`${t('workout.rest_remaining')}: ${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`}
-            className="relative flex flex-col items-center gap-2 w-full"
-          >
-            <div className="relative w-20 h-20" aria-hidden="true">
+          <div className="flex items-center gap-3">
+            <div className="relative w-20 h-20 shrink-0" aria-hidden="true">
               <svg className="w-full h-full -rotate-90" viewBox="0 0 100 100">
-                {/* Background track */}
                 <circle
                   cx="50"
                   cy="50"
@@ -178,7 +191,6 @@ export function RestTimer() {
                   strokeWidth="3"
                   className="text-surface-3"
                 />
-                {/* Progress ring */}
                 <circle
                   cx="50"
                   cy="50"
@@ -189,103 +201,115 @@ export function RestTimer() {
                   strokeLinecap="round"
                   strokeDasharray={CIRCLE_CIRCUMFERENCE}
                   strokeDashoffset={strokeDashoffset}
-                  className={`transition-all duration-300 ease-linear ${
-                    urgent ? 'text-error' : 'text-accent'
-                  }`}
-                  style={{ strokeDashoffset }}
+                  className={`transition-all duration-300 ease-linear ${urgent ? 'text-error' : 'text-accent'}`}
                 />
               </svg>
               <span
-                className={`absolute inset-0 flex items-center justify-center font-display font-bold tabular text-xl ${
-                  urgent ? 'text-error' : 'text-fg'
-                }`}
+                className={`absolute inset-0 flex items-center justify-center font-display font-bold tabular text-xl ${urgent ? 'text-error' : 'text-fg'}`}
               >
                 {String(mins).padStart(2, '0')}:{String(secs).padStart(2, '0')}
               </span>
             </div>
 
-            {/* Expandable controls */}
-            <AnimatePresence>
-              {expanded && (
-                <m.div
-                  initial={{ opacity: 0, height: 0 }}
-                  animate={{ opacity: 1, height: 'auto' }}
-                  exit={{ opacity: 0, height: 0 }}
-                  className="w-full overflow-hidden"
-                >
-                  <div className="flex items-center gap-2 pt-1">
-                    <button
-                      type="button"
-                      onClick={() => handleExtend(30)}
-                      className="flex-1 min-h-11 rounded-pill bg-accent px-3 text-sm font-bold text-accent-fg active:scale-95"
-                    >
-                      +30s
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => handleStart(duration)}
-                      aria-label={t('workout.rest_restart')}
-                      className="tap-44 flex h-11 w-11 items-center justify-center rounded-pill bg-surface-2 text-fg-muted"
-                    >
-                      <Timer className="h-5 w-5" />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={handleStop}
-                      aria-label={t('common.close')}
-                      className="tap-44 flex h-11 w-11 items-center justify-center rounded-pill text-fg-subtle"
-                    >
-                      <X className="h-5 w-5" />
-                    </button>
-                    {/* Guardar como descanso predeterminado para este ejercicio */}
-                    {currentExerciseId && (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setRestDurationForExercise(currentExerciseId, duration);
-                          void impact(ImpactStyle.Light);
-                        }}
-                        aria-label={t('workout.rest_save_as_default')}
-                        className="tap-44 flex h-11 w-11 items-center justify-center rounded-pill bg-surface-2 text-fg-muted active:bg-surface-3 transition-colors"
-                      >
-                        <Bookmark className="h-5 w-5" />
-                      </button>
-                    )}
-                  </div>
-                </m.div>
-              )}
-            </AnimatePresence>
-          </button>
+            <div className="min-w-0 flex-1">
+              <p className="text-xs font-semibold uppercase tracking-widest text-fg-subtle">
+                {isPaused ? t('workout.rest_paused') : t('workout.rest_remaining')}
+              </p>
+              <div className="mt-2 grid grid-cols-4 gap-1.5">
+                {[60, 90, 120, 180].map((s) => (
+                  <button
+                    key={s}
+                    type="button"
+                    onClick={() => handleStart(s)}
+                    className={`min-h-11 rounded-pill text-xs font-bold transition-all active:scale-95 ${
+                      s === duration
+                        ? 'bg-accent text-accent-fg shadow-glow'
+                        : 'bg-surface-2 text-fg-muted border border-line'
+                    }`}
+                  >
+                    {`${s}s`}
+                  </button>
+                ))}
+              </div>
+            </div>
+          </div>
 
-          {/* Quick adjust ±30s without expanding */}
-          <div className="mt-2 flex items-center justify-center gap-2">
+          <div className="mt-3 grid grid-cols-2 gap-2">
             <button
               type="button"
-              onClick={() => handleExtend(-30)}
-              disabled={shown <= 30}
-              className="tap-44 flex h-9 w-9 items-center justify-center rounded-pill bg-surface-2 text-fg-subtle disabled:opacity-40 disabled:cursor-not-allowed active:bg-surface-3"
-              aria-label={t('workout.rest_adjust_minus', { seconds: 30 })}
+              onClick={handleTogglePause}
+              aria-label={pauseLabel}
+              className="min-h-11 rounded-pill bg-accent px-3 text-sm font-bold text-accent-fg active:scale-95 flex items-center justify-center gap-2"
             >
-              <Minus className="h-4 w-4" />
+              {isPaused ? <Play className="h-4 w-4" /> : <Pause className="h-4 w-4" />}
+              <span>
+                {isPaused ? t('workout.rest_resume_short') : t('workout.rest_pause_short')}
+              </span>
             </button>
-            <span className="label-caps text-xs text-fg-subtle w-20 text-center">
-              {t('workout.rest_adjust_label')}
-            </span>
             <button
               type="button"
-              onClick={() => handleExtend(30)}
-              className="tap-44 flex h-9 w-9 items-center justify-center rounded-pill bg-surface-2 text-fg-subtle active:bg-surface-3"
-              aria-label={t('workout.rest_adjust_plus', { seconds: 30 })}
+              onClick={handleSkip}
+              aria-label={t('workout.rest_skip')}
+              className="min-h-11 rounded-pill bg-surface-2 border border-line px-3 text-sm font-bold text-fg active:scale-95 flex items-center justify-center gap-2"
             >
-              <Plus className="h-4 w-4" />
+              <Stop className="h-4 w-4" />
+              <span>{t('workout.rest_skip_short')}</span>
             </button>
+          </div>
+
+          <div className="mt-2 flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => handleExtend(-30)}
+                disabled={shown <= 30}
+                className="tap-44 flex h-11 w-11 items-center justify-center rounded-pill bg-surface-2 text-fg-subtle disabled:opacity-40 disabled:cursor-not-allowed active:bg-surface-3"
+                aria-label={t('workout.rest_adjust_minus', { seconds: 30 })}
+              >
+                <Minus className="h-4 w-4" />
+              </button>
+              <span className="label-caps text-xs text-fg-subtle min-w-12 text-center">
+                {t('workout.rest_adjust_label')}
+              </span>
+              <button
+                type="button"
+                onClick={() => handleExtend(30)}
+                className="tap-44 flex h-11 w-11 items-center justify-center rounded-pill bg-surface-2 text-fg-subtle active:bg-surface-3"
+                aria-label={t('workout.rest_adjust_plus', { seconds: 30 })}
+              >
+                <Plus className="h-4 w-4" />
+              </button>
+            </div>
+
+            <div className="flex items-center gap-1">
+              {currentExerciseId && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setRestDurationForExercise(currentExerciseId, duration);
+                    void impact(ImpactStyle.Light);
+                  }}
+                  aria-label={t('workout.rest_save_as_default')}
+                  className="tap-44 flex h-11 w-11 items-center justify-center rounded-pill bg-surface-2 text-fg-muted active:bg-surface-3 transition-colors"
+                >
+                  <Bookmark className="h-5 w-5" />
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={handleStop}
+                aria-label={t('common.close')}
+                className="tap-44 flex h-11 w-11 items-center justify-center rounded-pill text-fg-subtle active:bg-surface-3"
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </div>
           </div>
         </div>
       </m.div>
     );
   }
 
-  // Timer not running: compact inline picker (shown in WorkoutPage when idle)
   return (
     <div className="rounded-lg p-3 bg-surface border border-line shadow-card">
       <div className="flex items-center justify-between mb-3">
@@ -315,14 +339,13 @@ export function RestTimer() {
       </div>
 
       <div className="space-y-3">
-        {/* Presets */}
         <div className="grid grid-cols-4 gap-1.5">
           {[60, 90, 120, 180].map((s) => (
             <button
               key={s}
               type="button"
               onClick={() => handleStart(s)}
-              className={`py-2.5 rounded-pill text-sm font-bold transition-all active:scale-95 ${
+              className={`min-h-11 py-2.5 rounded-pill text-sm font-bold transition-all active:scale-95 ${
                 s === duration
                   ? 'bg-accent text-accent-fg shadow-glow'
                   : 'bg-surface-2 text-fg-muted border border-line'
@@ -333,26 +356,27 @@ export function RestTimer() {
           ))}
         </div>
 
-        {/* Custom duration with steppers */}
         <div className="flex items-center gap-2">
           <button
             type="button"
             onClick={() => handleStart(Math.max(10, duration - 15))}
-            className="tap-44 w-9 h-9 rounded-full flex items-center justify-center flex-shrink-0 bg-surface-2 text-fg-muted active:bg-surface-3"
+            className="tap-44 w-11 h-11 rounded-full flex items-center justify-center flex-shrink-0 bg-surface-2 text-fg-muted active:bg-surface-3"
+            aria-label={t('workout.rest_adjust_minus', { seconds: 15 })}
           >
             <Minus className="w-3.5 h-3.5" />
           </button>
           <button
             type="button"
             onClick={() => handleStart(duration)}
-            className={`flex-1 h-9 rounded-pill text-sm font-bold transition-all active:scale-95 ${'bg-accent text-accent-fg shadow-glow'}`}
+            className="flex-1 min-h-11 rounded-pill text-sm font-bold transition-all active:scale-95 bg-accent text-accent-fg shadow-glow"
           >
             {`${duration}s`}
           </button>
           <button
             type="button"
             onClick={() => handleStart(Math.min(600, duration + 15))}
-            className="tap-44 w-9 h-9 rounded-full flex items-center justify-center flex-shrink-0 bg-surface-2 text-fg-muted active:bg-surface-3"
+            className="tap-44 w-11 h-11 rounded-full flex items-center justify-center flex-shrink-0 bg-surface-2 text-fg-muted active:bg-surface-3"
+            aria-label={t('workout.rest_adjust_plus', { seconds: 15 })}
           >
             <Plus className="w-3.5 h-3.5" />
           </button>

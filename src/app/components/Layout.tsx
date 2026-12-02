@@ -20,6 +20,7 @@ import { AppDrawer } from '@app/components/AppDrawer';
 import { useOutboxStore } from '@shared/stores/outboxStore';
 import { useRestAlarm } from '@features/workout/hooks/useRestAlarm';
 import { RestAlarmBanner } from '@features/workout/components/RestAlarmBanner';
+import { RestTimerPill } from '@features/workout/components/RestTimerPill';
 import { ExerciseSearchSheet } from '@features/workout/components/ExerciseSearchSheet';
 import { useNotificationsStore, selectUnreadCount } from '@shared/stores/notificationsStore';
 import { useWearableSync } from '@features/wearables/hooks/useWearableSync';
@@ -28,6 +29,8 @@ import { useCardioStore } from '@features/cardio/stores/cardioStore';
 import { useTrainingWakeLock } from '@app/hooks/useTrainingWakeLock';
 import { GymLogLogo } from '@shared/components/ui';
 import { useProfile } from '@features/auth/hooks/useProfile';
+import { useRestTimerStore } from '@features/workout/stores/restTimerStore';
+import { useShallow } from 'zustand/react/shallow';
 
 interface LayoutProps {
   children: ReactNode;
@@ -106,6 +109,17 @@ export function Layout({ children }: LayoutProps) {
   const [menuOpen, setMenuOpen] = useState(false);
   const unreadCount = useNotificationsStore(selectUnreadCount);
   const { avatarUrl, displayName } = useProfile();
+  // Timer de descanso: leer estado para montar la píldora solo si hay descanso activo
+  // (running o paused) y NO estamos en la página de entrenamiento libre (/),
+  // donde ya está el RestTimer completo.
+  const { isRunning, pausedRemainingMs } = useRestTimerStore(
+    useShallow((s) => ({
+      isRunning: s.isRunning,
+      pausedRemainingMs: s.pausedRemainingMs,
+    })),
+  );
+  const hasActiveRest = isRunning || pausedRemainingMs !== null;
+
   // Sincroniza con Health Connect/HealthKit al abrir la app (Layout envuelve
   // toda página autenticada), no solo al entrar en Ajustes > Wearables.
   useWearableSync();
@@ -274,6 +288,11 @@ export function Layout({ children }: LayoutProps) {
       </header>
 
       <RestAlarmBanner />
+
+      {/* Montar RestTimerPill solo si hay descanso activo (running o paused)
+          Y no estamos en la página de entrenamiento libre (/), donde ya está
+          el RestTimer completo con todos los controles. */}
+      {hasActiveRest && location.pathname !== '/' && <RestTimerPill />}
 
       <AnimatePresence>
         {!isOnline && (

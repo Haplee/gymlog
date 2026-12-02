@@ -114,4 +114,23 @@ describe('InputNumber', () => {
     await user.click(decrement);
     expect(onChange).not.toHaveBeenCalled();
   });
+
+  it('compact oculta los steppers, respeta un único ancho y muestra el placeholder', () => {
+    render(
+      <InputNumber
+        value=""
+        onChange={vi.fn()}
+        label="Peso 1"
+        variant="compact"
+        widthClass="w-20"
+        placeholder="kg"
+      />,
+    );
+
+    expect(screen.queryByRole('button')).not.toBeInTheDocument();
+    const input = screen.getByRole('textbox', { name: 'Peso 1' });
+    expect(input).toHaveAttribute('placeholder', 'kg');
+    expect(input).toHaveClass('w-20');
+    expect(input.className.match(/\bw-\d+\b/g)).toEqual(['w-20']);
+  });
 });

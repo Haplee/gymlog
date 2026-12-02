@@ -6,16 +6,9 @@ import { LOAD_TYPES, type LoadType } from '@shared/lib/loadType';
 import { impact, ImpactStyle } from '@shared/lib/haptics';
 import { devError } from '@shared/lib/devtools';
 import { EquipmentIcon } from '@shared/components/icons/EquipmentIcons';
-// Los iconos del set propio de la app: antes el selector dibujaba `IconUser` donde el badge
-// dibuja `Man`, y `IconKettlebell` donde el badge dibuja `Backpack`. El mismo
-// tipo de carga se veía distinto según la pantalla, y encima la kettlebell
-// mentía: el lastre no es una kettlebell. La kettlebell propia sigue existiendo
-// para el equipamiento que sí lo es — Reicon no la trae con esa forma, ni
-// tampoco máquina, polea o banda.
-import { Backpack, Man, Calculator } from '@shared/components/icons';
+import { Backpack, Man } from '@shared/components/icons';
 import { IconBand } from '@shared/components/icons/EquipmentIcons';
 import { IconShoe } from '@shared/components/icons/GymIcons';
-import { PlatesCalculator } from './PlatesCalculator';
 
 const CONFIRMED_KEY = 'gymlog-loadtype-confirmed';
 
@@ -56,22 +49,17 @@ export function ExerciseLoadType({
   exerciseName,
   loadType,
   equipment,
-  /** Peso objetivo en kg para la calculadora (p. ej. mejor serie de la sesión). */
-  initialTargetKg,
 }: {
   exerciseId: string;
   exerciseName: string;
   loadType: LoadType;
   equipment?: string | null;
-  initialTargetKg?: number;
 }) {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
   const [firstUse, setFirstUse] = useState(() => !readConfirmed().has(exerciseId));
   /** Selector desplegado. Ya confirmado, se abre solo si el usuario lo pide. */
   const [open, setOpen] = useState(false);
-  /** Calculadora de discos abierta. */
-  const [showPlates, setShowPlates] = useState(false);
 
   const mutation = useMutation({
     mutationFn: (next: LoadType) => updateExerciseLoadType(exerciseId, next),
@@ -94,24 +82,21 @@ export function ExerciseLoadType({
 
   const desplegado = firstUse || open;
 
+  const iconForLoadType = (lt: LoadType) => {
+    if (lt === 'external')
+      return <EquipmentIcon equipment={equipment} className="h-4 w-4 flex-shrink-0" />;
+    if (lt === 'bodyweight')
+      return <Man className="h-4 w-4 flex-shrink-0 text-accent" aria-hidden="true" />;
+    if (lt === 'bodyweight_loaded')
+      return <Backpack className="h-4 w-4 flex-shrink-0 text-accent" aria-hidden="true" />;
+    if (lt === 'band_resistance')
+      return <IconBand className="h-4 w-4 flex-shrink-0 text-purple-400" aria-hidden="true" />;
+    return <IconShoe className="h-4 w-4 flex-shrink-0 text-orange-400" aria-hidden="true" />;
+  };
+
   // Ya contestado y sin desplegar: una línea que dice qué modalidad está puesta
   // y se abre al tocarla.
   if (!desplegado) {
-    const iconForLoadType = (lt: LoadType) => {
-      if (lt === 'external')
-        return <EquipmentIcon equipment={equipment} className="h-4 w-4 flex-shrink-0" />;
-      if (lt === 'bodyweight')
-        return <Man className="h-4 w-4 flex-shrink-0 text-accent" aria-hidden="true" />;
-      if (lt === 'bodyweight_loaded')
-        return <Backpack className="h-4 w-4 flex-shrink-0 text-accent" aria-hidden="true" />;
-      if (lt === 'band_resistance')
-        return <IconBand className="h-4 w-4 flex-shrink-0 text-purple-400" aria-hidden="true" />;
-      return <IconShoe className="h-4 w-4 flex-shrink-0 text-orange-400" aria-hidden="true" />;
-    };
-
-    // Mostrar botón de calculadora solo si usa barra (external + Barra)
-    const showCalculator = loadType === 'external' && equipment === 'Barra';
-
     return (
       <div className="label-caps mb-3 flex items-center gap-2">
         <button
@@ -122,16 +107,6 @@ export function ExerciseLoadType({
           {iconForLoadType(loadType)}
           {t(`workout.load_type_${loadType}`)}
         </button>
-        {showCalculator && (
-          <button
-            type="button"
-            onClick={() => setShowPlates(true)}
-            aria-label={t('workout.plates_calc')}
-            className="tap-44 flex h-11 w-11 items-center justify-center rounded-sm bg-surface-2 border border-line-interactive text-fg-muted transition-colors active:bg-surface-3"
-          >
-            <Calculator className="h-5 w-5" />
-          </button>
-        )}
       </div>
     );
   }
@@ -150,8 +125,13 @@ export function ExerciseLoadType({
         </div>
         {/* Los iconos salen del set propio de la app. Las etiquetas van a dos líneas
             si hace falta —«Peso corporal + lastre» no cabe en un tercio de pantalla—
-            en vez de recortarse. */}
-        <div className="flex gap-1.5" role="group" aria-label={t('workout.load_type_label')}>
+            en vez de recortarse. Grid adaptable: 2 columnas en móvil, 3 en pantallas
+            más anchas, para que los botones no se aplasten y las etiquetas se lean. */}
+        <div
+          className="grid grid-cols-2 sm:grid-cols-3 gap-1.5"
+          role="group"
+          aria-label={t('workout.load_type_label')}
+        >
           {LOAD_TYPES.map((value) => {
             const active = value === loadType;
             const iconForValue = (v: LoadType) => {
@@ -171,7 +151,7 @@ export function ExerciseLoadType({
                 type="button"
                 onClick={() => choose(value)}
                 aria-pressed={active}
-                className={`flex min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-md border px-1.5 py-2 text-2xs font-medium leading-tight text-center min-h-11 transition-transform active:scale-95 ${
+                className={`flex min-w-0 flex-col items-center justify-center gap-1 rounded-md border px-1.5 py-2 text-2xs font-medium leading-tight text-center min-h-11 transition-transform active:scale-95 ${
                   active
                     ? 'bg-accent border-accent text-accent-fg'
                     : 'bg-surface border-line text-fg-muted'
@@ -186,14 +166,6 @@ export function ExerciseLoadType({
           })}
         </div>
       </div>
-      <PlatesCalculator
-        open={showPlates}
-        onClose={() => setShowPlates(false)}
-        initialTargetKg={initialTargetKg}
-        exerciseId={exerciseId}
-        loadType={loadType}
-        equipment={equipment}
-      />
     </>
   );
 }

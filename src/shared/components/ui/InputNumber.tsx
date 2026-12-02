@@ -7,6 +7,8 @@ interface InputNumberProps {
   onChange: (value: string) => void;
   /** Callback al perder el foco (para formatear/validar final) */
   onBlur?: (e: React.FocusEvent<HTMLInputElement>) => void;
+  /** Callback al presionar tecla (para Enter, etc.) */
+  onKeyDown?: (e: React.KeyboardEvent<HTMLInputElement>) => void;
   /** Etiqueta para accesibilidad (sr-only) */
   label: string;
   /** Paso del stepper (por defecto 1 para reps, 0.5/1/2.5 para peso) */
@@ -17,8 +19,27 @@ interface InputNumberProps {
   max?: number;
   /** Número de decimales permitidos (0 = enteros) */
   decimals?: number;
-  /** Clase CSS adicional */
+  /**
+   * Clase CSS adicional del campo.
+   *
+   * El ancho va aparte (`widthClass`): si aquí metes una clase `w-`, el
+   * componente deja de poner la suya para que no queden dosanchos compitiendo.
+   */
   className?: string;
+  /** Clase de ancho del campo. Si no se indica, usa la de la variante. */
+  widthClass?: string;
+  /**
+   * Variante visual.
+   *
+   * - `default`: campo con stepper ± a los lados.
+   * - `compact`: sin stepper. Es la variante de las filas de serie en móvil,
+   *   donde tres steppers en una fila no caben a 360 px y obligaban a
+   *   desplazar la fila en horizontal. El valor se sigue metiendo con el
+   *   teclado y el placeholder recuerda la unidad.
+   */
+  variant?: 'default' | 'compact';
+  /** Texto de ayuda cuando el campo está vacío (por ejemplo «kg»). */
+  placeholder?: string;
   /** Deshabilitado */
   disabled?: boolean;
   /** Error de validación (muestra borde rojo) */
@@ -42,6 +63,9 @@ export const InputNumber = forwardRef<HTMLInputElement, InputNumberProps>(functi
     max = 9999,
     decimals = 0,
     className = '',
+    widthClass,
+    variant = 'default',
+    placeholder,
     disabled = false,
     error = false,
     ...props
@@ -49,6 +73,10 @@ export const InputNumber = forwardRef<HTMLInputElement, InputNumberProps>(functi
   ref,
 ) {
   const inputId = `input-number-${label.toLowerCase().replace(/\s+/g, '-')}`;
+  const isCompact = variant === 'compact';
+  // Un único ancho para el campo: el de quien lo usa o, si no, el de por
+  // defecto. Nunca se aplican las dos clases, que se pisarían entre sí.
+  const inputWidth = widthClass ?? 'w-16';
 
   const handleDecrement = () => {
     if (disabled) return;
@@ -98,30 +126,32 @@ export const InputNumber = forwardRef<HTMLInputElement, InputNumberProps>(functi
   };
 
   return (
-    <div className="relative flex items-center gap-1" role="group" aria-label={label}>
+    <div className="relative flex items-center gap-1 flex-shrink-0" role="group" aria-label={label}>
       <label htmlFor={inputId} className="sr-only">
         {label}
       </label>
 
-      <button
-        type="button"
-        onClick={handleDecrement}
-        disabled={disabled}
-        aria-label={`Disminuir ${label}`}
-        className={[
-          'flex items-center justify-center',
-          'w-9 h-9 min-h-[44px] min-w-[44px]', // Touch target 44dp
-          'rounded-md',
-          'bg-surface-2 border border-line-interactive',
-          'text-fg-subtle',
-          'active:bg-surface-3',
-          'disabled:opacity-40 disabled:cursor-not-allowed',
-          'transition-colors duration-100',
-          'text-lg font-medium',
-        ].join(' ')}
-      >
-        −
-      </button>
+      {!isCompact && (
+        <button
+          type="button"
+          onClick={handleDecrement}
+          disabled={disabled}
+          aria-label={`Disminuir ${label}`}
+          className={[
+            'flex items-center justify-center',
+            'w-9 h-9 min-h-[44px] min-w-[44px]', // Touch target 44dp
+            'rounded-md',
+            'bg-surface-2 border border-line-interactive',
+            'text-fg-subtle',
+            'active:bg-surface-3',
+            'disabled:opacity-40 disabled:cursor-not-allowed',
+            'transition-colors duration-100',
+            'text-lg font-medium',
+          ].join(' ')}
+        >
+          −
+        </button>
+      )}
 
       <input
         ref={ref}
@@ -132,11 +162,13 @@ export const InputNumber = forwardRef<HTMLInputElement, InputNumberProps>(functi
         onChange={handleChange}
         onBlur={handleBlur}
         disabled={disabled}
+        placeholder={placeholder}
         aria-invalid={error}
         aria-valuemin={min}
         aria-valuemax={max}
         className={[
-          'w-16 text-center', // Ancho fijo aprox 64px
+          inputWidth,
+          'text-center', // Ancho fijo aprox 64px
           'min-h-[44px]', // Touch target height
           'bg-surface-2 border border-line-interactive rounded-md',
           'text-fg placeholder:text-fg-subtle text-base font-mono tabular-nums',
@@ -149,25 +181,27 @@ export const InputNumber = forwardRef<HTMLInputElement, InputNumberProps>(functi
         {...props}
       />
 
-      <button
-        type="button"
-        onClick={handleIncrement}
-        disabled={disabled}
-        aria-label={`Aumentar ${label}`}
-        className={[
-          'flex items-center justify-center',
-          'w-9 h-9 min-h-[44px] min-w-[44px]',
-          'rounded-md',
-          'bg-surface-2 border border-line-interactive',
-          'text-fg-subtle',
-          'active:bg-surface-3',
-          'disabled:opacity-40 disabled:cursor-not-allowed',
-          'transition-colors duration-100',
-          'text-lg font-medium',
-        ].join(' ')}
-      >
-        +
-      </button>
+      {!isCompact && (
+        <button
+          type="button"
+          onClick={handleIncrement}
+          disabled={disabled}
+          aria-label={`Aumentar ${label}`}
+          className={[
+            'flex items-center justify-center',
+            'w-9 h-9 min-h-[44px] min-w-[44px]',
+            'rounded-md',
+            'bg-surface-2 border border-line-interactive',
+            'text-fg-subtle',
+            'active:bg-surface-3',
+            'disabled:opacity-40 disabled:cursor-not-allowed',
+            'transition-colors duration-100',
+            'text-lg font-medium',
+          ].join(' ')}
+        >
+          +
+        </button>
+      )}
     </div>
   );
 });

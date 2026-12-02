@@ -86,13 +86,13 @@ export const HybridLoadCard: React.FC<HybridLoadCardProps> = ({ data, currentAcw
   }, [recentDays]);
 
   return (
-    <section className="w-full rounded-2xl bg-zinc-950 border border-zinc-800/90 p-5 text-zinc-100 shadow-2xl">
-      <div className="flex items-start justify-between gap-4 pb-4 border-b border-zinc-800/80">
+    <section className="w-full rounded-2xl bg-surface-3 border border-line-strong p-5 text-fg shadow-2xl">
+      <div className="flex items-start justify-between gap-4 pb-4 border-b border-line">
         <div>
-          <span className="text-[11px] font-mono uppercase tracking-[0.18em] text-zinc-500">
+          <span className="text-[11px] font-mono uppercase tracking-[0.18em] text-fg-subtle">
             Telemetría Híbrida · GymLog × Health
           </span>
-          <h2 className="mt-1 text-lg font-semibold tracking-tight text-zinc-50">
+          <h2 className="mt-1 text-lg font-semibold tracking-tight text-fg">
             Carga Neuromuscular & ACWR
           </h2>
         </div>
@@ -105,48 +105,48 @@ export const HybridLoadCard: React.FC<HybridLoadCardProps> = ({ data, currentAcw
         </div>
       </div>
 
-      <div className="grid grid-cols-3 gap-3 py-4 border-b border-zinc-800/80">
+      <div className="grid grid-cols-3 gap-3 py-4 border-b border-line">
         <div>
-          <p className="text-[11px] font-mono uppercase tracking-wider text-zinc-500">
+          <p className="text-[11px] font-mono uppercase tracking-wider text-fg-subtle">
             ACWR Híbrido
           </p>
           <div className="mt-1 flex items-baseline gap-1.5">
             <span className={`text-2xl font-bold font-mono tabular-nums ${status.accentColor}`}>
               {activeAcwr.toFixed(2)}
             </span>
-            <span className="text-[11px] font-mono text-zinc-500">/ 1.30</span>
+            <span className="text-[11px] font-mono text-fg-subtle">/ 1.30</span>
           </div>
         </div>
 
         <div>
-          <p className="text-[11px] font-mono uppercase tracking-wider text-zinc-500">Carga Día</p>
+          <p className="text-[11px] font-mono uppercase tracking-wider text-fg-subtle">Carga Día</p>
           <div className="mt-1 flex items-baseline gap-1">
-            <span className="text-2xl font-bold font-mono tabular-nums text-zinc-50">
+            <span className="text-2xl font-bold font-mono tabular-nums text-fg">
               {selectedDay.hybridTotalLoad.toFixed(1)}
             </span>
-            <span className="text-xs font-mono text-zinc-500">uds</span>
+            <span className="text-xs font-mono text-fg-subtle">uds</span>
           </div>
         </div>
 
         <div>
-          <p className="text-[11px] font-mono uppercase tracking-wider text-zinc-500">
+          <p className="text-[11px] font-mono uppercase tracking-wider text-fg-subtle">
             Acumulado 7d
           </p>
           <div className="mt-1 flex items-baseline gap-1">
-            <span className="text-2xl font-bold font-mono tabular-nums text-zinc-200">
+            <span className="text-2xl font-bold font-mono tabular-nums text-fg">
               {weeklyTotals.hybrid.toFixed(0)}
             </span>
-            <span className="text-xs font-mono text-zinc-500">uds</span>
+            <span className="text-xs font-mono text-fg-subtle">uds</span>
           </div>
         </div>
       </div>
 
       <div className="pt-5 pb-3">
         <div className="flex items-center justify-between mb-3">
-          <span className="text-xs font-mono text-zinc-400">
+          <span className="text-xs font-mono text-fg-tertiary">
             Distribución diaria (toca una barra para inspeccionar)
           </span>
-          <div className="flex items-center gap-3 text-[11px] font-mono text-zinc-400">
+          <div className="flex items-center gap-3 text-[11px] font-mono text-fg-tertiary">
             <span className="flex items-center gap-1.5">
               <span className="w-2 h-2 rounded-xs bg-amber-400" />
               Fuerza (NML)
@@ -160,10 +160,10 @@ export const HybridLoadCard: React.FC<HybridLoadCardProps> = ({ data, currentAcw
 
         <div className="relative h-40 flex items-end justify-between gap-2 pt-4 px-1">
           <div
-            className="absolute inset-x-0 border-t border-dashed border-zinc-800 pointer-events-none flex justify-end"
+            className="absolute inset-x-0 border-t border-dashed border-line pointer-events-none flex justify-end"
             style={{ bottom: `${Math.min((20 / maxLoad) * 100, 95)}%` }}
           >
-            <span className="text-[10px] font-mono text-zinc-600 -mt-4 pr-1">20 uds (Pico)</span>
+            <span className="text-[10px] font-mono text-fg-tertiary -mt-4 pr-1">20 uds (Pico)</span>
           </div>
 
           {recentDays.map((day, idx) => {
@@ -184,15 +184,15 @@ export const HybridLoadCard: React.FC<HybridLoadCardProps> = ({ data, currentAcw
               >
                 <span
                   className={`mb-1.5 text-[11px] font-mono tabular-nums transition-colors ${
-                    isSelected ? 'text-zinc-100 font-semibold' : 'text-zinc-500'
+                    isSelected ? 'text-fg font-semibold' : 'text-fg-subtle'
                   }`}
                 >
                   {day.hybridTotalLoad.toFixed(1)}
                 </span>
 
                 <div
-                  className={`w-full max-w-[34px] rounded-t-md overflow-hidden flex flex-col-reverse bg-zinc-900/90 transition-all ${
-                    isSelected ? 'ring-1 ring-zinc-400/70' : ''
+                  className={`w-full max-w-[34px] rounded-t-md overflow-hidden flex flex-col-reverse bg-surface-2/90 transition-all ${
+                    isSelected ? 'ring-1 ring-fg-subtle/70' : ''
                   }`}
                   style={{ height: '104px' }}
                 >
@@ -209,12 +209,12 @@ export const HybridLoadCard: React.FC<HybridLoadCardProps> = ({ data, currentAcw
                 <div className="mt-2 text-center">
                   <div
                     className={`text-[10px] font-mono tracking-wider ${
-                      isSelected ? 'text-zinc-100 font-bold' : 'text-zinc-500'
+                      isSelected ? 'text-fg font-bold' : 'text-fg-subtle'
                     }`}
                   >
                     {weekday}
                   </div>
-                  <div className="text-[10px] font-mono text-zinc-600">{dayNum}</div>
+                  <div className="text-[10px] font-mono text-fg-tertiary">{dayNum}</div>
                 </div>
               </button>
             );
@@ -222,8 +222,8 @@ export const HybridLoadCard: React.FC<HybridLoadCardProps> = ({ data, currentAcw
         </div>
       </div>
 
-      <div className="mt-2 rounded-xl bg-zinc-900/70 border border-zinc-800/80 p-3.5">
-        <div className="flex items-center justify-between text-xs font-mono text-zinc-400 pb-2.5 border-b border-zinc-800/70">
+      <div className="mt-2 rounded-xl bg-surface-2/70 border border-line/80 p-3.5">
+        <div className="flex items-center justify-between text-xs font-mono text-fg-tertiary pb-2.5 border-b border-line/70">
           <span>DESGLOSE · {selectedDay.date}</span>
           <span>{selectedDay.effectiveSets} series efectivas</span>
         </div>
@@ -234,10 +234,10 @@ export const HybridLoadCard: React.FC<HybridLoadCardProps> = ({ data, currentAcw
               <Zap className="w-4 h-4" />
             </div>
             <div>
-              <p className="text-[11px] font-mono text-zinc-500">NML GymLog (×0.85)</p>
-              <p className="text-sm font-mono font-semibold tabular-nums text-zinc-100">
+              <p className="text-[11px] font-mono text-fg-subtle">NML GymLog (×0.85)</p>
+              <p className="text-sm font-mono font-semibold tabular-nums text-fg">
                 +{(selectedDay.equivalentCardioLoad * 0.85).toFixed(2)} uds
-                <span className="ml-1.5 text-[11px] font-normal text-zinc-500">
+                <span className="ml-1.5 text-[11px] font-normal text-fg-subtle">
                   (Raw {selectedDay.rawNeuromuscularScore.toFixed(0)})
                 </span>
               </p>
@@ -249,15 +249,15 @@ export const HybridLoadCard: React.FC<HybridLoadCardProps> = ({ data, currentAcw
               <Activity className="w-4 h-4" />
             </div>
             <div>
-              <p className="text-[11px] font-mono text-zinc-500">Cardio Load Fitbit</p>
-              <p className="text-sm font-mono font-semibold tabular-nums text-zinc-100">
+              <p className="text-[11px] font-mono text-fg-subtle">Cardio Load Fitbit</p>
+              <p className="text-sm font-mono font-semibold tabular-nums text-fg">
                 +{selectedDay.fitbitCardioLoad.toFixed(2)} uds
               </p>
             </div>
           </div>
         </div>
 
-        <p className="mt-3 pt-2.5 border-t border-zinc-800/70 text-xs text-zinc-400 leading-relaxed">
+        <p className="mt-3 pt-2.5 border-t border-line/70 text-xs text-fg-tertiary leading-relaxed">
           {status.advice}
         </p>
       </div>

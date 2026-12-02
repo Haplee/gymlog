@@ -3,6 +3,8 @@ import { resources } from '../i18n';
 
 type Tree = { [key: string]: string | string[] | Tree };
 
+const workout = (lng: 'es' | 'en') => (resources[lng].translation as Tree).workout as Tree;
+
 // Las listas (t(..., { returnObjects: true })) son hojas: comparamos la clave y
 // su longitud, no cada índice, para que el fallo señale la lista y no 4 índices.
 function collectKeys(obj: Tree, prefix = ''): string[] {
@@ -23,5 +25,33 @@ describe('paridad de claves i18n es/en', () => {
 
     expect(missingInEn, `Claves sin traducir a en: ${missingInEn.join(', ')}`).toEqual([]);
     expect(missingInEs, `Claves sin traducir a es: ${missingInEs.join(', ')}`).toEqual([]);
+  });
+});
+
+describe('claves de workout usadas por WorkoutSetList', () => {
+  it.each([
+    ['session_remove_set', 'es', 'Quitar la serie {{n}}'],
+    ['session_remove_set', 'en', 'Remove set {{n}}'],
+    ['set_completed', 'es', 'Serie completada'],
+    ['set_completed', 'en', 'Set completed'],
+    ['rir_label', 'es', 'Repeticiones en reserva (RIR)'],
+    ['rir_label', 'en', 'Reps in reserve (RIR)'],
+    ['rir_option', 'es', 'RIR {{value}}'],
+    ['rir_option', 'en', 'RIR {{value}}'],
+  ] as const)('workout.%s existe en %s con el texto esperado', (key, lng, expected) => {
+    expect(workout(lng)[key]).toBe(expected);
+  });
+});
+
+describe('claves de workout usadas por EmptyWorkoutState', () => {
+  it.each([
+    [
+      'home_no_routine_hint',
+      'es',
+      'Elige un entrenamiento libre o asigna una rutina para empezar.',
+    ],
+    ['home_no_routine_hint', 'en', 'Start a free workout or assign a routine to begin.'],
+  ] as const)('workout.%s existe en %s con el texto esperado', (key, lng, expected) => {
+    expect(workout(lng)[key]).toBe(expected);
   });
 });

@@ -9,6 +9,11 @@ def appVersionName = packageJson.version
 def (vMajor, vMinor, vPatch) = appVersionName.tokenize('.').collect { it.toInteger() }
 def appVersionCode = vMajor * 10000 + vMinor * 100 + vPatch
 
+// Build timestamp para invalidar caché de recursos web en debug
+def buildTimestamp = System.currentTimeMillis()
+// versionCode dinámico para debug (timestamp Unix) para forzar actualización en cada build
+def debugVersionCode = (System.currentTimeMillis() / 1000).toInteger()
+
 def keystorePropertiesFile = rootProject.file("local.properties")
 def keystoreProperties = new Properties()
 // En CI no existe local.properties (gitignored: SDK + claves de firma).
@@ -20,16 +25,24 @@ if (keystorePropertiesFile.exists()) {
 android {
     namespace = "com.franvi.gymlog"
     compileSdk = rootProject.ext.compileSdkVersion
+    
+    // Habilitar BuildConfig para campos personalizados (BUILD_TIMESTAMP)
+    buildFeatures {
+        buildConfig true
+    }
+
     defaultConfig {
         applicationId "com.franvi.gymlog"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode appVersionCode
+        versionCode debugVersionCode
         versionName appVersionName
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
             ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
+        // Build timestamp para invalidar caché de assets web en debug
+        buildConfigField "String", "BUILD_TIMESTAMP", "\"${buildTimestamp}\""
     }
     signingConfigs {
         release {
@@ -60,6 +73,13 @@ android {
             // quitarlo a mano en cada release y volver a ponerlo. El CI compila
             // assembleDebug, así que para él nada cambia.
             applicationIdSuffix ".fitbody"
+        }
+    }
+
+    // Evitar caché de assets web en builds debug: forzar re-copia en cada build
+    tasks.withType(Copy) {
+        if (name.startsWith('mergeDebugAssets') || name.startsWith('copyDebugAssets')) {
+            outputs.upToDateWhen { false }
         }
     }
 

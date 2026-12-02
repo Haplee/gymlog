@@ -48,7 +48,7 @@ export function daysSinceLastWeight(
  * Se construye la fecha por partes a propósito: `new Date('2026-08-17')` se
  * interpreta como UTC, así que en husos negativos devolvería domingo.
  */
-function isMonday(date: string): boolean {
+export function isMonday(date: string): boolean {
   const [y, m, d] = date.split('-').map(Number);
   return new Date(y, m - 1, d).getDay() === 1;
 }

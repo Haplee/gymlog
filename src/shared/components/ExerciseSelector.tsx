@@ -18,7 +18,7 @@ import { Clock, Loader, Plus, Search, X } from '@shared/components/icons';
 import { muscleGroupLabel } from '@shared/lib/muscleGroupLabel';
 
 /**
- * Montón de «lo último usado», no un grupo del catálogo.
+ * Montón de "lo último usado", no un grupo del catálogo.
  *
  * Va como centinela y no traducido: el desplegable compara este valor por
  * igualdad para decidir si pinta el reloj o el icono del músculo, y si aquí
@@ -32,19 +32,37 @@ interface ExerciseSelectorProps {
   activeExerciseId?: string | null;
   excludeIds?: string[];
   /**
-   * Muestra la lista de ejercicios sin esperar a que el input de búsqueda tenga
-   * el foco. Lo usa el picker de rutinas (dentro de un BottomSheet): allí el
-   * dropdown cerrado por defecto hacía que la hoja pareciera vacía.
+   * Cómo se pinta el selector.
+   *
+   * - `inline`: el buscador queda siempre visible y la lista baja al enfocarlo.
+   *   Es lo que usan la pantalla de entrenamiento y el picker de ejercicios.
+   * - `modal`: la lista queda desplegada desde el principio, dentro del
+   *   `BottomSheet` que la envuelve. Es lo que usa el editor de rutinas, donde
+   *   la hoja ya es la capa modal y abrir otra por encima tapaba la primera.
    */
-  defaultOpen?: boolean;
+  variant?: 'inline' | 'modal';
+  /** Callback al cerrar (solo tiene sentido dentro de una hoja modal). */
+  onClose?: () => void;
 }
+
+/**
+ * Alto del desplegable en línea.
+ *
+ * Se calcula contra la pantalla y no con un número fijo: `100dvh` encoge con
+ * el teclado de Android, `env(safe-area-inset-bottom)` deja sitio a la franja
+ * de gestos y `--bottom-nav-height` a la barra fija, que si no se descuenta
+ * deja la última fila (crear ejercicio propio) tapada.
+ */
+const DROPDOWN_MAX_HEIGHT =
+  'calc(100dvh - var(--bottom-nav-height) - var(--inset-bottom, env(safe-area-inset-bottom)) - 6rem)';
 
 export function ExerciseSelector({
   userId,
   onSelect,
   activeExerciseId,
   excludeIds,
-  defaultOpen = false,
+  variant = 'inline',
+  onClose,
 }: ExerciseSelectorProps) {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
@@ -70,6 +88,8 @@ export function ExerciseSelector({
     onFocus,
     onBlur,
   } = useExerciseSearch({ debounceMs: 250, userId });
+
+  const isModal = variant === 'modal';
 
   const excludeSet = useMemo(() => new Set(excludeIds ?? []), [excludeIds]);
   const exercises = useMemo(
@@ -153,8 +173,9 @@ export function ExerciseSelector({
       trackRecentExercise(ex.id);
       onSelect(ex.id, ex.user_id === userId);
       setQuery('');
+      if (onClose) onClose();
     },
-    [onSelect, setQuery, userId],
+    [onSelect, setQuery, userId, onClose],
   );
 
   const handleCreate = useCallback(() => {
@@ -197,16 +218,6 @@ export function ExerciseSelector({
     setError(null);
   }, []);
 
-  const handleKeyDown = useCallback(
-    (e: React.KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        if (isCreating) handleCancelCreate();
-        inputRef.current?.blur();
-      }
-    },
-    [isCreating, handleCancelCreate],
-  );
-
   const recentSet = useMemo(() => new Set(recentIds), [recentIds]);
 
   // Active exercise muscle group — used to surface same-group exercises first
@@ -242,258 +253,217 @@ export function ExerciseSelector({
     return result;
   }, [exercises, recentSet, activeMuscleGroup]);
 
-  const isOpen = isFocused || editingMuscleId !== null || isCreating || defaultOpen;
+  // En línea la lista cuelga del buscador; en modal está siempre desplegada.
+  const isListOpen = isModal || isFocused || editingMuscleId !== null || isCreating;
 
-  /**
-   * Distancia del borde superior de la pantalla al final del buscador.
-   *
-   * Es **lo único que CSS no puede saber** de este cálculo, así que es lo único
-   * que se mide en JS: el resto —alto del viewport, alto de la barra inferior y
-   * el área segura de los gestos de Android— lo resuelve la propia hoja de
-   * estilos, que sí sabe leer `env(safe-area-inset-bottom)`.
-   *
-   * Hacerlo entero en JS fue el primer intento y se quedó corto: `env()` no se
-   * puede leer desde `getComputedStyle`, así que la lista descontaba los 52 px
-   * de la barra pero no los ~48 de la franja de gestos, y la última fila
-   * («crear ejercicio propio») quedaba tapada.
-   */
-  const [topOffset, setTopOffset] = useState<number | null>(null);
+  const closeList = useCallback(() => {
+    inputRef.current?.blur();
+    setEditingMuscleId(null);
+    setIsCreating(false);
+  }, []);
 
+  // Escape cierra lo que haya abierto: el desplegable en línea, la hoja en modal.
   useEffect(() => {
-    if (!isOpen || defaultOpen) return;
-
-    const medir = () => {
-      const input = inputRef.current;
-      if (!input) return;
-      setTopOffset(Math.round(input.getBoundingClientRect().bottom));
+    if (!isListOpen) return;
+    const handler = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return;
+      if (isCreating) {
+        handleCancelCreate();
+        return;
+      }
+      if (isModal) {
+        onClose?.();
+        return;
+      }
+      closeList();
     };
-
-    // Tras el layout, no en el cuerpo del efecto: medir antes de que el
-    // navegador coloque el desplegable da la posición del render anterior.
-    const raf = requestAnimationFrame(medir);
-    window.addEventListener('resize', medir);
-    window.visualViewport?.addEventListener('resize', medir);
-    window.visualViewport?.addEventListener('scroll', medir);
-
-    return () => {
-      cancelAnimationFrame(raf);
-      window.removeEventListener('resize', medir);
-      window.visualViewport?.removeEventListener('resize', medir);
-      window.visualViewport?.removeEventListener('scroll', medir);
-    };
-  }, [isOpen, defaultOpen]);
-
-  const dropdownStyle: React.CSSProperties = {
-    backgroundColor: 'var(--bg-surface-3)',
-    border: '1px solid var(--border-default)',
-    boxShadow: '0 8px 32px rgba(0,0,0,0.6)',
-    // `100dvh` y no `100vh`: en Android el teclado encoge el viewport dinámico,
-    // que es justo lo que hay que descontar para que la lista no acabe debajo.
-    // El suelo de 160px evita que con el teclado abierto quede un hueco inútil.
-    ...(!defaultOpen && topOffset != null
-      ? {
-          maxHeight: `max(160px, calc(100dvh - ${topOffset}px - var(--bottom-nav-height) - env(safe-area-inset-bottom) - 12px))`,
-        }
-      : {}),
-  };
+    document.addEventListener('keydown', handler);
+    return () => document.removeEventListener('keydown', handler);
+  }, [isListOpen, isCreating, isModal, onClose, handleCancelCreate, closeList]);
 
   const groupHeaderStyle: React.CSSProperties = {
     backgroundColor: 'var(--bg-surface-2)',
     color: 'var(--text-tertiary)',
     position: 'sticky',
     top: 0,
+    zIndex: 10,
   };
 
-  return (
-    <div className="relative">
-      {/* Search input */}
-      <div className="relative">
-        <Search
-          className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-fg-subtle"
-          aria-hidden="true"
-        />
-        <input
-          ref={inputRef}
-          type="text"
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          onFocus={onFocus}
-          onBlur={onBlur}
-          onKeyDown={handleKeyDown}
-          placeholder={t('search.placeholder')}
-          aria-label={t('search.placeholder')}
-          aria-expanded={isFocused}
-          aria-controls="exercise-list"
-          // `transition-all` animaba también las propiedades geométricas, y un
-          // elemento que se mueve entre el touchstart y el touchend no llega a
-          // generar el click: la X de al lado solo respondía si se mantenía el
-          // dedo. Aquí solo cambian colores al enfocar, así que se anima eso.
-          className="w-full pl-10 pr-10 py-2.5 rounded-card text-sm outline-none transition-colors bg-surface-2 border border-line-strong text-fg"
-        />
-        {query && (
-          <button
-            type="button"
-            onClick={() => setQuery('')}
-            // El icono sigue midiendo 16 px, pero el botón que lo envuelve pasa
-            // de 20 px a los 44 de la regla: era el objetivo más pequeño de la
-            // pantalla y fallarlo dejaba el buscador con texto y sin resultados.
-            className="absolute right-1 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full"
-            aria-label={t('search.clear')}
-          >
-            <X className="w-4 h-4 text-fg-subtle" />
-          </button>
-        )}
-      </div>
-
-      {/* Dropdown */}
-      <AnimatePresence>
-        {isOpen && (
-          <m.div
-            initial={{ opacity: 0, y: -6 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -6 }}
-            transition={{ duration: 0.15 }}
-            id="exercise-list"
-            role="listbox"
+  const renderGroupedExercises = () =>
+    groupedExercises.map(([group, exs]) => (
+      <div key={group}>
+        {/* Group header */}
+        <div
+          className={`px-3 py-2 flex items-center gap-1.5 ${isModal ? 'px-1 py-3 gap-2' : ''}`}
+          style={groupHeaderStyle}
+        >
+          {group === GRUPO_RECIENTES ? (
+            <Clock className={`w-3 h-3 flex-shrink-0 text-fg-subtle ${isModal ? 'w-4 h-4' : ''}`} />
+          ) : (
+            <span
+              className="flex-shrink-0"
+              style={{
+                color:
+                  group === activeMuscleGroup
+                    ? 'var(--interactive-primary)'
+                    : 'var(--text-tertiary)',
+              }}
+            >
+              <MuscleGroupIcon name={group} className={isModal ? 'w-4.5 h-4.5' : 'w-3.5 h-3.5'} />
+            </span>
+          )}
+          <span
             className={
-              defaultOpen
-                ? 'relative z-50 mt-1.5 max-h-[calc(100dvh-8rem)] overflow-y-auto rounded-card'
-                : 'absolute z-50 top-full left-0 right-0 mt-1.5 overflow-y-auto overscroll-contain rounded-card'
+              isModal
+                ? 'text-xs font-bold uppercase tracking-[0.12em] text-fg-muted'
+                : 'text-2xs font-bold uppercase tracking-[0.12em] text-fg-subtle'
             }
-            style={dropdownStyle}
-            onMouseDown={(e) => {
-              const tag = (e.target as HTMLElement).tagName;
-              if (tag !== 'INPUT' && tag !== 'SELECT' && tag !== 'BUTTON') {
-                e.preventDefault();
+          >
+            {group === GRUPO_RECIENTES
+              ? t('workout.group_recent')
+              : group === activeMuscleGroup
+                ? t('workout.group_suggested', {
+                    group: muscleGroupLabel(group, t),
+                  })
+                : muscleGroupLabel(group, t)}
+          </span>
+        </div>
+
+        {/* Exercise rows */}
+        {exs.map((ex) => (
+          <ExerciseRow
+            key={ex.id}
+            exercise={ex}
+            userId={userId}
+            isActive={activeExerciseId === ex.id}
+            isEditing={editingMuscleId === ex.id}
+            editingValue={editingMuscleValue}
+            deletePending={deleteMutation.isPending}
+            updatePending={updateMuscleMutation.isPending}
+            onSelect={() => handleSelect(ex)}
+            onToggleEdit={() => {
+              if (editingMuscleId === ex.id) {
+                setEditingMuscleId(null);
+                requestAnimationFrame(() => inputRef.current?.focus());
+              } else {
+                setEditingMuscleId(ex.id);
+                setEditingMuscleValue(ex.muscle_group);
               }
             }}
-            // Aquí NO se hace `preventDefault` en `touchstart`, y es deliberado:
-            // hacerlo cancela el desplazamiento por defecto del navegador —es la
-            // forma canónica de *desactivar* el scroll táctil—, así que el dedo
-            // no movía esta lista por bien que cupiera. Era el motivo real de que
-            // no se pudiera llegar a los últimos ejercicios en el móvil.
-            //
-            // Estaba puesto para que tocar la lista no le robara el foco al
-            // buscador y se cerrara el desplegable, pero eso ya lo cubre el
-            // retardo de 200 ms del blur (`useExerciseSearch`): sobra tiempo para
-            // que el toque llegue a su destino. El `onMouseDown` de arriba sí se
-            // mantiene, porque con ratón no hay gesto de desplazamiento que romper.
-          >
-            {isLoading && (
-              <div className="flex items-center justify-center p-4">
-                <Loader className="w-5 h-5 animate-spin text-fg-subtle" />
-              </div>
-            )}
+            onSetEditingValue={setEditingMuscleValue}
+            onDelete={(e) => handleDeleteExercise(e, ex.id)}
+            onSave={() =>
+              updateMuscleMutation.mutate({
+                id: ex.id,
+                muscle_group: editingMuscleValue,
+              })
+            }
+          />
+        ))}
+      </div>
+    ));
 
-            {!isLoading && exercises.length === 0 && query && (
-              <div className="p-4 text-center text-sm text-fg-subtle">
-                Sin resultados para "{query}"
-              </div>
-            )}
+  const listId = isModal ? 'exercise-list-modal' : 'exercise-list';
 
-            {!isLoading && exercises.length > 0 && (
-              <div className="py-1">
-                {groupedExercises.map(([group, exs]) => (
-                  <div key={group}>
-                    {/* Group header */}
-                    <div className="px-3 py-2 flex items-center gap-1.5" style={groupHeaderStyle}>
-                      {group === GRUPO_RECIENTES ? (
-                        <Clock className="w-3 h-3 flex-shrink-0 text-fg-subtle" />
-                      ) : (
-                        <span
-                          className="flex-shrink-0"
-                          style={{
-                            color:
-                              group === activeMuscleGroup
-                                ? 'var(--interactive-primary)'
-                                : 'var(--text-tertiary)',
-                          }}
-                        >
-                          <MuscleGroupIcon name={group} className="w-3.5 h-3.5" />
-                        </span>
-                      )}
-                      <span className="text-2xs font-bold uppercase tracking-[0.12em] text-fg-subtle">
-                        {group === GRUPO_RECIENTES
-                          ? t('workout.group_recent')
-                          : group === activeMuscleGroup
-                            ? t('workout.group_suggested', {
-                                group: muscleGroupLabel(group, t),
-                              })
-                            : muscleGroupLabel(group, t)}
-                      </span>
-                    </div>
+  const searchInput = (
+    <div className="relative">
+      <Search
+        className={`absolute left-3 top-1/2 -translate-y-1/2 text-fg-subtle ${
+          isModal ? 'left-4 w-5 h-5' : 'w-4 h-4'
+        }`}
+        aria-hidden="true"
+      />
+      <input
+        ref={inputRef}
+        type="text"
+        value={query}
+        onChange={(e) => setQuery(e.target.value)}
+        onFocus={onFocus}
+        onBlur={onBlur}
+        placeholder={t('search.placeholder')}
+        aria-label={t('search.placeholder')}
+        aria-expanded={isListOpen}
+        aria-controls={listId}
+        className={`w-full rounded-card outline-none transition-colors bg-surface-2 border border-line-strong text-fg ${
+          isModal
+            ? 'pl-12 pr-12 py-3.5 text-base placeholder:text-fg-muted'
+            : 'pl-10 pr-10 py-2.5 text-sm'
+        }`}
+      />
+      {query && (
+        <button
+          type="button"
+          onClick={() => setQuery('')}
+          className={`absolute right-1 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full ${
+            isModal ? 'right-3' : ''
+          }`}
+          aria-label={t('search.clear')}
+        >
+          <X className="w-4 h-4 text-fg-subtle" />
+        </button>
+      )}
+    </div>
+  );
 
-                    {/* Exercise rows */}
-                    {exs.map((ex) => (
-                      <ExerciseRow
-                        key={ex.id}
-                        exercise={ex}
-                        userId={userId}
-                        isActive={activeExerciseId === ex.id}
-                        isEditing={editingMuscleId === ex.id}
-                        editingValue={editingMuscleValue}
-                        deletePending={deleteMutation.isPending}
-                        updatePending={updateMuscleMutation.isPending}
-                        onSelect={() => handleSelect(ex)}
-                        onToggleEdit={() => {
-                          if (editingMuscleId === ex.id) {
-                            setEditingMuscleId(null);
-                            // Devolver el foco al input para que el dropdown siga visible
-                            requestAnimationFrame(() => inputRef.current?.focus());
-                          } else {
-                            setEditingMuscleId(ex.id);
-                            setEditingMuscleValue(ex.muscle_group);
-                          }
-                        }}
-                        onSetEditingValue={setEditingMuscleValue}
-                        onDelete={(e) => handleDeleteExercise(e, ex.id)}
-                        onSave={() =>
-                          updateMuscleMutation.mutate({
-                            id: ex.id,
-                            muscle_group: editingMuscleValue,
-                          })
-                        }
-                      />
-                    ))}
-                  </div>
-                ))}
-              </div>
-            )}
+  const listBody = (
+    <>
+      {isLoading && (
+        <div className="flex items-center justify-center p-4">
+          <Loader className="w-5 h-5 animate-spin text-fg-subtle" />
+        </div>
+      )}
 
-            {!isLoading && !isCreating && (
-              <button
-                type="button"
-                onClick={() => {
-                  setIsCreating(true);
-                  setQuery('');
-                }}
-                className="w-full px-3 py-2.5 text-left text-sm flex items-center gap-2 transition-colors text-accent border-t border-line hover:bg-hover active:bg-hover"
-              >
-                <Plus className="w-4 h-4" />
-                <span>{t('workout.create_custom_exercise')}</span>
-              </button>
-            )}
+      {!isLoading && exercises.length === 0 && query && (
+        <div className="p-4 text-center text-sm text-fg-subtle">
+          {t('search.no_results', { query })}
+        </div>
+      )}
 
-            {isCreating && (
-              <CreateExerciseForm
-                name={newExerciseName}
-                onNameChange={setNewExerciseName}
-                muscle={newExerciseMuscle}
-                onMuscleChange={setNewExerciseMuscle}
-                secondaries={newSecondaries}
-                onToggleSecondary={toggleSecondary}
-                onAdjustSecondary={adjustSecondary}
-                isBodyweight={newIsBodyweight}
-                onToggleBodyweight={() => setNewIsBodyweight((v) => !v)}
-                error={error}
-                isPending={createMutation.isPending}
-                onCancel={handleCancelCreate}
-                onCreate={handleCreate}
-              />
-            )}
-          </m.div>
-        )}
-      </AnimatePresence>
+      {!isLoading && exercises.length > 0 && <div className="py-1">{renderGroupedExercises()}</div>}
+
+      {!isLoading && !isCreating && (
+        <button
+          type="button"
+          onClick={() => {
+            setIsCreating(true);
+            setQuery('');
+          }}
+          className={`w-full text-left transition-colors text-accent border-t border-line hover:bg-hover active:bg-hover ${
+            isModal
+              ? 'px-4 py-3.5 text-base flex items-center gap-3'
+              : 'px-3 py-2.5 text-sm flex items-center gap-2'
+          }`}
+        >
+          <Plus className={isModal ? 'w-5 h-5 flex-shrink-0' : 'w-4 h-4'} />
+          <span className={isModal ? 'font-medium' : ''}>
+            {t('workout.create_custom_exercise')}
+          </span>
+        </button>
+      )}
+
+      {isCreating && (
+        <CreateExerciseForm
+          name={newExerciseName}
+          onNameChange={setNewExerciseName}
+          muscle={newExerciseMuscle}
+          onMuscleChange={setNewExerciseMuscle}
+          secondaries={newSecondaries}
+          onToggleSecondary={toggleSecondary}
+          onAdjustSecondary={adjustSecondary}
+          isBodyweight={newIsBodyweight}
+          onToggleBodyweight={() => setNewIsBodyweight((v) => !v)}
+          error={error}
+          isPending={createMutation.isPending}
+          onCancel={handleCancelCreate}
+          onCreate={handleCreate}
+        />
+      )}
+    </>
+  );
+
+  return (
+    <div className={isModal ? 'flex min-h-0 flex-col' : 'relative'}>
+      {searchInput}
 
       {/* Borrar un ejercicio propio se pregunta con el diálogo de la app, no con
           el del sistema: es destructivo y arrastra su historial. */}
@@ -509,17 +479,46 @@ export function ExerciseSelector({
         onCancel={() => setExerciseToDelete(null)}
       />
 
-      {/* Backdrop to close dropdown */}
-      {isOpen && !defaultOpen && (
+      {isModal ? (
         <div
-          className="fixed inset-0 z-40"
-          aria-hidden="true"
-          onClick={() => {
-            inputRef.current?.blur();
-            setEditingMuscleId(null);
-            setIsCreating(false);
-          }}
-        />
+          id={listId}
+          role="listbox"
+          aria-label={t('workout.select_exercise')}
+          className="mt-2 min-h-0 flex-1 overflow-y-auto overscroll-contain bg-surface rounded-card"
+        >
+          {listBody}
+        </div>
+      ) : (
+        <>
+          <AnimatePresence>
+            {isListOpen && (
+              <m.div
+                initial={{ opacity: 0, y: -6 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -6 }}
+                transition={{ duration: 0.15 }}
+                id={listId}
+                role="listbox"
+                aria-label={t('workout.select_exercise')}
+                className="relative z-50 mt-1.5 overflow-y-auto rounded-card bg-surface"
+                style={{ maxHeight: DROPDOWN_MAX_HEIGHT }}
+                onMouseDown={(e) => {
+                  const tag = (e.target as HTMLElement).tagName;
+                  if (tag !== 'INPUT' && tag !== 'SELECT' && tag !== 'BUTTON') {
+                    e.preventDefault();
+                  }
+                }}
+              >
+                {listBody}
+              </m.div>
+            )}
+          </AnimatePresence>
+
+          {/* Fondo para cerrar el desplegable al pulsar fuera. */}
+          {isListOpen && (
+            <div className="fixed inset-0 z-40" aria-hidden="true" onClick={closeList} />
+          )}
+        </>
       )}
     </div>
   );

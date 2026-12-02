@@ -13,6 +13,7 @@ import {
 import { MUSCLE_COLORS } from '@shared/constants/muscleColors';
 import { Chip } from '@shared/components/ui';
 import { muscleGroupLabel } from '@shared/lib/muscleGroupLabel';
+import { exerciseMatchesQuery, normalizeSearchText } from '@shared/lib/exerciseFilter';
 import { IconBook, IconDumbbell, IconSearch, IconStar, X } from '@shared/components/icons';
 
 interface ExerciseSearchSheetProps {
@@ -85,24 +86,20 @@ export function ExerciseSearchSheet({ onClose }: ExerciseSearchSheetProps) {
   }, [exercises, t]);
 
   const results = useMemo(() => {
-    const q = query.trim().toLowerCase();
+    const q = query.trim();
+    const normalizedQuery = normalizeSearchText(q);
     const matched = exercises.filter((e) => {
       if (onlyFavorites && !favorites.has(e.id)) return false;
       if (muscle && e.muscle_group !== muscle) return false;
-      if (!q) return true;
-      return (
-        e.name.toLowerCase().includes(q) ||
-        (e.muscle_group?.toLowerCase().includes(q) ?? false) ||
-        (e.muscle_detail?.toLowerCase().includes(q) ?? false)
-      );
+      return exerciseMatchesQuery(e, q);
     });
-    if (!q) return matched.slice(0, 40);
+    if (!normalizedQuery) return matched.slice(0, 40);
     // Lo que empieza por lo escrito va primero; buscar "press" debe dar antes
     // "Press banca" que "Aperturas en press".
     return matched
       .toSorted((a, b) => {
-        const aStarts = a.name.toLowerCase().startsWith(q) ? 0 : 1;
-        const bStarts = b.name.toLowerCase().startsWith(q) ? 0 : 1;
+        const aStarts = normalizeSearchText(a.name).startsWith(normalizedQuery) ? 0 : 1;
+        const bStarts = normalizeSearchText(b.name).startsWith(normalizedQuery) ? 0 : 1;
         return aStarts - bStarts || a.name.localeCompare(b.name);
       })
       .slice(0, 40);
@@ -192,10 +189,10 @@ export function ExerciseSearchSheet({ onClose }: ExerciseSearchSheetProps) {
                         <IconDumbbell className="h-5 w-5" />
                       </span>
                       <span className="min-w-0 flex-1">
-                        <span className="block truncate text-sm font-semibold text-fg">
+                        <span className="block truncate text-sm font-semibold text-white">
                           {ex.name}
                         </span>
-                        <span className="block truncate text-xs text-fg-subtle">
+                        <span className="block truncate text-xs text-fg-muted">
                           {ex.muscle_detail || muscleGroupLabel(ex.muscle_group, t)}
                         </span>
                       </span>

@@ -1013,7 +1013,7 @@ export function RoutinePage() {
           <ExerciseSelector
             userId={user.id}
             onSelect={handleExerciseSelected}
-            defaultOpen
+            variant="modal"
             excludeIds={exercises
               .filter((e) => dayExercises.some((ex) => ex.name === e.name))
               .map((e) => e.id)}

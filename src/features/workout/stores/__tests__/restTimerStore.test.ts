@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { act } from 'react';
 
 // Mock dependencies
@@ -32,6 +32,8 @@ vi.mock('@shared/stores/settingsStore', () => ({
 
 // Import after mocks
 import { useRestTimerStore } from '../restTimerStore';
+import { scheduleTimerNotification, cancelTimerNotification } from '@shared/lib/notifications';
+import { startAlarm } from '@shared/lib/alarm';
 
 describe('restTimerStore - startForExercise', () => {
   beforeEach(() => {
@@ -136,5 +138,129 @@ describe('restTimerStore - startForExercise', () => {
     const state = useRestTimerStore.getState();
     // restByExercise=false ignora restDurations, usa restDuration global
     expect(state.duration).toBe(90);
+  });
+});
+
+describe('restTimerStore - pausa, reanudación y salto', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-01-01T00:00:00.000Z'));
+    useRestTimerStore.setState({
+      endTime: null,
+      duration: 90,
+      isRunning: false,
+      alarmRinging: false,
+      pausedRemainingMs: null,
+      currentExerciseId: null,
+      currentSetIndex: null,
+    });
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it('pausa conserva el tiempo restante y cancela la notificación', () => {
+    useRestTimerStore.setState({
+      endTime: Date.now() + 60_000,
+      duration: 90,
+      isRunning: true,
+    });
+
+    act(() => {
+      useRestTimerStore.getState().pause();
+    });
+
+    const state = useRestTimerStore.getState();
+    expect(state.isRunning).toBe(false);
+    expect(state.endTime).toBeNull();
+    expect(state.pausedRemainingMs).toBe(60_000);
+    expect(state.remaining()).toBe(60);
+    expect(cancelTimerNotification).toHaveBeenCalledTimes(1);
+  });
+
+  it('reanuda desde el remanente pausado y reprograma la notificación', () => {
+    useRestTimerStore.setState({
+      endTime: null,
+      duration: 90,
+      isRunning: false,
+      pausedRemainingMs: 45_000,
+    });
+
+    act(() => {
+      useRestTimerStore.getState().resume();
+    });
+
+    const state = useRestTimerStore.getState();
+    expect(state.isRunning).toBe(true);
+    expect(state.pausedRemainingMs).toBeNull();
+    expect(state.endTime).toBe(Date.now() + 45_000);
+    expect(state.remaining()).toBe(45);
+    expect(scheduleTimerNotification).toHaveBeenCalledWith(Date.now() + 45_000);
+  });
+
+  it('saltar detiene el descanso sin disparar la alarma', () => {
+    useRestTimerStore.setState({
+      endTime: Date.now() + 45_000,
+      duration: 90,
+      isRunning: true,
+    });
+
+    act(() => {
+      useRestTimerStore.getState().skip();
+    });
+
+    const state = useRestTimerStore.getState();
+    expect(state.isRunning).toBe(false);
+    expect(state.endTime).toBeNull();
+    expect(state.alarmRinging).toBe(false);
+    expect(cancelTimerNotification).toHaveBeenCalled();
+    expect(startAlarm).not.toHaveBeenCalled();
+  });
+
+  it('ajustar mientras corre mantiene coherentes duración y fin', () => {
+    useRestTimerStore.setState({
+      endTime: Date.now() + 60_000,
+      duration: 90,
+      isRunning: true,
+    });
+
+    act(() => {
+      useRestTimerStore.getState().extend(30);
+    });
+
+    let state = useRestTimerStore.getState();
+    expect(state.endTime).toBe(Date.now() + 90_000);
+    expect(state.duration).toBe(120);
+    expect(scheduleTimerNotification).toHaveBeenLastCalledWith(Date.now() + 90_000);
+
+    act(() => {
+      useRestTimerStore.getState().extend(-30);
+    });
+
+    state = useRestTimerStore.getState();
+    expect(state.endTime).toBe(Date.now() + 60_000);
+    expect(state.duration).toBe(90);
+    expect(state.remaining()).toBe(60);
+  });
+
+  it('ajustar en pausa mueve el remanente sin reprogramar nada', () => {
+    useRestTimerStore.setState({
+      endTime: null,
+      duration: 90,
+      isRunning: false,
+      pausedRemainingMs: 45_000,
+    });
+
+    act(() => {
+      useRestTimerStore.getState().extend(30);
+    });
+
+    const state = useRestTimerStore.getState();
+    expect(state.pausedRemainingMs).toBe(75_000);
+    expect(state.duration).toBe(120);
+    expect(state.remaining()).toBe(75);
+    expect(scheduleTimerNotification).not.toHaveBeenCalled();
   });
 });

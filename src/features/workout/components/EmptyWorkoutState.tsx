@@ -5,7 +5,6 @@ import { useQuery } from '@tanstack/react-query';
 import { format, isToday } from 'date-fns';
 import { es } from 'date-fns/locale';
 import {
-  Play,
   Dumbbell,
   Calendar,
   Repeat,
@@ -17,7 +16,11 @@ import {
   Fire,
 } from '@shared/components/icons';
 import { useAuthStore } from '@features/auth/stores/authStore';
-import { useRoutineStore, type DayOfWeek } from '@features/routine/stores/routineStore';
+import {
+  useRoutineStore,
+  dayOfWeekFromDate,
+  type DayOfWeek,
+} from '@features/routine/stores/routineStore';
 import { useWearableSync } from '@features/wearables/hooks/useWearableSync';
 import { useWearableStore } from '@features/wearables/stores/wearableStore';
 import { fetchWorkoutsAndSets } from '@shared/api/queries';
@@ -34,30 +37,8 @@ import {
 } from '@features/wearables/api/healthAggregator';
 import type { WorkoutWithSets } from '@shared/lib/types';
 
-function formatDayName(day: DayOfWeek) {
-  const dayLabels: Record<DayOfWeek, string> = {
-    monday: 'Lunes',
-    tuesday: 'Martes',
-    wednesday: 'Miércoles',
-    thursday: 'Jueves',
-    friday: 'Viernes',
-    saturday: 'Sábado',
-    sunday: 'Domingo',
-  };
-  return dayLabels[day];
-}
-
 function getTodayDayOfWeek(): DayOfWeek {
-  const dayNames: DayOfWeek[] = [
-    'sunday',
-    'monday',
-    'tuesday',
-    'wednesday',
-    'thursday',
-    'friday',
-    'saturday',
-  ];
-  return dayNames[new Date().getDay()];
+  return dayOfWeekFromDate(new Date());
 }
 
 function RoutineExerciseItem({
@@ -205,9 +186,6 @@ interface EmptyWorkoutStateProps {
   onAddSet: () => void;
   lastWorkout: WorkoutWithSets | undefined;
   onRepeatLast: () => void;
-  onStartRoutine?: (routineId: string, day: string) => void;
-  routineId?: string;
-  day?: string;
   onFreeWorkout?: () => void;
   onChangeRoutine?: () => void;
 }
@@ -216,9 +194,6 @@ export function EmptyWorkoutState({
   onAddSet,
   lastWorkout,
   onRepeatLast,
-  onStartRoutine,
-  routineId,
-  day,
   onFreeWorkout,
   onChangeRoutine,
 }: EmptyWorkoutStateProps) {
@@ -232,6 +207,7 @@ export function EmptyWorkoutState({
   const { data: wearableDaily } = useWearableDaily(1);
 
   const todayRoutine = getTodayRoutine();
+  const todayExercises = todayRoutine?.exercises ?? [];
   const activeRoutine = getActiveRoutine();
   const todayDayOfWeek = getTodayDayOfWeek();
 
@@ -282,15 +258,9 @@ export function EmptyWorkoutState({
   else if (isHealthConnected) hcStatus = 'connected';
   else hcStatus = 'disconnected';
 
-  const hasRoutineToday = todayRoutine && todayRoutine.exercises.length > 0;
-  const isRestDay = todayRoutine && todayRoutine.exercises.length === 0;
-  const dayName = formatDayName(todayDayOfWeek);
-
-  const handleStartRoutine = () => {
-    if (onStartRoutine && routineId && day) {
-      onStartRoutine(routineId, day);
-    }
-  };
+  const hasRoutineToday = Boolean(todayRoutine && todayExercises.length > 0);
+  const isRestDay = Boolean(todayRoutine && todayExercises.length === 0);
+  const dayName = t(`routine.days.${todayDayOfWeek}`);
 
   const handleFreeWorkout = () => {
     onFreeWorkout?.();
@@ -341,7 +311,7 @@ export function EmptyWorkoutState({
 
             {/* Exercise List - clean list with subtle dividers */}
             <div>
-              {todayRoutine.exercises.map((exercise, index) => (
+              {todayExercises.map((exercise, index) => (
                 <RoutineExerciseItem
                   key={`${exercise.name}-${index}`}
                   exercise={exercise}
@@ -350,17 +320,8 @@ export function EmptyWorkoutState({
               ))}
             </div>
 
-            {/* CTA & Secondary Actions */}
+            {/* Secondary Actions - no "Iniciar rutina" button */}
             <div className="p-4 space-y-3">
-              <button
-                type="button"
-                onClick={handleStartRoutine}
-                className="w-full py-3.5 rounded-xl bg-accent text-accent-fg font-display font-bold text-base inline-flex items-center justify-center gap-2 whitespace-nowrap shadow-btn-accent active:scale-[0.98] transition-transform"
-              >
-                <Play className="w-5 h-5 flex-shrink-0" aria-hidden="true" />
-                <span>{t('workout.home_start_routine')}</span>
-              </button>
-
               <div className="flex flex-col sm:flex-row gap-2">
                 <button
                   type="button"
@@ -420,7 +381,7 @@ export function EmptyWorkoutState({
               <div className="font-display font-bold text-fg text-lg">
                 {t('workout.home_no_routine')}
               </div>
-              <div className="text-sm text-fg-subtle mt-1">{t('workout.empty_hint')}</div>
+              <div className="text-sm text-fg-subtle mt-1">{t('workout.home_no_routine_hint')}</div>
               <div className="mt-4 flex flex-col sm:flex-row gap-2">
                 <button
                   type="button"
