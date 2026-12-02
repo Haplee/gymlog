@@ -1,7 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import { useState, useCallback, useEffect, useRef, useMemo } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { m, AnimatePresence } from 'framer-motion';
+import { AnimatePresence } from 'framer-motion';
 import { useExerciseSearch, trackRecentExercise } from '@shared/hooks/useExerciseSearch';
 import {
   createCustomExercise,
@@ -286,7 +286,7 @@ export function ExerciseSelector({
     color: 'var(--text-tertiary)',
     position: 'sticky',
     top: 0,
-    zIndex: 10,
+    zIndex: 5,
   };
 
   const renderGroupedExercises = () =>
@@ -492,11 +492,7 @@ export function ExerciseSelector({
         <>
           <AnimatePresence>
             {isListOpen && (
-              <m.div
-                initial={{ opacity: 0, y: -6 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -6 }}
-                transition={{ duration: 0.15 }}
+              <div
                 id={listId}
                 role="listbox"
                 aria-label={t('workout.select_exercise')}
@@ -510,7 +506,7 @@ export function ExerciseSelector({
                 }}
               >
                 {listBody}
-              </m.div>
+              </div>
             )}
           </AnimatePresence>
 

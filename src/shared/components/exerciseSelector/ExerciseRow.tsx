@@ -41,15 +41,12 @@ export function ExerciseRow({
   const { t } = useTranslation();
   const isOwn = exercise.user_id === userId;
   return (
-    <div
-      className="flex flex-col"
-      style={isActive ? { backgroundColor: 'var(--interactive-hover)' } : {}}
-    >
+    <div className="flex flex-col">
       <div className="flex items-center">
         <button
           type="button"
           onClick={onSelect}
-          className="flex-1 px-3 py-3 text-left flex items-center justify-between transition-colors text-white bg-zinc-900 hover:bg-zinc-800 active:bg-zinc-700"
+          className="flex-1 min-h-[48px] px-3 py-3 text-left flex items-center justify-between transition-colors text-white bg-zinc-900 hover:bg-zinc-800 active:bg-zinc-700 relative z-10"
           role="option"
           aria-selected={isActive}
         >
@@ -74,7 +71,7 @@ export function ExerciseRow({
               e.stopPropagation();
               onToggleEdit();
             }}
-            className="px-2 py-2 transition-colors"
+            className="px-2 py-2 transition-colors relative z-10"
             style={{
               color: isEditing ? 'var(--interactive-primary)' : 'var(--text-tertiary)',
             }}
@@ -89,7 +86,7 @@ export function ExerciseRow({
             type="button"
             onClick={onDelete}
             disabled={deletePending}
-            className="px-2 py-2 transition-colors text-fg-subtle"
+            className="px-2 py-2 transition-colors text-fg-subtle relative z-10"
             aria-label={t('library.delete_exercise', { name: exercise.name })}
             title={t('library.delete_exercise', { name: exercise.name })}
           >
