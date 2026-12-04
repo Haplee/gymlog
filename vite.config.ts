@@ -139,6 +139,10 @@ export default defineConfig(({ mode }) => {
           clientsClaim: true,
           skipWaiting: true,
           globPatterns: ['**/*.{js,css,html,ico,png,svg,json,woff2}'],
+          // El reporte del visualizer se escribe dentro de dist/; no es un asset
+          // de la app y supera el límite de precache (2 MiB), así que el build
+          // de `analyze` fallaba al intentar cachearlo.
+          globIgnores: ['bundle-report.html'],
           importScripts: ['sw-custom.js'],
           // Sin runtimeCaching, ni para la API ni para el shell.
           //

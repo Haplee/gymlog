@@ -408,7 +408,19 @@ export function StatsPage() {
   }, [cardioSessions]);
 
   // Progress photos hooks
-  const { data: progressPhotos = [], isLoading: loadingPhotos } = useProgressPhotos();
+  const {
+    data: progressPhotos = [],
+    isLoading: loadingPhotos,
+    error: photosError,
+  } = useProgressPhotos();
+
+  // Mostrar error de fotos de progreso si hay uno
+  useEffect(() => {
+    if (photosError) {
+      devError('Error cargando fotos de progreso:', photosError);
+      toast.error(t('stats.load_error'));
+    }
+  }, [photosError, t]);
 
   // Total volume + notes count + best 1RM
 
@@ -931,15 +943,17 @@ export function StatsPage() {
             {showComparison && (
               <div
                 className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm"
-                onClick={() => setShowComparison(false)}
+                onClick={(e) => {
+                  if (e.target === e.currentTarget) setShowComparison(false);
+                }}
+                onKeyDown={(e) => {
+                  if (e.key === 'Escape') setShowComparison(false);
+                }}
                 role="dialog"
                 aria-modal="true"
                 aria-labelledby="comparison-title"
               >
-                <div
-                  className="w-full max-w-4xl max-h-[90vh] overflow-y-auto rounded-2xl bg-canvas"
-                  onClick={(e) => e.stopPropagation()}
-                >
+                <div className="w-full max-w-4xl max-h-[90vh] overflow-y-auto rounded-2xl bg-canvas">
                   <ProgressComparison
                     photos={progressPhotos}
                     onClose={() => setShowComparison(false)}
@@ -956,15 +970,17 @@ export function StatsPage() {
             {fullscreenPhoto && (
               <div
                 className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm"
-                onClick={() => setFullscreenPhoto(null)}
+                onClick={(e) => {
+                  if (e.target === e.currentTarget) setFullscreenPhoto(null);
+                }}
+                onKeyDown={(e) => {
+                  if (e.key === 'Escape') setFullscreenPhoto(null);
+                }}
                 role="dialog"
                 aria-modal="true"
                 aria-labelledby="fullscreen-title"
               >
-                <div
-                  className="w-full max-w-3xl max-h-[90vh] overflow-y-auto rounded-2xl bg-canvas"
-                  onClick={(e) => e.stopPropagation()}
-                >
+                <div className="w-full max-w-3xl max-h-[90vh] overflow-y-auto rounded-2xl bg-canvas">
                   <div className="flex items-center justify-between p-4 border-b border-line">
                     <h2 id="fullscreen-title" className="font-display text-lg font-bold text-fg">
                       {t('progressPhotos.gallery.title')}

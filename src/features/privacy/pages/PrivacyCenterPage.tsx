@@ -491,7 +491,7 @@ export function PrivacyCenterPage() {
                     'health',
                     'routines',
                     'exerciseMeta',
-                    'coach',
+                    'analysis',
                     'devices',
                   ] as DataCategoryId[]
                 ).map((category, index, all) => {

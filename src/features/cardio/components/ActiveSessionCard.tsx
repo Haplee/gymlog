@@ -126,7 +126,7 @@ export function ActiveSessionCard({ userId }: { userId: string | null }) {
             <button
               type="button"
               onClick={handleStop}
-              className="flex-1 min-h-12 rounded-sm flex items-center justify-center gap-2 text-sm font-display font-bold uppercase tracking-[0.1em] bg-transparent border border-line-strong text-fg transition-transform active:scale-[0.98]"
+              className="flex-1 min-h-12 rounded-sm flex items-center justify-center gap-2 text-sm font-display font-bold uppercase tracking-[0.1em] bg-transparent border-2 border-line-strong text-fg transition-transform active:scale-[0.98]"
             >
               <Stop className="w-4 h-4" />
               {t('cardio.finish')}

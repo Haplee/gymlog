@@ -23,7 +23,6 @@ import { useRoutineStore } from '@features/routine/stores/routineStore';
 import { useProgressionStore } from '@features/routine/stores/progressionStore';
 import { useRoutineSessionStore } from '@features/routine/stores/routineSessionStore';
 import { useCardioStore } from '@features/cardio/stores/cardioStore';
-import { useCoachStore } from '@features/coach/stores/coachStore';
 import { useWearableStore } from '@features/wearables/stores/wearableStore';
 import { useSettingsStore } from '@shared/stores/settingsStore';
 import { useOutboxStore } from '@shared/stores/outboxStore';
@@ -42,7 +41,6 @@ export const USER_SCOPED_STORAGE_KEYS = [
   'gymlog-progression',
   'gymlog-cardio',
   'gymlog-routine-session',
-  'gymlog-coach',
   'gymlog-wearables',
   'gymlog-work-timer',
   'gymlog-rest-timer',
@@ -92,7 +90,6 @@ export function resetUserScopedStores(): void {
     ['progression', () => useProgressionStore.getState().reset()],
     ['routine-session', () => useRoutineSessionStore.getState().discard()],
     ['cardio', () => useCardioStore.getState().clearLocal()],
-    ['coach', () => useCoachStore.getState().clearLocal()],
     ['wearables', () => useWearableStore.getState().clearLocal()],
     ['notifications', () => useSettingsStore.getState().clear()],
     ['work-timer', () => useWorkTimerStore.getState().reset()],

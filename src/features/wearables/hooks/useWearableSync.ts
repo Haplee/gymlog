@@ -101,6 +101,8 @@ export function useWearableSync() {
         if (!opts.silent || !isPermissionError) {
           setError(errMsg);
         }
+        // Siempre limpiar isSyncing en caso de error, para no dejar el spinner girando
+        setSynced(0);
 
         if (!opts.silent) {
           let toastKey = 'wearables.sync_error';

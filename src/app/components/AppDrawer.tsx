@@ -10,13 +10,11 @@ import {
   IconGear,
   IconHistory,
   IconSearch,
-  IconStar,
   IconTrophy,
   IconWatch,
   X,
 } from '@shared/components/icons';
 import type { IconComponent } from '@shared/components/icons';
-import { COACH_UI_ENABLED } from '@features/coach/lib/featureFlag';
 import { GymLogLogo } from '@shared/components/ui';
 import { useProfile } from '@features/auth/hooks/useProfile';
 
@@ -76,12 +74,6 @@ export function AppDrawer({ onClose, onOpenSearch, unreadCount }: AppDrawerProps
     {
       title: t('nav.group_more'),
       links: [
-        // El entrenador se filtra, no se comenta: con el interruptor apagado
-        // (`VITE_AI_COACH_UI_ENABLED`) la fila no debe existir, ni siquiera como
-        // enlace muerto.
-        ...(COACH_UI_ENABLED
-          ? [{ to: '/coach', Icon: IconStar, label: t('coach.page_title') }]
-          : []),
         { to: '/wearables', Icon: IconWatch, label: t('settings.wearables') },
         { to: '/guide', Icon: IconBook, label: t('guide.title') },
       ],

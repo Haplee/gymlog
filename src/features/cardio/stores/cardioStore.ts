@@ -34,6 +34,17 @@ export const CARDIO_LABELS: Record<CardioType, string> = {
   other: 'Otro',
 };
 
+/**
+ * Normaliza un timestamp ISO a milisegundos. Postgres (`timestamptz`) suele
+ * devolver `+00:00` mientras que el resto de la app serializa con `Z`; comparar
+ * las cadenas crudas trata el mismo instante como dos sesiones distintas.
+ * Devuelve 0 si el valor no es parseable para no romper el orden.
+ */
+export function normalizeTimestampToMs(ts: string): number {
+  const ms = Date.parse(ts);
+  return Number.isNaN(ms) ? 0 : ms;
+}
+
 export interface CardioSession {
   id: string;
   type: CardioType;
@@ -349,11 +360,31 @@ export const useCardioStore = create<CardioState>()(
           }
 
           // Un tombstone que sigue pendiente no puede volver desde el remoto,
-          // ni siquiera si el reintento de borrado falló otra vez.
+          // ni siquiera si el reintento de borrado falló otra vez. El borrado se
+          // identifica por id (UUID): el formato del timestamp no interviene.
           const tombstoned = new Set([...tombstones, ...get().pendingDeletes]);
-          const merged = [...stillPending, ...remote.filter((s) => !tombstoned.has(s.id))].sort(
-            (a, b) => new Date(b.startedAt).getTime() - new Date(a.startedAt).getTime(),
+          const visibleRemote = remote.filter((s) => !tombstoned.has(s.id));
+
+          // Deduplica por instante, no por cadena: un push cuya respuesta se
+          // perdió deja la copia local y la remota con el mismo `started_at`
+          // pero distinto offset (`Z` vs `+00:00`). La remota gana.
+          const remoteInstants = new Set(
+            visibleRemote.map((s) => normalizeTimestampToMs(s.startedAt)),
           );
+          const pendingUnique = stillPending.filter(
+            (s) => !remoteInstants.has(normalizeTimestampToMs(s.startedAt)),
+          );
+          const seenInstants = new Set<number>();
+          const merged = [...pendingUnique, ...visibleRemote]
+            .filter((s) => {
+              const instant = normalizeTimestampToMs(s.startedAt);
+              if (seenInstants.has(instant)) return false;
+              seenInstants.add(instant);
+              return true;
+            })
+            .sort(
+              (a, b) => normalizeTimestampToMs(b.startedAt) - normalizeTimestampToMs(a.startedAt),
+            );
           set({ sessions: merged });
         } finally {
           syncInFlight = false;

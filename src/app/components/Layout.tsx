@@ -8,11 +8,11 @@ import { fetchWorkoutsAndSets, fetchWorkouts, fetchRecentSets } from '@shared/ap
 import { m, AnimatePresence } from 'framer-motion';
 import {
   IconDumbbell,
-  IconHistory,
   IconChart,
+  IconGear,
   IconHome,
   IconMenu,
-  IconShoe,
+  IconPulse,
   Refresh,
   WifiOff,
 } from '@shared/components/icons';
@@ -64,10 +64,6 @@ const preloadChunk = (path: string) => {
     import('@features/cardio/pages/CardioPage');
   } else if (path === '/stats') {
     import('@features/stats/pages/StatsPage');
-  } else if (path === '/user-stats') {
-    import('@features/stats/pages/UserStatsPage');
-  } else if (path === '/history') {
-    import('@features/stats/pages/HistoryPage');
   } else if (path === '/settings') {
     import('@features/auth/pages/SettingsPage');
   }
@@ -108,7 +104,7 @@ export function Layout({ children }: LayoutProps) {
   const [searchOpen, setSearchOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const unreadCount = useSettingsStore(selectUnreadCount);
-  const { avatarUrl, displayName } = useProfile();
+  const { displayName } = useProfile();
   // Timer de descanso: leer estado para montar la píldora solo si hay descanso activo
   // (running o paused) y NO estamos en la página de entrenamiento libre (/),
   // donde ya está el RestTimer completo.
@@ -179,12 +175,9 @@ export function Layout({ children }: LayoutProps) {
   const tabs = [
     { path: '/', Icon: IconHome, label: t('nav.home'), badge: trainBadge },
     { path: '/routines', Icon: IconDumbbell, label: t('nav.routines'), badge: false },
-    { path: '/user-stats', Icon: IconChart, label: t('nav.progress'), badge: false },
-    { path: '/history', Icon: IconHistory, label: t('history.title'), badge: false },
-    // El punto de «cardio en marcha» vivía en el cajón, de cuando cardio no
-    // tenía pestaña propia. Ahora la tiene, así que el aviso va donde está el
-    // destino y el cajón deja de duplicarlo.
-    { path: '/cardio', Icon: IconShoe, label: t('nav.cardio'), badge: cardioActive },
+    { path: '/cardio', Icon: IconPulse, label: t('nav.cardio'), badge: cardioActive },
+    { path: '/stats', Icon: IconChart, label: t('nav.stats'), badge: false },
+    { path: '/settings', Icon: IconGear, label: t('nav.settings'), badge: false },
   ];
 
   // El descanso termina (y suena) aunque el usuario esté en otra pestaña.
@@ -201,9 +194,7 @@ export function Layout({ children }: LayoutProps) {
     if (!user?.id) return;
     const idle = window.requestIdleCallback ?? ((cb: () => void) => window.setTimeout(cb, 1500));
     const handle = idle(() => {
-      ['/', '/routines', '/cardio', '/user-stats', '/stats', '/history', '/settings'].forEach(
-        preloadChunk,
-      );
+      ['/', '/routines', '/cardio', '/stats', '/settings'].forEach(preloadChunk);
     });
     return () => {
       (window.cancelIdleCallback ?? window.clearTimeout)(handle as number);
@@ -237,7 +228,7 @@ export function Layout({ children }: LayoutProps) {
           usuario. El punto sobre la hamburguesa hereda el aviso de no leídas que
           antes llevaba la campana, ahora dentro del cajón. */}
       <header
-        className="glass-3 glass-flush glass-flush-b px-2 flex-shrink-0"
+        className="glass-3 glass-flush glass-flush-b px-2 flex-shrink-0 border-b border-line-strong"
         style={{ paddingTop: 'var(--inset-top, env(safe-area-inset-top))' }}
       >
         <div className="flex items-center" style={{ height: 'var(--header-height)' }}>
@@ -269,20 +260,9 @@ export function Layout({ children }: LayoutProps) {
           </div>
 
           <Link to="/settings" className="p-2 -mr-1" aria-label={t('nav.profile')}>
-            {avatarUrl ? (
-              <img
-                src={avatarUrl}
-                alt=""
-                width={24}
-                height={24}
-                decoding="async"
-                className="w-6 h-6 rounded-full object-cover border border-line-strong"
-              />
-            ) : (
-              <span className="flex h-6 w-6 items-center justify-center rounded-full bg-accent text-accent-fg font-display font-bold text-xs uppercase">
-                {displayName?.slice(0, 1) || '?'}
-              </span>
-            )}
+            <span className="flex h-6 w-6 items-center justify-center rounded-full bg-accent text-accent-fg font-display font-bold text-xs uppercase">
+              {displayName?.slice(0, 1) || '?'}
+            </span>
           </Link>
         </div>
       </header>
@@ -359,7 +339,7 @@ export function Layout({ children }: LayoutProps) {
           superior, icono + rótulo por pestaña y una barrita de acento sobre la
           activa. Se mantiene la altura y el safe-area de siempre. */}
       <nav
-        className="bg-surface-2 border-t border-line-strong glass-flush glass-flush-t flex flex-shrink-0 relative z-10"
+        className="bg-canvas border-t border-line-strong flex flex-shrink-0 relative z-10"
         style={{
           height:
             'calc(var(--bottom-nav-height) + var(--inset-bottom, env(safe-area-inset-bottom)))',

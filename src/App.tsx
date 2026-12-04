@@ -29,7 +29,6 @@ import { disableForceDark } from '@shared/lib/systemTheme';
 import { devLog, devError } from '@shared/lib/devtools';
 import { ErrorBoundary } from '@shared/components/ErrorBoundary';
 import { track } from '@vercel/analytics';
-import { COACH_UI_ENABLED } from '@features/coach/lib/featureFlag';
 
 const loadMotionFeatures = () => import('@shared/lib/motionFeatures').then((mod) => mod.default);
 
@@ -49,18 +48,9 @@ const HistoryPage = lazy(() =>
 const SettingsPage = lazy(() =>
   import('@features/auth/pages/SettingsPage').then((m) => ({ default: m.SettingsPage })),
 );
-// La sección del entrenador se inyecta en Ajustes desde aquí: `auth` no debe
-// importar de `coach` —cerraba una dependencia circular— pero esta capa sí
-// puede conocer a las dos. Sigue siendo `lazy` para no arrastrar el store del
-// coach al bundle de entrada.
-const CoachSettingsSection = lazy(() =>
-  import('@features/coach/components/CoachSettingsSection').then((m) => ({
-    default: m.CoachSettingsSection,
-  })),
-);
-// Igual que el entrenador: `auth` no importa `privacy`; la capa de aplicación
-// inyecta la sección. El bloque de privacidad necesita `useAuthStore`, así que
-// meterlo dentro de `auth` habría sido una dependencia circular más.
+// `auth` no importa `privacy`; la capa de aplicación inyecta la sección. El
+// bloque de privacidad necesita `useAuthStore`, así que meterlo dentro de
+// `auth` habría sido una dependencia circular.
 const PrivacySection = lazy(() =>
   import('@features/privacy/components/PrivacySection').then((m) => ({
     default: m.PrivacySection,
@@ -97,12 +87,7 @@ const NotificationsPage = lazy(() =>
 const GuidePage = lazy(() =>
   import('@features/guide/pages/GuidePage').then((m) => ({ default: m.GuidePage })),
 );
-const CoachPage = lazy(() =>
-  import('@features/coach/pages/CoachPage').then((m) => ({ default: m.CoachPage })),
-);
-const CoachMemoryPage = lazy(() =>
-  import('@features/coach/pages/CoachMemoryPage').then((m) => ({ default: m.CoachMemoryPage })),
-);
+
 const FitBodyShowcasePage = lazy(() =>
   import('@features/fitbody/pages/FitBodyShowcasePage').then((m) => ({
     default: m.FitBodyShowcasePage,
@@ -188,10 +173,7 @@ function AnimatedRoutes() {
         path="/settings"
         element={
           <ProtectedRoute>
-            <SettingsPage
-              coachSection={COACH_UI_ENABLED ? <CoachSettingsSection /> : undefined}
-              privacySection={<PrivacySection />}
-            />
+            <SettingsPage privacySection={<PrivacySection />} />
           </ProtectedRoute>
         }
       />
@@ -251,30 +233,7 @@ function AnimatedRoutes() {
           </ProtectedRoute>
         }
       />
-      <Route
-        path="/coach"
-        element={
-          COACH_UI_ENABLED ? (
-            <ProtectedRoute>
-              <CoachPage />
-            </ProtectedRoute>
-          ) : (
-            <Navigate to="/" replace />
-          )
-        }
-      />
-      <Route
-        path="/coach/memory"
-        element={
-          COACH_UI_ENABLED ? (
-            <ProtectedRoute>
-              <CoachMemoryPage />
-            </ProtectedRoute>
-          ) : (
-            <Navigate to="/" replace />
-          )
-        }
-      />
+
       <Route
         path="/fitbody"
         element={

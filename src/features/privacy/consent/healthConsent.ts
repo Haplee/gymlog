@@ -15,7 +15,7 @@
  * seguro del error.
  *
  * Qué NO es: no sustituye al consentimiento del entrenador (que se gestiona en
- * el servidor, en `profiles.ai_coach_consent_at`) ni al permiso del sistema.
+ * el servidor, en `retirado`) ni al permiso del sistema.
  * Son tres consentimientos distintos para tres tratamientos distintos.
  */
 

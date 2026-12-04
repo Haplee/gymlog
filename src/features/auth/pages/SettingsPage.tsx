@@ -89,13 +89,7 @@ function MenuRow({
   );
 }
 
-export function SettingsPage({
-  coachSection,
-  privacySection,
-}: {
-  coachSection?: ReactNode;
-  privacySection?: ReactNode;
-}) {
+export function SettingsPage({ privacySection }: { privacySection?: ReactNode }) {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const user = useAuthStore((s) => s.user);
@@ -868,8 +862,6 @@ export function SettingsPage({
         {/* Horas de los avisos: solo tiene sentido si las notificaciones están
             encendidas, si no serían ajustes de algo que no va a sonar. */}
         {notificationsEnabled && <ReminderSettings onTimesChanged={handleReminderTimesChanged} />}
-
-        {coachSection}
 
         {/* Datos */}
         <section>

@@ -258,14 +258,16 @@ export function UploadProgressPhotoModal({
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: 10 }}
               className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm"
-              onClick={() => setShowCameraPicker(false)}
+              onClick={(e) => {
+                if (e.target === e.currentTarget) setShowCameraPicker(false);
+              }}
+              onKeyDown={(e) => {
+                if (e.key === 'Escape') setShowCameraPicker(false);
+              }}
               role="dialog"
               aria-modal="true"
             >
-              <div
-                className="w-full max-w-sm rounded-2xl bg-canvas p-4"
-                onClick={(e) => e.stopPropagation()}
-              >
+              <div className="w-full max-w-sm rounded-2xl bg-canvas p-4">
                 <h3 className="font-display text-lg font-bold text-fg mb-4">
                   {t('progressPhotos.capture.source_prompt')}
                 </h3>

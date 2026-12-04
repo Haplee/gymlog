@@ -60,11 +60,6 @@ export const EXPORT_TABLE_ORDER = [
   'wearable_daily',
   'wearable_sleep',
   'push_tokens',
-  'ai_coach_memory',
-  'ai_coach_messages',
-  'ai_coach_suggestions',
-  'ai_coach_usage',
-  'ai_coach_audit',
 ] as const;
 
 /**

@@ -13,25 +13,29 @@ function escapeLikePattern(value: string): string {
 async function findExerciseByName(userId: string, name: string): Promise<string | null> {
   const pattern = escapeLikePattern(name.trim());
 
-  // 1) Primero busca ejercicio del usuario
-  const { data: userEx, error: userErr } = await supabase
+  // 1) Primero busca ejercicio del usuario. `limit(1)` en vez de `maybeSingle`:
+  // si ya hay duplicados históricos (carreras antiguas), `maybeSingle` devuelve
+  // PGRST116 y bloquea la resolución; aquí basta con reutilizar el primero.
+  const { data: userMatches, error: userErr } = await supabase
     .from('exercises')
     .select('id')
     .eq('user_id', userId)
     .ilike('name', pattern)
-    .maybeSingle();
+    .limit(1);
   if (userErr) throw userErr;
-  if (userEx?.id) return userEx.id;
+  const userExerciseId = userMatches?.[0]?.id;
+  if (userExerciseId) return userExerciseId;
 
   // 2) Si no hay del usuario, busca ejercicio público (catálogo global)
-  const { data: publicEx, error: publicErr } = await supabase
+  const { data: publicMatches, error: publicErr } = await supabase
     .from('exercises')
     .select('id')
     .is('user_id', null)
     .ilike('name', pattern)
-    .maybeSingle();
+    .limit(1);
   if (publicErr) throw publicErr;
-  if (publicEx?.id) return publicEx.id;
+  const publicExerciseId = publicMatches?.[0]?.id;
+  if (publicExerciseId) return publicExerciseId;
 
   return null;
 }

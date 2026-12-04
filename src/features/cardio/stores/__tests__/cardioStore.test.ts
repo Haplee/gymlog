@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, it, expect, vi } from 'vitest';
 
 vi.mock('@shared/lib/supabase', () => ({ supabase: { from: vi.fn() } }));
 
-import { useCardioStore, type CardioSession } from '../cardioStore';
+import { useCardioStore, normalizeTimestampToMs, type CardioSession } from '../cardioStore';
 import { supabase } from '@shared/lib/supabase';
 
 const mockFrom = vi.mocked(supabase.from);
@@ -251,6 +251,74 @@ describe('useCardioStore', () => {
 
       expect(useCardioStore.getState().sessions).toHaveLength(1);
       expect(useCardioStore.getState().sessions[0].id).toBe('local-1');
+    });
+  });
+
+  describe('deduplicación por instante (normalizeTimestampToMs)', () => {
+    it.each([
+      {
+        name: 'local con Z vs remoto con +00:00',
+        localStartedAt: '2026-07-11T10:00:00.123Z',
+        remoteStartedAt: '2026-07-11T10:00:00.123+00:00',
+      },
+      {
+        name: 'local con +02:00 vs remoto con Z',
+        localStartedAt: '2026-07-11T12:00:00.123+02:00',
+        remoteStartedAt: '2026-07-11T10:00:00.123Z',
+      },
+    ])('$name → una sola sesión', async ({ localStartedAt, remoteStartedAt }) => {
+      // Push fallido: la copia local sigue pendiente y el remoto ya tiene el
+      // mismo instante. Sin normalizar, el merge mostraba las dos.
+      mockSyncChain(
+        {
+          data: [{ id: 'remote-id', type: 'running', started_at: remoteStartedAt, duration: 600 }],
+          error: null,
+        },
+        { data: null, error: { message: 'respuesta perdida' } },
+      );
+      useCardioStore.setState({
+        sessions: [makeSession({ id: 'local-1', startedAt: localStartedAt, pendingSync: true })],
+      });
+
+      await useCardioStore.getState().syncFromRemote('user-1');
+
+      const sessions = useCardioStore.getState().sessions;
+      expect(sessions).toHaveLength(1);
+      expect(sessions[0].id).toBe('remote-id');
+    });
+
+    it('un tombstone con formato distinto al remoto no resucita la fila', async () => {
+      mockSyncChain({
+        data: [
+          {
+            id: 's1',
+            type: 'running',
+            started_at: '2026-07-11T10:00:00.123+00:00',
+            duration: 600,
+          },
+          {
+            id: 's2',
+            type: 'cycling',
+            started_at: '2026-07-10T09:00:00.000+00:00',
+            duration: 900,
+          },
+        ],
+        error: null,
+      });
+      useCardioStore.setState({ pendingDeletes: ['s1'] });
+
+      await useCardioStore.getState().syncFromRemote('user-1');
+
+      const sessions = useCardioStore.getState().sessions;
+      expect(sessions.map((s) => s.id)).toEqual(['s2']);
+      expect(useCardioStore.getState().pendingDeletes).toEqual([]);
+    });
+
+    it('normaliza timestamps equivalentes a los mismos milisegundos', () => {
+      expect(normalizeTimestampToMs('2026-07-11T10:00:00.123Z')).toBe(
+        normalizeTimestampToMs('2026-07-11T12:00:00.123+02:00'),
+      );
+      expect(normalizeTimestampToMs('no-es-fecha')).toBe(0);
     });
   });
 

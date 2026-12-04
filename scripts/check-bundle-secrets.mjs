@@ -1,12 +1,6 @@
 #!/usr/bin/env node
 // Comprueba que en `dist/` no ha acabado ninguna credencial que deba vivir solo
-// en el servidor (tarea 2.V8 del plan del entrenador).
-//
-// Por qué existe: la clave del proveedor de IA vive en `Deno.env` de la Edge
-// Function y ninguna `VITE_*` la toca. Eso es una regla, y las reglas se
-// incumplen. Un `VITE_AI_COACH_API_KEY` añadido con prisa un martes compila,
-// pasa los tests, despliega — y publica la clave, porque el bundle y el APK son
-// ficheros que cualquiera puede abrir.
+// en el servidor.
 //
 // La clave anónima de Supabase SÍ debe estar en el bundle: es pública por
 // diseño y la protege la RLS. Por eso no basta con buscar "eyJ": hay que mirar
@@ -30,9 +24,6 @@ const PATTERNS = [
   { name: 'clave de Groq', re: /gsk_[A-Za-z0-9]{20,}/ },
   { name: 'clave de NVIDIA NIM', re: /nvapi-[A-Za-z0-9_-]{20,}/ },
   { name: 'clave estilo OpenAI', re: /(?:^|[^A-Za-z0-9_])sk-[A-Za-z0-9_-]{20,}/ },
-  // Los nombres de los secretos del servidor no tienen nada que hacer en el
-  // cliente: si aparecen, alguien ha intentado leerlos desde el bundle.
-  { name: 'nombre de secreto del servidor', re: /AI_COACH_(?:FALLBACK_)?API_KEY/ },
   { name: 'secreto compartido de send-push', re: /x-send-secret/i },
 ];
 

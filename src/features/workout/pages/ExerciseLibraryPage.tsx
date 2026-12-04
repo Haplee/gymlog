@@ -13,6 +13,7 @@ import { LoadTypeBadge } from '@shared/components/LoadTypeBadge';
 import { ChevronRight, Search } from '@shared/components/icons';
 import { muscleGroupLabel } from '@shared/lib/muscleGroupLabel';
 import { equipmentLabel } from '@shared/lib/equipmentLabel';
+import { normalizeSearchText } from '@shared/lib/exerciseFilter';
 
 function ExerciseDetail({ ex }: { ex: LibraryExercise }) {
   const { t } = useTranslation();
@@ -74,17 +75,29 @@ export function ExerciseLibraryPage() {
     staleTime: 1000 * 60 * 5,
   });
 
-  /** ¿La búsqueda de texto encaja con este ejercicio? */
-  const coincideTexto = useCallback(
-    (e: LibraryExercise, q: string) =>
-      !q ||
-      e.name.toLowerCase().includes(q) ||
-      (e.muscle_group?.toLowerCase().includes(q) ?? false) ||
-      (e.muscle_detail?.toLowerCase().includes(q) ?? false),
-    [],
-  );
+  // Deduplicar ejercicios por nombre normalizado (mismo nombre = mismo ejercicio)
+  const uniqueExercises = useMemo(() => {
+    const seen = new Set<string>();
+    return exercises.filter((e) => {
+      const key = normalizeSearchText(e.name);
+      if (seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    });
+  }, [exercises]);
 
-  const busqueda = search.trim().toLowerCase();
+  /** ¿La búsqueda de texto encaja con este ejercicio? */
+  const coincideTexto = useCallback((e: LibraryExercise, q: string) => {
+    const normalizedQuery = normalizeSearchText(q);
+    if (!normalizedQuery) return true;
+    return (
+      normalizeSearchText(e.name).includes(normalizedQuery) ||
+      (e.muscle_group && normalizeSearchText(e.muscle_group).includes(normalizedQuery)) ||
+      (e.muscle_detail && normalizeSearchText(e.muscle_detail).includes(normalizedQuery))
+    );
+  }, []);
+
+  const busqueda = normalizeSearchText(search.trim());
 
   /**
    * Los filtros son **adaptativos**: las opciones de cada uno se calculan sobre
@@ -102,7 +115,7 @@ export function ExerciseLibraryPage() {
    */
   const muscleGroups = useMemo(() => {
     const set = new Set<string>();
-    for (const e of exercises) {
+    for (const e of uniqueExercises) {
       if (equipmentFilter && e.equipment !== equipmentFilter) continue;
       if (!coincideTexto(e, busqueda)) continue;
       if (e.muscle_group) set.add(e.muscle_group);
@@ -114,11 +127,11 @@ export function ExerciseLibraryPage() {
     return Array.from(set).toSorted((a, b) =>
       muscleGroupLabel(a, t).localeCompare(muscleGroupLabel(b, t)),
     );
-  }, [exercises, equipmentFilter, busqueda, muscleFilter, coincideTexto, t]);
+  }, [uniqueExercises, equipmentFilter, busqueda, muscleFilter, coincideTexto, t]);
 
   const equipments = useMemo(() => {
     const set = new Set<string>();
-    for (const e of exercises) {
+    for (const e of uniqueExercises) {
       if (muscleFilter && e.muscle_group !== muscleFilter) continue;
       if (!coincideTexto(e, busqueda)) continue;
       if (e.equipment) set.add(e.equipment);
@@ -127,15 +140,15 @@ export function ExerciseLibraryPage() {
     return Array.from(set).toSorted((a, b) =>
       equipmentLabel(a, t).localeCompare(equipmentLabel(b, t)),
     );
-  }, [exercises, muscleFilter, busqueda, equipmentFilter, coincideTexto, t]);
+  }, [uniqueExercises, muscleFilter, busqueda, equipmentFilter, coincideTexto, t]);
 
   const filtered = useMemo(() => {
-    return exercises.filter((e) => {
+    return uniqueExercises.filter((e) => {
       if (muscleFilter && e.muscle_group !== muscleFilter) return false;
       if (equipmentFilter && e.equipment !== equipmentFilter) return false;
       return coincideTexto(e, busqueda);
     });
-  }, [exercises, busqueda, muscleFilter, equipmentFilter, coincideTexto]);
+  }, [uniqueExercises, busqueda, muscleFilter, equipmentFilter, coincideTexto]);
 
   // Virtualización de la lista.
   //

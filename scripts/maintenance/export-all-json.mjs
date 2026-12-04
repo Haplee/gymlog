@@ -139,10 +139,6 @@ async function main() {
       supabase.from('cardio_sessions').select('*').eq('user_id', USER_ID).order('started_at', { ascending: false })
     );
 
-    const aiCoachMemory = await fetchAllPaginated(
-      supabase.from('ai_coach_memory').select('*').eq('user_id', USER_ID).order('created_at', { ascending: false })
-    );
-
     // ============================================
     // FORMATEO LEGIBLE Y ESTRUCTURADO
     // ============================================
@@ -288,7 +284,6 @@ async function main() {
       })),
       bodyMeasurements,
       cardioSessions,
-      aiCoachMemory,
       workouts: cleanWorkouts
     };
 

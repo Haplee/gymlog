@@ -52,6 +52,8 @@ export function useProgressPhotos() {
     enabled: !!user?.id,
     staleTime: 1000 * 60 * 45, // 45 min (signed URLs expiran en 1h)
     refetchOnWindowFocus: true, // Refresca URLs al volver a la pestaña
+    throwOnError: false, // No lanzar errores en render; manejo manual en UI
+    retry: 1, // Solo un reintento para errores de red
   });
 }
 

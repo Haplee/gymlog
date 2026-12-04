@@ -34,13 +34,13 @@ export default defineConfig([
     },
     rules: {
       // Accesibilidad
-      'jsx-a11y/alt-text': 'warn',
+      'jsx-a11y/alt-text': 'error',
       'jsx-a11y/aria-props': 'error',
       'jsx-a11y/aria-proptypes': 'error',
       'jsx-a11y/aria-unsupported-elements': 'error',
       'jsx-a11y/role-has-required-aria-props': 'error',
-      'jsx-a11y/interactive-supports-focus': 'warn',
-      'jsx-a11y/click-events-have-key-events': 'warn',
+      'jsx-a11y/interactive-supports-focus': 'error',
+      'jsx-a11y/click-events-have-key-events': 'error',
       'jsx-a11y/no-noninteractive-element-interactions': 'warn',
 
       // Console — solo warn/error en producción

@@ -4,7 +4,7 @@ import { useQuery } from '@tanstack/react-query';
 import { m } from 'framer-motion';
 import { tapSet, completeSet, startTimer } from '@shared/lib/haptics';
 import { formatWeightInput } from '@shared/lib/weight';
-import { Check, ChevronDown, Dumbbell, IconDumbbell } from '@shared/components/icons';
+import { Check, ChevronDown, Dumbbell, IconDumbbell, Flame } from '@shared/components/icons';
 import { InputNumber } from '@shared/components/ui/InputNumber';
 import { fetchLastExerciseSets } from '@shared/api/queries';
 import { WorkTimer } from '@features/workout/components/WorkTimer';
@@ -82,6 +82,7 @@ interface SetRowProps {
       durationSeconds?: string;
       loadType?: string;
     }) => void;
+    pickedIndex?: number | null;
   };
 }
 
@@ -95,6 +96,7 @@ const SetRow = memo(function SetRow({ set: s, index: i, ctx }: SetRowProps) {
   const rowError = ctx.setErrors[i];
   const modo: 'reps' | 'time' = Number(s.durationSeconds) > 0 && !s.reps ? 'time' : 'reps';
   const currentRPE = s.rpe ? Number(s.rpe) : null;
+  const isNextSet = ctx.pickedIndex !== null && ctx.pickedIndex === i;
 
   const handleWeightChange = (val: string) => {
     const cleanForParse = val.replace(',', '.');
@@ -162,6 +164,28 @@ const SetRow = memo(function SetRow({ set: s, index: i, ctx }: SetRowProps) {
     </span>
   ) : null;
 
+  // Selector W (calentamiento) - solo visible si showWarmupSets está activo
+  const warmupToggle = ctx.showWarmupSets ? (
+    <button
+      type="button"
+      onClick={() => ctx.updateSet(i, { isWarmup: !s.isWarmup })}
+      aria-label={s.isWarmup ? ctx.t('workout.set_as_work') : ctx.t('workout.set_as_warmup')}
+      aria-pressed={s.isWarmup}
+      className={[
+        'flex min-h-[36px] min-w-[36px] items-center justify-center rounded-md flex-shrink-0',
+        'transition-transform active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed',
+        s.isWarmup
+          ? 'bg-warning/20 text-warning border border-warning/30'
+          : 'bg-surface-2 text-fg-subtle hover:bg-surface-3',
+        s.completed ? 'opacity-50 cursor-not-allowed' : '',
+      ].join(' ')}
+      disabled={s.completed}
+    >
+      <Flame className="h-3.5 w-3.5" aria-hidden="true" />
+      <span className="label-caps ml-1 text-[9px] font-bold">{s.isWarmup ? 'W' : ''}</span>
+    </button>
+  ) : null;
+
   const setTypeBadge =
     s.setType && s.setType !== 'normal' ? (
       <span className="label-caps rounded-sm bg-accent/15 px-2 py-0.5 text-accent border border-accent/30">
@@ -183,9 +207,10 @@ const SetRow = memo(function SetRow({ set: s, index: i, ctx }: SetRowProps) {
       key={s.id ?? `row-${i}`}
       className={`flex flex-col w-full gap-1.5 px-3 py-2 rounded-lg transition-colors ${
         rowError ? 'bg-error/5 border border-error/20' : warmupRowClass
-      }`}
+      } ${isNextSet ? 'ring-2 ring-accent/50 bg-accent/5' : ''}`}
       data-index={i}
       data-completed={s.completed}
+      data-next-set={isNextSet}
       data-testid={`set-row-${i}`}
     >
       {/* FILA PRINCIPAL: Nº | PESO | REPS/TIEMPO | BADGES | ✓ */}
@@ -278,7 +303,9 @@ const SetRow = memo(function SetRow({ set: s, index: i, ctx }: SetRowProps) {
           className={[
             'flex min-h-[48px] min-w-[48px] items-center justify-center rounded-md flex-shrink-0',
             'transition-transform active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed',
-            s.completed ? 'bg-success text-fg-inverse cursor-default' : 'bg-accent text-accent-fg',
+            s.completed
+              ? 'bg-success text-fg-inverse cursor-default ring-2 ring-success/30'
+              : 'bg-surface-2 text-fg-subtle hover:bg-surface-3 hover:text-fg',
           ].join(' ')}
         >
           <Check className="h-5 w-5" strokeWidth={3} />
@@ -295,7 +322,7 @@ const SetRow = memo(function SetRow({ set: s, index: i, ctx }: SetRowProps) {
         </button>
       </div>
 
-      {/* FILA RPE — selector compacto 5-10 */}
+      {/* FILA RPE — selector compacto 5-10 + selector W (calentamiento) */}
       <div className="flex w-full max-w-full items-center gap-1 overflow-hidden">
         <span className="label-caps text-fg-subtle flex-shrink-0 whitespace-nowrap">
           {ctx.t('workout.rpe')}
@@ -325,6 +352,7 @@ const SetRow = memo(function SetRow({ set: s, index: i, ctx }: SetRowProps) {
             </button>
           ))}
         </div>
+        {warmupToggle}
       </div>
     </div>
   );
@@ -473,6 +501,7 @@ export const WorkoutSetList = memo(function WorkoutSetList({
     lastSet,
     totalSets: sets.length,
     onAddNextSet,
+    pickedIndex,
   };
 
   return (

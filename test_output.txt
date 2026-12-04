@@ -1,0 +1,15 @@
+[31;1mC:\Users\franc\proyectos\apps\gymlog\node_modules\.bin\vitest:2[0m
+[31;1mbasedir=$(dirname "$(echo "$0" | sed -e 's,\\,/,g')")[0m
+[31;1m          ^^^^^^^[0m
+[31;1m[0m
+[31;1mSyntaxError: missing ) after argument list[0m
+[31;1m    at wrapSafe (node:internal/modules/cjs/loader:1900:18)[0m
+[31;1m    at Module._compile (node:internal/modules/cjs/loader:1942:20)[0m
+[31;1m    at Object..js (node:internal/modules/cjs/loader:2108:10)[0m
+[31;1m    at Module.load (node:internal/modules/cjs/loader:1690:32)[0m
+[31;1m    at Module._load (node:internal/modules/cjs/loader:1480:12)[0m
+[31;1m    at wrapModuleLoad (node:internal/modules/cjs/loader:261:19)[0m
+[31;1m    at Module.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:171:5)[0m
+[31;1m    at node:internal/main/run_main_module:33:47[0m
+[31;1m[0m
+[31;1mNode.js v26.13.0[0m

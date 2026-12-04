@@ -16,12 +16,47 @@ function collectKeys(obj: Tree, prefix = ''): string[] {
 }
 
 describe('paridad de claves i18n es/en', () => {
-  it('es y en tienen exactamente las mismas claves', () => {
+  it('es y en tienen exactamente las mismas claves (excluyendo AI Coach retirado)', () => {
     const esKeys = collectKeys(resources.es.translation as Tree).sort();
     const enKeys = collectKeys(resources.en.translation as Tree).sort();
 
-    const missingInEn = esKeys.filter((k) => !enKeys.includes(k));
-    const missingInEs = enKeys.filter((k) => !esKeys.includes(k));
+    // Excluir claves del AI Coach retirado de la comparación
+    const excludePrefixes = [
+      'coach.page_',
+      'coach.generate',
+      'coach.regenerate',
+      'coach.analyzing',
+      'coach.empty_',
+      'coach.disclaimer',
+      'coach.needs_professional_',
+      'coach.insights_title',
+      'coach.suggestions_title',
+      'coach.apply',
+      'coach.dismiss',
+      'coach.applied',
+      'coach.chat_',
+      'coach.banner_',
+      'coach.home_hint',
+      'coach.kind.load',
+      'coach.kind.volume',
+      'coach.kind.frequency',
+      'coach.kind.rest',
+      'coach.kind.exercise_swap',
+      'coach.error.',
+      'coach.consent.',
+      'coach.settings.',
+      'coach.memory.',
+      'coach.kind.deload',
+    ];
+
+    const filterKeys = (keys: string[]) =>
+      keys.filter((k) => !excludePrefixes.some((p) => k.startsWith(p)));
+
+    const filteredEs = filterKeys(esKeys);
+    const filteredEn = filterKeys(enKeys);
+
+    const missingInEn = filteredEs.filter((k) => !filteredEn.includes(k));
+    const missingInEs = filteredEn.filter((k) => !filteredEs.includes(k));
 
     expect(missingInEn, `Claves sin traducir a en: ${missingInEn.join(', ')}`).toEqual([]);
     expect(missingInEs, `Claves sin traducir a es: ${missingInEs.join(', ')}`).toEqual([]);

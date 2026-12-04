@@ -87,25 +87,23 @@ describe('fetchAccountSnapshot', () => {
     expect(muscleCalls[0]?.values).toEqual(['ex-1', 'ex-2']);
   });
 
-  it('incluye las tablas del entrenador cuando existen', async () => {
-    mocks.rows.ai_coach_messages = [{ id: 'msg-1', user_id: 'user-1' }];
-    mocks.rows.ai_coach_memory = [{ id: 'mem-1', user_id: 'user-1' }];
+  it('incluye las tablas de análisis cuando existen', async () => {
+    mocks.rows.lift_analyses = [{ id: 'la-1', user_id: 'user-1' }];
 
     const snapshot = await fetchAccountSnapshot(user);
 
-    expect(snapshot.tables.ai_coach_messages).toHaveLength(1);
-    expect(snapshot.tables.ai_coach_memory).toHaveLength(1);
+    expect(snapshot.tables.lift_analyses).toHaveLength(1);
     expect(snapshot.errors).toEqual({});
   });
 
   it('anota una tabla opcional que falla y sigue exportando el resto', async () => {
     mocks.rows.profiles = [{ id: 'user-1' }];
-    mocks.failTables.add('ai_coach_usage');
+    mocks.failTables.add('lift_analyses');
 
     const snapshot = await fetchAccountSnapshot(user);
 
     expect(snapshot.tables.profiles).toHaveLength(1);
-    expect(snapshot.errors?.ai_coach_usage).toContain('ai_coach_usage');
+    expect(snapshot.errors?.lift_analyses).toContain('lift_analyses');
   });
 
   it('aborta si falla una tabla obligatoria', async () => {

@@ -487,6 +487,7 @@ export function ExerciseSelector({
         <div
           id={listId}
           role="listbox"
+          tabIndex={0}
           aria-label={t('workout.select_exercise')}
           className="mt-2 min-h-0 flex-1 overflow-y-auto overscroll-contain bg-surface rounded-card pb-[calc(var(--bottom-nav-height,52px)+env(safe-area-inset-bottom)+1rem)]"
         >
@@ -499,6 +500,7 @@ export function ExerciseSelector({
               <div
                 id={listId}
                 role="listbox"
+                tabIndex={0}
                 aria-label={t('workout.select_exercise')}
                 className="relative z-50 mt-1.5 overflow-y-auto rounded-card bg-surface min-h-0 pb-[calc(var(--bottom-nav-height,52px)+env(safe-area-inset-bottom)+1rem)]"
                 style={{ maxHeight: DROPDOWN_MAX_HEIGHT }}

@@ -179,6 +179,70 @@ describe('workoutOutbox — persistencia y flush', () => {
     expect(await countPendingWorkouts(TEST_USER_ID)).toBe(0);
   });
 
+  it('dos flush concurrentes con un ejercicio custom resuelven y envían una sola vez', async () => {
+    const { enqueueWorkout, flushWorkoutOutbox, countPendingWorkouts } = await loadOutbox();
+    rpcMock.mockImplementation(
+      () => new Promise((resolve) => setTimeout(() => resolve({ error: null }), 20)),
+    );
+
+    await enqueueWorkout(
+      makeEntry({
+        id: 'custom-concurrente',
+        exerciseId: null,
+        customExerciseName: 'Press banca',
+        customMuscleGroup: 'Pecho',
+      }),
+    );
+
+    const [uno, dos] = await Promise.all([
+      flushWorkoutOutbox(TEST_USER_ID),
+      flushWorkoutOutbox(TEST_USER_ID),
+    ]);
+
+    expect(resolveExerciseMock).toHaveBeenCalledTimes(1);
+    expect(rpcMock).toHaveBeenCalledTimes(1);
+    expect(rpcMock.mock.calls[0][1].p_client_id).toBe('custom-concurrente');
+    expect(uno).toBe(1);
+    expect(dos).toBe(1);
+    expect(await countPendingWorkouts(TEST_USER_ID)).toBe(0);
+  });
+
+  it('respuesta perdida: el reintento reutiliza la clave y deja un solo entreno en BD', async () => {
+    const { enqueueWorkout, flushWorkoutOutbox, getPendingWorkouts, countPendingWorkouts } =
+      await loadOutbox();
+
+    // Servidor simulado: upsert por `p_client_id`. El primer envío se escribe
+    // pero la respuesta se pierde; el reintento debe reconocer la misma clave.
+    const server = new Map<string, unknown>();
+    rpcMock.mockImplementation((_fn: string, params: { p_client_id: string }) => {
+      server.set(params.p_client_id, params);
+      if (rpcMock.mock.calls.length === 1) {
+        return Promise.reject(new Error('Failed to fetch'));
+      }
+      return Promise.resolve({ error: null });
+    });
+
+    await enqueueWorkout(
+      makeEntry({
+        id: 'respuesta-perdida-custom',
+        exerciseId: null,
+        customExerciseName: 'Remo gironda',
+        customMuscleGroup: 'Espalda',
+      }),
+    );
+    expect(await flushWorkoutOutbox(TEST_USER_ID)).toBe(0);
+    const [pendiente] = await getPendingWorkouts(TEST_USER_ID);
+    await enqueueWorkout({ ...pendiente, nextAttemptAt: undefined });
+    expect(await flushWorkoutOutbox(TEST_USER_ID)).toBe(1);
+
+    expect(rpcMock.mock.calls.map((c) => c[1].p_client_id)).toEqual([
+      'respuesta-perdida-custom',
+      'respuesta-perdida-custom',
+    ]);
+    expect(server.size).toBe(1);
+    expect(await countPendingWorkouts(TEST_USER_ID)).toBe(0);
+  });
+
   it('recoge lo encolado mientras el flush estaba en vuelo', async () => {
     const { enqueueWorkout, flushWorkoutOutbox, countPendingWorkouts } = await loadOutbox();
     rpcMock.mockImplementation(

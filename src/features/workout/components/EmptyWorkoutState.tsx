@@ -60,6 +60,7 @@ interface RoutineExerciseItemProps {
 }
 
 function RoutineExerciseItem({ exercise, index, onClick, hasHistory }: RoutineExerciseItemProps) {
+  const { t } = useTranslation();
   const repsText =
     exercise.sets && exercise.reps ? `${exercise.sets} × ${exercise.reps}` : (exercise.reps ?? '—');
 
@@ -76,8 +77,11 @@ function RoutineExerciseItem({ exercise, index, onClick, hasHistory }: RoutineEx
         </span>
         <span className="text-fg font-medium truncate min-w-0">{exercise.name}</span>
         {hasHistory && (
-          <span className="label-caps px-1.5 py-0.5 rounded-xs bg-accent/15 text-accent border border-accent/30">
-            Historial
+          <span
+            className="flex-shrink-0 px-1.5 py-0.5 rounded-xs bg-accent/15 text-accent border border-accent/30 text-[10px] font-semibold leading-none whitespace-nowrap"
+            aria-label={t('workout.history_available')}
+          >
+            {t('workout.history_badge_short')}
           </span>
         )}
       </div>
@@ -415,6 +419,7 @@ export function EmptyWorkoutState({
             aria-expanded={showSearch && searchResults.length > 0}
             aria-controls="exercise-search-results"
             autoComplete="off"
+            autoFocus={false}
           />
           {searchQuery && (
             <button

@@ -43,14 +43,7 @@ const REQUIRED_USER_TABLES = [
  * entrenador se retiró y sus tablas se limpiaron). Su ausencia no puede impedir
  * exportar el resto; se anota en `errors` para que quede a la vista.
  */
-const OPTIONAL_USER_TABLES = [
-  'lift_analyses',
-  'ai_coach_memory',
-  'ai_coach_messages',
-  'ai_coach_suggestions',
-  'ai_coach_usage',
-  'ai_coach_audit',
-] as const;
+const OPTIONAL_USER_TABLES = ['lift_analyses'] as const;
 
 interface QueryResult {
   data: unknown[] | null;
@@ -164,14 +157,7 @@ export const DATA_CATEGORY_TABLES = {
     'exercise_progression',
     'progression_log',
   ],
-  coach: [
-    'lift_analyses',
-    'ai_coach_memory',
-    'ai_coach_messages',
-    'ai_coach_suggestions',
-    'ai_coach_usage',
-    'ai_coach_audit',
-  ],
+  analysis: ['lift_analyses'],
   devices: ['push_tokens'],
 } as const satisfies Record<string, readonly string[]>;
 

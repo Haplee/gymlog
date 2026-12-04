@@ -1,4 +1,4 @@
-import { useEffect, useCallback } from 'react';
+import { useEffect, useCallback, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { m } from 'framer-motion';
@@ -14,19 +14,9 @@ import { CardioTypeIcon } from '@shared/components/CardioIcons';
 import { impact, ImpactStyle } from '@shared/lib/haptics';
 import { SectionHeader } from '@shared/components/ui';
 import { ActiveSessionCard } from '@features/cardio/components/ActiveSessionCard';
-import { WeeklyStats } from '@features/cardio/components/WeeklyStats';
 import { SessionHistoryItem } from '@features/cardio/components/SessionHistoryItem';
 
-const CARDIO_TYPES: CardioType[] = [
-  'running',
-  'cycling',
-  'walking',
-  'rowing',
-  'swimming',
-  'elliptical',
-  'jump_rope',
-  'other',
-];
+const MAIN_CARDIO_TYPES: CardioType[] = ['running', 'cycling', 'swimming', 'other', 'jump_rope'];
 
 export function CardioPage() {
   const { t } = useTranslation();
@@ -34,6 +24,7 @@ export function CardioPage() {
   const user = useAuthStore((s) => s.user);
   const isActive = useCardioStore((s) => s.isActive);
   const activeType = useCardioStore((s) => s.activeType);
+  const startedAt = useCardioStore((s) => s.startedAt);
   const sessions = useCardioStore((s) => s.sessions);
   const startSession = useCardioStore((s) => s.startSession);
   const deleteSession = useCardioStore((s) => s.deleteSession);
@@ -53,32 +44,65 @@ export function CardioPage() {
     [isActive, startSession],
   );
 
+  // KPI time: use useState + useEffect with interval to avoid impure Date.now() in render
+  const [currentTime, setCurrentTime] = useState(() => {
+    if (!isActive || !startedAt) return 0;
+    return Date.now() - new Date(startedAt).getTime();
+  });
+
+  useEffect(() => {
+    if (!isActive || !startedAt) {
+      return;
+    }
+    const start = new Date(startedAt).getTime();
+    const update = () => setCurrentTime(Date.now() - start);
+    const id = setInterval(update, 1000);
+    update(); // initial sync
+    return () => clearInterval(id);
+  }, [isActive, startedAt]);
+
+  const currentTimeFormatted = useMemo(() => {
+    if (currentTime === 0) return '0:00';
+    const total = currentTime;
+    const mins = Math.floor(total / 60000);
+    const secs = Math.floor((total % 60000) / 1000);
+    return `${mins}:${secs.toString().padStart(2, '0')}`;
+  }, [currentTime]);
+
   return (
     <Layout>
-      <WeeklyStats sessions={sessions} />
+      {/* Fila KPI: SESIONES / TIEMPO / DISTANCIA sin tarjeta */}
+      <div className="mb-4 grid grid-cols-3 gap-2 text-center">
+        <div className="flex flex-col items-center gap-1 px-2 py-2 rounded-md bg-surface border border-line">
+          <span className="label-caps text-[10px] text-fg-subtle">{t('cardio.kpi_sessions')}</span>
+          <span className="font-display font-bold text-lg text-fg tabular-nums">
+            {sessions.length}
+          </span>
+        </div>
+        <div className="flex flex-col items-center gap-1 px-2 py-2 rounded-md bg-surface border border-line">
+          <span className="label-caps text-[10px] text-fg-subtle">{t('cardio.kpi_time')}</span>
+          <span className="font-display font-bold text-lg text-fg tabular-nums">
+            {isActive ? currentTimeFormatted : sessions.reduce((sum, s) => sum + s.duration, 0)}
+          </span>
+        </div>
+        <div className="flex flex-col items-center gap-1 px-2 py-2 rounded-md bg-surface border border-line">
+          <span className="label-caps text-[10px] text-fg-subtle">{t('cardio.kpi_distance')}</span>
+          <span className="font-display font-bold text-lg text-fg tabular-nums">
+            {sessions.reduce((sum, s) => sum + (s.distance ?? 0), 0).toFixed(1)}
+          </span>
+        </div>
+      </div>
 
-      {/* Rejilla de 4×2 en vez de fila con scroll horizontal.
-          El carrusel dejaba tres tipos fuera de pantalla y, peor, cortaba el
-          quinto por la mitad: parecía un fallo de maqueta más que una invitación
-          a deslizar, y nada indicaba que hubiera más. Los ocho tipos entran
-          justos en dos filas, así que se ven todos de una vez.
-          Se mantiene visible durante la sesión para que el tipo activo quede
-          señalado; los demás se desactivan (cambiar de tipo a mitad de sesión no
-          es una función que exista). */}
+      {/* 5 tipos principales en fila (mockup): CORRER·BICI·NADAR·MONTAÑA·HIIT */}
       <m.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} className="mb-6">
-        {/* La rejilla abría la pantalla sin nada que dijera qué hace tocarla:
-            ocho iconos sin rótulo de sección, sin estado seleccionado y sin
-            botón de empezar. Tocar uno arranca el cronómetro al instante, y eso
-            no se adivina. El rótulo lo dice, y con la sesión ya en marcha pasa a
-            decir cuál está corriendo. */}
         <SectionHeader
           title={isActive ? t('cardio.recording') : t('cardio.pick_activity')}
           subtitle={
             isActive && activeType ? CARDIO_LABELS[activeType] : t('cardio.pick_activity_help')
           }
         />
-        <div className="grid grid-cols-4 gap-x-2 gap-y-4">
-          {CARDIO_TYPES.map((type) => {
+        <div className="grid grid-cols-5 gap-x-2 gap-y-4">
+          {MAIN_CARDIO_TYPES.map((type) => {
             const selected = isActive && activeType === type;
             return (
               <button

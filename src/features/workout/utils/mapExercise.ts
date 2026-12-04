@@ -44,5 +44,15 @@ export function mapExerciseDbExercise(raw: RawExercise): CatalogExercise {
 }
 
 export function mapExerciseDbList(list: RawExercise[]): CatalogExercise[] {
-  return list.map(mapExerciseDbExercise);
+  const seen = new Set<string>();
+  const result: CatalogExercise[] = [];
+  for (const raw of list) {
+    const mapped = mapExerciseDbExercise(raw);
+    const key = mapped.name.toLowerCase().trim();
+    if (!seen.has(key)) {
+      seen.add(key);
+      result.push(mapped);
+    }
+  }
+  return result;
 }

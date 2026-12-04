@@ -1,7 +1,7 @@
 import { ResumeWorkoutBanner } from '@features/workout/components/ResumeWorkoutBanner';
 import { WeeklyWeightPrompt } from '@features/workout/components/WeeklyWeightPrompt';
 import { useEffect, useState, useCallback, useMemo } from 'react';
-import { useNavigate } from 'react-router';
+import { useNavigate, useSearchParams } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { m, AnimatePresence } from 'framer-motion';
@@ -41,8 +41,6 @@ import { SessionRatingSheet } from '@features/workout/components/SessionRatingSh
 import { WorkoutActionBar } from '@features/workout/components/WorkoutActionBar';
 import { LastSessionCard } from '@features/workout/components/LastSessionCard';
 import { HealthMetricsCard } from '@features/wearables/components/HealthMetricsCard';
-import { CoachSuggestionBanner } from '@features/coach/components/CoachSuggestionBanner';
-import { CoachHomeCard } from '@features/coach/components/CoachHomeCard';
 import { NextSessionCard } from '@features/stats/components/NextSessionCard';
 import { useExerciseAdvice } from '@features/stats/hooks/useExerciseAdvice';
 import { useExerciseRepRange } from '@shared/hooks/useExerciseRepRange';
@@ -83,6 +81,7 @@ const containerVariants = {
 
 export function WorkoutPage() {
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
   const { t } = useTranslation();
   const queryClient = useQueryClient();
   const user = useAuthStore((s) => s.user);
@@ -203,6 +202,28 @@ export function WorkoutPage() {
     staleTime: 1000 * 60 * 5,
   });
 
+  // Handle exercise selection from query param (?exercise=exerciseId or ?exerciseName=name)
+  useEffect(() => {
+    const exerciseId = searchParams.get('exercise');
+    const exerciseName = searchParams.get('exerciseName');
+    if (exerciseId && exercises.length > 0) {
+      const matched = exercises.find((e) => e.id === exerciseId);
+      if (matched) {
+        setActiveExercise(matched.id);
+        // Clear query param after using it to avoid re-triggering on reload
+        navigate('/', { replace: true });
+      }
+    } else if (exerciseName && exercises.length > 0) {
+      const matched = exercises.find(
+        (e) => e.name.trim().toLowerCase() === exerciseName.trim().toLowerCase(),
+      );
+      if (matched) {
+        setActiveExercise(matched.id);
+        navigate('/', { replace: true });
+      }
+    }
+  }, [searchParams, exercises, setActiveExercise, navigate]);
+
   const { data: personalRecordsList = [] } = useQuery({
     queryKey: ['personalRecords', user?.id],
     queryFn: () => fetchPersonalRecords(user?.id ?? ''),
@@ -232,18 +253,16 @@ export function WorkoutPage() {
   /**
    * Si el contexto está desplegado.
    *
-   * Va **derivado** y no en un efecto: por defecto abierto mientras no haya una
-   * serie hecha y plegado en cuanto la hay, con lo que el cambio de ejercicio lo
-   * reabre solo (otra decisión de peso, otra clave). Lo único que se guarda es
-   * la decisión explícita del usuario, y solo vale para el ejercicio en el que
-   * la tomó.
+   * Por defecto **colapsado** para que la primera serie quede visible sin scroll.
+   * Se expande automáticamente solo si no hay series hechas Y no hay ejercicio activo,
+   * o si el usuario lo expande manualmente.
    */
   const [contextoManual, setContextoManual] = useState<{ ex: string | null; abierto: boolean }>({
     ex: null,
-    abierto: true,
+    abierto: false,
   });
   const contextoAbierto =
-    contextoManual.ex === (activeExerciseId ?? null) ? contextoManual.abierto : !haySerieHecha;
+    contextoManual.ex === (activeExerciseId ?? null) ? contextoManual.abierto : false;
   const abrirContexto = (abierto: boolean) =>
     setContextoManual({ ex: activeExerciseId ?? null, abierto });
   const { data: lastWorkoutPage } = useQuery({
@@ -863,9 +882,6 @@ export function WorkoutPage() {
         {completed && <WorkoutSavedCard summary={completed} onDismiss={() => setCompleted(null)} />}
       </AnimatePresence>
 
-      {/* Solo aparece si se ha llegado aquí desde «Aplicar» en el entrenador. */}
-      <CoachSuggestionBanner />
-
       {/* Con sesión en marcha la pantalla es para entrenar: el recordatorio
           semanal de peso puede esperar a que se guarde. La tarjeta de salud del
           wearable ya era solo-reposo por el mismo motivo. */}
@@ -1127,11 +1143,6 @@ export function WorkoutPage() {
       </AnimatePresence>
 
       <RestTimer />
-
-      {/* Atajo al entrenador IA, solo en reposo: con la sesión en marcha la
-          pantalla es para anotar series, no para irse a otra pantalla. Se
-          esconde solo si el entrenador está apagado. */}
-      {isIdle && <CoachHomeCard />}
 
       {/* Resumen de salud del wearable (glanceable), debajo del temporizador de
           descanso. Solo en reposo y si hay datos. Pulsable -> detalle en /wearables. */}

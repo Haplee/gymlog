@@ -31,8 +31,9 @@ export function SessionHistoryItem({
       {/* Fila en línea: icono de la actividad a la izquierda, texto en el
           centro y el dato duro a la derecha. Es el mismo esqueleto que el resto
           de listas de la app; sin el icono esta era la única cuyas filas
-          empezaban con el texto pegado al borde. */}
-      <div className="hairline-separator flex items-center gap-3 py-3">
+          empezaban con el texto pegado al borde.
+          Separador punteado (hairline-separator) entre items según mockup. */}
+      <div className="hairline-separator flex items-center gap-3 py-3 border-b border-dashed border-line/30 last:border-0">
         <span className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full bg-surface-2 text-fg-muted">
           <CardioTypeIcon type={session.type} className="w-4 h-4" />
         </span>
