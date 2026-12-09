@@ -1,0 +1,2 @@
+import{d as t}from"./framer-BrQxyYwP.js";import"./vendor-react-DYFprjaW.js";(function(){try{var e=typeof globalThis<"u"?globalThis:typeof window<"u"?window:typeof global<"u"?global:typeof self<"u"?self:{},d=new e.Error().stack;d&&(e._sentryDebugIds=e._sentryDebugIds||{},e._sentryDebugIds[d]="e0ec7ef2-f1b8-475d-90d3-8d414a6547a1",e._sentryDebugIdIdentifier="sentry-dbid-e0ec7ef2-f1b8-475d-90d3-8d414a6547a1")}catch{}})();export{t as default};
+//# sourceMappingURL=motionFeatures-C_RYixvX.js.map

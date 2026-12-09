@@ -1,0 +1,2 @@
+import{W as a}from"./capacitor-D1NQNnBI.js";(function(){try{var e=typeof globalThis<"u"?globalThis:typeof window<"u"?window:typeof global<"u"?global:typeof self<"u"?self:{},n=new e.Error().stack;n&&(e._sentryDebugIds=e._sentryDebugIds||{},e._sentryDebugIds[n]="fcea8c5a-4900-409b-a7a6-b6daeca0e3ff",e._sentryDebugIdIdentifier="sentry-dbid-fcea8c5a-4900-409b-a7a6-b6daeca0e3ff")}catch{}})();class f extends a{async show(n){}async hide(n){}}export{f as SplashScreenWeb};
+//# sourceMappingURL=web-DHw1oMpS.js.map

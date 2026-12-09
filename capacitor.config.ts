@@ -8,6 +8,7 @@ const config: CapacitorConfig = {
   server: {
     androidScheme: 'https',
   },
+  // SPM por defecto: todos los plugins (incl. @sentry/capacitor) tienen Package.swift
   ios: {
     // La app gestiona los safe-area insets vía env(safe-area-inset-*); evitamos
     // que el WKWebView añada su propio inset y duplique el espaciado.
