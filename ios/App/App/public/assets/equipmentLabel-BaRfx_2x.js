@@ -1,2 +1,0 @@
-import{j as n}from"./Layout-O3-WatBH.js";(function(){try{var e=typeof globalThis<"u"?globalThis:typeof window<"u"?window:typeof global<"u"?global:typeof self<"u"?self:{},a=new e.Error().stack;a&&(e._sentryDebugIds=e._sentryDebugIds||{},e._sentryDebugIds[a]="8aa00f41-5e65-4cfc-a7ac-d88f4a30468b",e._sentryDebugIdIdentifier="sentry-dbid-8aa00f41-5e65-4cfc-a7ac-d88f4a30468b")}catch{}})();function d(e,a){return e?a(`equipment.${n(e)}`,{defaultValue:e}):""}export{d as e};
-//# sourceMappingURL=equipmentLabel-BaRfx_2x.js.map

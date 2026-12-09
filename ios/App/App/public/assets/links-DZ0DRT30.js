@@ -1,2 +1,0 @@
-(function(){try{var d=typeof globalThis<"u"?globalThis:typeof window<"u"?window:typeof global<"u"?global:typeof self<"u"?self:{},e=new d.Error().stack;e&&(d._sentryDebugIds=d._sentryDebugIds||{},d._sentryDebugIds[e]="7fcd3a7f-350f-4a52-bd94-62611385a40d",d._sentryDebugIdIdentifier="sentry-dbid-7fcd3a7f-350f-4a52-bd94-62611385a40d")}catch{}})();const o="https://gymlog.dpdns.org/download/gymlog.apk";export{o as A};
-//# sourceMappingURL=links-DZ0DRT30.js.map
