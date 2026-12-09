@@ -985,10 +985,10 @@ export type Database = {
           rir: number | null;
           rpe: number | null;
           set_num: number;
-          set_type: string;
+          set_type: 'normal' | 'dropset' | 'rest_pause' | 'amrap' | 'bilbo';
           weight: number;
           workout_id: string;
-          block_type: 'strength' | 'amrap' | 'circuit' | 'interval_run' | 'timed_test';
+          block_type: 'strength' | 'amrap' | 'circuit' | 'interval_run' | 'timed_test' | 'bilbo';
           block_index: number;
           round_index: number;
           target_duration_seconds: number | null;
@@ -1010,10 +1010,10 @@ export type Database = {
           rir?: number | null;
           rpe?: number | null;
           set_num: number;
-          set_type?: string;
+          set_type?: 'normal' | 'dropset' | 'rest_pause' | 'amrap' | 'bilbo';
           weight: number;
           workout_id: string;
-          block_type?: 'strength' | 'amrap' | 'circuit' | 'interval_run' | 'timed_test';
+          block_type?: 'strength' | 'amrap' | 'circuit' | 'interval_run' | 'timed_test' | 'bilbo';
           block_index?: number;
           round_index?: number;
           target_duration_seconds?: number | null;
@@ -1035,10 +1035,10 @@ export type Database = {
           rir?: number | null;
           rpe?: number | null;
           set_num?: number;
-          set_type?: string;
+          set_type?: 'normal' | 'dropset' | 'rest_pause' | 'amrap' | 'bilbo';
           weight?: number;
           workout_id?: string;
-          block_type?: 'strength' | 'amrap' | 'circuit' | 'interval_run' | 'timed_test';
+          block_type?: 'strength' | 'amrap' | 'circuit' | 'interval_run' | 'timed_test' | 'bilbo';
           block_index?: number;
           round_index?: number;
           target_duration_seconds?: number | null;
@@ -1060,6 +1060,60 @@ export type Database = {
             columns: ['workout_id'];
             isOneToOne: false;
             referencedRelation: 'workouts';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      bilbo_cycles: {
+        Row: {
+          id: string;
+          user_id: string;
+          exercise_id: string;
+          current_weight: number;
+          increment_kg: number;
+          cycle_reps_max: number;
+          cycle_started_at: string;
+          records_history: Json;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          user_id: string;
+          exercise_id: string;
+          current_weight: number;
+          increment_kg?: number;
+          cycle_reps_max?: number;
+          cycle_started_at?: string;
+          records_history?: Json;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          id?: string;
+          user_id?: string;
+          exercise_id?: string;
+          current_weight?: number;
+          increment_kg?: number;
+          cycle_reps_max?: number;
+          cycle_started_at?: string;
+          records_history?: Json;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'bilbo_cycles_exercise_id_fkey';
+            columns: ['exercise_id'];
+            isOneToOne: false;
+            referencedRelation: 'exercises';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'bilbo_cycles_user_id_fkey';
+            columns: ['user_id'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
             referencedColumns: ['id'];
           },
         ];

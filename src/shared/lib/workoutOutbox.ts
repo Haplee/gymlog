@@ -56,7 +56,7 @@ export interface OutboxSet {
   duration_seconds?: number;
   // Bloques híbridos (Fase 1). Se guardan crudos: la transformación a canónico
   // ocurre justo antes de la red, en `toRpcSets`, no al encolar.
-  block_type?: 'strength' | 'amrap' | 'circuit' | 'interval_run' | 'timed_test';
+  block_type?: 'strength' | 'amrap' | 'circuit' | 'interval_run' | 'timed_test' | 'bilbo';
   block_index?: number | null;
   round_index?: number | null;
   target_duration_seconds?: number | null;

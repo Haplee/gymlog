@@ -60,6 +60,7 @@ import {
 } from '@features/wearables/hooks/useWearableConnections';
 import { WorkoutSetList } from '@features/workout/components/WorkoutSetList';
 import { RoutineDayHeader } from '@features/workout/components/RoutineDayHeader';
+import { BilboCycleCard } from '@shared/components/BilboCycleCard';
 import { EmptyWorkoutState } from '@features/workout/components/EmptyWorkoutState';
 import { PlatesCalculator } from '@features/workout/components/PlatesCalculator';
 import {
@@ -1027,6 +1028,21 @@ export function WorkoutPage() {
                 exerciseName={selectedExercise.name}
                 loadType={(selectedExercise.load_type as LoadType | undefined) ?? 'external'}
                 equipment={selectedExercise.equipment}
+              />
+            )}
+
+            {selectedExercise && user?.id && (
+              <BilboCycleCard
+                exerciseId={selectedExercise.id}
+                exerciseName={selectedExercise.name}
+                known1RM={bestEstimate?.e1rm ?? null}
+                onProposeNext={(proposal) => {
+                  if (proposal.next_weight > 0) {
+                    toast.success(proposal.message);
+                  } else {
+                    toast.info(proposal.message);
+                  }
+                }}
               />
             )}
 

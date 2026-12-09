@@ -92,6 +92,12 @@ export function HybridBlockEditor({ onStart }: Props) {
             distanceMeters: toNumber(interval.distance) || null,
           })),
         };
+      default: {
+        // Exhaustiveness check: if type is not one of the known HybridEngineType values,
+        // TypeScript will error here if a new type is added to HybridEngineType but not handled here.
+        const _exhaustive: never = type;
+        throw new Error(`Unknown hybrid block type: ${_exhaustive}`);
+      }
     }
   };
 

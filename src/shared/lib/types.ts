@@ -46,12 +46,12 @@ export interface SetData {
   notes?: string;
   rpe?: string;
   rir?: string;
-  setType?: 'normal' | 'dropset' | 'rest_pause' | 'amrap';
+  setType?: 'normal' | 'dropset' | 'rest_pause' | 'amrap' | 'bilbo';
   completed?: boolean;
   loadType?: string;
   autofilled?: boolean;
   // Bloques híbridos (Fase 1)
-  blockType?: 'strength' | 'amrap' | 'circuit' | 'interval_run' | 'timed_test';
+  blockType?: 'strength' | 'amrap' | 'circuit' | 'interval_run' | 'timed_test' | 'bilbo';
   blockIndex?: number;
   roundIndex?: number;
   targetDurationSeconds?: number;
@@ -67,8 +67,8 @@ export interface SetData {
   stationIndex?: number;
 }
 
-/** Tipos de bloque híbrido */
-export type BlockType = 'strength' | 'amrap' | 'circuit' | 'interval_run' | 'timed_test';
+/** Tipos de bloque híbrido (incluye Bilbo) */
+export type BlockType = 'strength' | 'amrap' | 'circuit' | 'interval_run' | 'timed_test' | 'bilbo';
 
 /** WorkoutSet con campos híbridos (tipo base de BD ya los incluye) */
 export type WorkoutSetHybrid = WorkoutSet;
@@ -81,3 +81,56 @@ export type WorkoutWithHybrid = WorkoutWithSets & {
 
 /** Ejercicio con aliases e IDs externos (tipo base de BD ya los incluye) */
 export type ExerciseWithAliases = Exercise;
+
+/** Tipos de serie extendidos para incluir Bilbo */
+export type SetType = 'normal' | 'dropset' | 'rest_pause' | 'amrap' | 'bilbo';
+
+/** Ciclo Bilbo por usuario + ejercicio */
+export interface BilboCycle {
+  id: string;
+  user_id: string;
+  exercise_id: string;
+  current_weight: number;
+  increment_kg: number;
+  cycle_reps_max: number;
+  cycle_started_at: string;
+  records_history: BilboRecord[];
+  created_at: string;
+  updated_at: string;
+}
+
+/** Registro de récord dentro de un ciclo Bilbo */
+export interface BilboRecord {
+  weight: number;
+  reps: number;
+  estimated_1rm: number;
+  achieved_at: string;
+}
+
+/** Resultado de get_or_init_bilbo_cycle */
+export interface BilboCycleInit {
+  current_weight: number;
+  increment_kg: number;
+  cycle_reps_max: number;
+  records_history: BilboRecord[];
+  suggested_start_weight: number;
+  is_new_cycle: boolean;
+}
+
+/** Resultado de propose_next_bilbo_weight */
+export interface BilboProposal {
+  next_weight: number;
+  should_advance: boolean;
+  cycle_finished: boolean;
+  message: string;
+}
+
+/** Serie con flag bilbo (para UI) */
+export interface WorkoutSetWithBilbo extends WorkoutSetWithDetails {
+  is_bilbo: boolean;
+}
+
+/** Workout con flag bilbo */
+export interface WorkoutWithBilbo extends WorkoutWithSets {
+  has_bilbo_sets: boolean;
+}

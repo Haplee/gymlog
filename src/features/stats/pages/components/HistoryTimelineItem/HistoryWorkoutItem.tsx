@@ -2,6 +2,7 @@ import { useTranslation } from 'react-i18next';
 import { WorkoutMeta, WorkoutSetsSummary } from '@features/stats/components/HistoryRows';
 import type { WorkoutWithSets } from '@shared/lib/types';
 import { Edit, Repeat, Share } from '@shared/components/icons';
+import { BilboBadge } from '@shared/components/BilboBadge';
 
 interface WorkoutActionsProps {
   workout: WorkoutWithSets;
@@ -59,6 +60,8 @@ export function HistoryWorkoutItem({ variant, ...props }: HistoryWorkoutItemProp
     minute: '2-digit',
   });
 
+  const hasBilboSets = workout.sets.some((s) => s.set_type === 'bilbo' || s.block_type === 'bilbo');
+
   const content = (
     <>
       <div className="flex justify-between items-center mb-2">
@@ -70,6 +73,7 @@ export function HistoryWorkoutItem({ variant, ...props }: HistoryWorkoutItemProp
             <span className="text-2xs px-1.5 py-0.5 rounded-pill font-bold bg-surface-2 text-fg-muted">
               {t('stats.strength_badge')}
             </span>
+            {hasBilboSets && <BilboBadge size="sm" />}
           </div>
         ) : (
           <span className="text-sm text-fg-subtle">{time}</span>

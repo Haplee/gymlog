@@ -8,34 +8,17 @@ import { Check, ChevronDown, Dumbbell, IconDumbbell, Flame } from '@shared/compo
 import { InputNumber } from '@shared/components/ui/InputNumber';
 import { fetchLastExerciseSets } from '@shared/api/queries';
 import { WorkTimer } from '@features/workout/components/WorkTimer';
-
-type SetType = 'normal' | 'dropset' | 'rest_pause' | 'amrap';
+import type { SetData, SetType } from '@shared/lib/types';
+import { BilboIconBadge } from '@shared/components/BilboBadge';
 
 const SET_TYPE_BADGE: Record<Exclude<SetType, 'normal'>, string> = {
   dropset: 'DROP',
   rest_pause: 'R-P',
   amrap: 'AMRAP',
+  bilbo: 'BILBO',
 };
 
-interface SetData {
-  id?: string;
-  reps: string;
-  weight: string;
-  /** Segundos aguantados. Vacío en una serie de repeticiones. */
-  durationSeconds?: string;
-  isWarmup?: boolean;
-  notes?: string;
-  rpe?: string;
-  rir?: string;
-  setType?: SetType;
-  completed?: boolean;
-  /** Modalidad de carga del ejercicio activo (para etiquetado correcto). */
-  loadType?: string;
-  /** La abrió la app al cerrar la serie anterior; necesita el ✓ para contar. */
-  autofilled?: boolean;
-}
-
-const SET_TYPES: SetType[] = ['normal', 'dropset', 'rest_pause', 'amrap'];
+const SET_TYPES: SetType[] = ['normal', 'dropset', 'rest_pause', 'amrap', 'bilbo'];
 
 /** Peso en la unidad del usuario, sin el ".0" sobrante. */
 const displayWeight = (weight: string, convert: (kg: number) => number) => {
@@ -287,11 +270,12 @@ const SetRow = memo(function SetRow({ set: s, index: i, ctx }: SetRowProps) {
           )}
         </div>
 
-        {/* BADGES (warmup, setType, PR) — compactos a la derecha del input */}
+        {/* BADGES (warmup, setType, PR, Bilbo) — compactos a la derecha del input */}
         <div className="flex items-center gap-1.5 flex-shrink-0">
           {warmupBadge}
           {setTypeBadge}
           {prBadge}
+          {(s.setType === 'bilbo' || s.blockType === 'bilbo') && <BilboIconBadge />}
         </div>
 
         {/* BOTÓN ✓ COMPLETAR — en TODAS las filas */}

@@ -20,7 +20,7 @@ export { HYBRID_NOTIF_ID_MIN, HYBRID_NOTIF_ID_SPAN, hybridNotificationId };
  * en qué índice cae `now`; no hay fases inventadas ni transiciones implícitas.
  */
 
-export type HybridEngineType = Exclude<BlockType, 'strength'>;
+export type HybridEngineType = Exclude<BlockType, 'strength' | 'bilbo'>;
 
 export type HybridPhase = 'prepare' | 'work' | 'rest';
 

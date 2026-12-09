@@ -37,7 +37,7 @@ interface SetData {
   // RIR 0-10 como string ('' = sin valor). Validado a SMALLINT en la RPC.
   rir: string;
   // Tipo de serie avanzado. 'normal' por defecto.
-  setType: 'normal' | 'dropset' | 'rest_pause' | 'amrap';
+  setType: 'normal' | 'dropset' | 'rest_pause' | 'amrap' | 'bilbo';
   // Marcar con ✓. Solo importa durante la sesión: al guardar decide qué series
   // se incluyen si el usuario elige «solo completadas». No se persiste en BD.
   completed: boolean;
@@ -49,8 +49,8 @@ interface SetData {
    * cualquier campo, que es la señal de que ya es suya. No se persiste en BD.
    */
   autofilled: boolean;
-  // Bloques híbridos (Fase 1)
-  blockType?: 'strength' | 'amrap' | 'circuit' | 'interval_run' | 'timed_test';
+  // Bloques híbridos (Fase 1) + Bilbo
+  blockType?: 'strength' | 'amrap' | 'circuit' | 'interval_run' | 'timed_test' | 'bilbo';
   blockIndex?: number;
   roundIndex?: number;
   targetDurationSeconds?: number;

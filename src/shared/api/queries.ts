@@ -11,6 +11,7 @@ import type {
   Exercise,
   ExerciseNote,
   ExerciseMuscle,
+  BilboRecord,
 } from '@shared/lib/types';
 
 /**
@@ -724,6 +725,140 @@ export const upsertExerciseGoal = async (
 export const deleteExerciseGoal = async (userId: string, exerciseId: string): Promise<void> => {
   const { error } = await supabase
     .from('exercise_goals')
+    .delete()
+    .eq('user_id', userId)
+    .eq('exercise_id', exerciseId);
+  if (error) throw error;
+};
+
+/** ============================================================
+ *  MÉTODO BILBO — Queries Supabase
+ *  ============================================================ */
+
+export interface BilboCycleRow {
+  id: string;
+  user_id: string;
+  exercise_id: string;
+  current_weight: number;
+  increment_kg: number;
+  cycle_reps_max: number;
+  cycle_started_at: string;
+  records_history: BilboRecord[];
+  created_at: string;
+  updated_at: string;
+}
+
+/** Obtiene o inicializa el ciclo Bilbo para un ejercicio */
+export const getOrInitBilboCycle = async (
+  userId: string,
+  exerciseId: string,
+  known1RM: number | null = null,
+  incrementKg: number = 2.5,
+): Promise<{
+  current_weight: number;
+  increment_kg: number;
+  cycle_reps_max: number;
+  records_history: BilboRecord[];
+  suggested_start_weight: number;
+  is_new_cycle: boolean;
+} | null> => {
+  const { data, error } = await supabase.rpc('get_or_init_bilbo_cycle', {
+    p_user_id: userId,
+    p_exercise_id: exerciseId,
+    p_known_1rm: known1RM,
+    p_increment_kg: incrementKg,
+  });
+
+  if (error) {
+    devWarn('[Bilbo] get_or_init_bilbo_cycle failed:', error.message);
+    return null;
+  }
+  return (
+    (
+      data as {
+        current_weight: number;
+        increment_kg: number;
+        cycle_reps_max: number;
+        records_history: BilboRecord[];
+        suggested_start_weight: number;
+        is_new_cycle: boolean;
+      }[]
+    )?.[0] ?? null
+  );
+};
+
+/** Propone el siguiente peso tras una Serie Bilbo completada */
+export const proposeNextBilboWeight = async (
+  userId: string,
+  exerciseId: string,
+  lastBilboReps: number,
+  lastBilboWeight: number,
+): Promise<{
+  next_weight: number;
+  should_advance: boolean;
+  cycle_finished: boolean;
+  message: string;
+} | null> => {
+  const { data, error } = await supabase.rpc('propose_next_bilbo_weight', {
+    p_user_id: userId,
+    p_exercise_id: exerciseId,
+    p_last_bilbo_reps: lastBilboReps,
+    p_last_bilbo_weight: lastBilboWeight,
+  });
+
+  if (error) {
+    devWarn('[Bilbo] propose_next_bilbo_weight failed:', error.message);
+    return null;
+  }
+  return (
+    (
+      data as {
+        next_weight: number;
+        should_advance: boolean;
+        cycle_finished: boolean;
+        message: string;
+      }[]
+    )?.[0] ?? null
+  );
+};
+
+/** Obtiene el ciclo Bilbo actual (sin crear si no existe) */
+export const fetchBilboCycle = async (
+  userId: string,
+  exerciseId: string,
+): Promise<BilboCycleRow | null> => {
+  const { data, error } = await supabase
+    .from('bilbo_cycles')
+    .select('*')
+    .eq('user_id', userId)
+    .eq('exercise_id', exerciseId)
+    .maybeSingle();
+
+  if (error) {
+    devWarn('[Bilbo] fetchBilboCycle failed:', error.message);
+    return null;
+  }
+  return data as BilboCycleRow | null;
+};
+
+/** Actualiza el incremento kg del ciclo */
+export const updateBilboIncrement = async (
+  userId: string,
+  exerciseId: string,
+  incrementKg: number,
+): Promise<void> => {
+  const { error } = await supabase
+    .from('bilbo_cycles')
+    .update({ increment_kg: incrementKg })
+    .eq('user_id', userId)
+    .eq('exercise_id', exerciseId);
+  if (error) throw error;
+};
+
+/** Reinicia el ciclo (peso actual a 0 para marcar fin, o crea nuevo) */
+export const resetBilboCycle = async (userId: string, exerciseId: string): Promise<void> => {
+  const { error } = await supabase
+    .from('bilbo_cycles')
     .delete()
     .eq('user_id', userId)
     .eq('exercise_id', exerciseId);
