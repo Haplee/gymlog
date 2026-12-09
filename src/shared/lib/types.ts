@@ -94,6 +94,7 @@ export interface BilboCycle {
   increment_kg: number;
   cycle_reps_max: number;
   cycle_started_at: string;
+  status: 'active' | 'completed';
   records_history: BilboRecord[];
   created_at: string;
   updated_at: string;
@@ -115,6 +116,7 @@ export interface BilboCycleInit {
   records_history: BilboRecord[];
   suggested_start_weight: number;
   is_new_cycle: boolean;
+  status: 'active' | 'completed';
 }
 
 /** Resultado de propose_next_bilbo_weight */

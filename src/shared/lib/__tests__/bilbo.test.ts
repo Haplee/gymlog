@@ -121,6 +121,7 @@ describe('bilbo - evaluateCycleProgression', () => {
     records_history: [],
     suggested_start_weight: 60,
     is_new_cycle: false,
+    status: 'active' as const,
   };
 
   it('avanza si reps > 15', () => {

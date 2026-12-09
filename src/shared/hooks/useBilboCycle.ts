@@ -7,6 +7,7 @@ import {
   proposeNextBilboWeight,
   updateBilboIncrement,
   resetBilboCycle,
+  updateBilboCycleStatus,
 } from '@shared/api/queries';
 
 /** Keys para react-query */
@@ -74,6 +75,16 @@ export function useBilboCycle(exerciseId: string | undefined, known1RM: number |
   const cycleRepsMax = cycle?.cycle_reps_max ?? 0;
   const recordsHistory = cycle?.records_history ?? [];
   const suggestedStartWeight = cycle?.suggested_start_weight ?? currentWeight;
+  const status = cycle?.status ?? 'active';
+
+  // Mutation: actualizar estado del ciclo (reactivar/completar)
+  const setStatus = useMutation({
+    mutationFn: (newStatus: 'active' | 'completed') =>
+      updateBilboCycleStatus(userId!, exerciseId!, newStatus),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: BILBO_KEYS.cycle(userId, exerciseId) });
+    },
+  });
 
   return {
     // Estado
@@ -86,17 +97,21 @@ export function useBilboCycle(exerciseId: string | undefined, known1RM: number |
     cycleRepsMax,
     recordsHistory,
     suggestedStartWeight,
+    status,
+    isCompleted: status === 'completed',
 
     // Acciones
     proposeNextWeight: proposeNext.mutateAsync,
     setIncrement: setIncrement.mutateAsync,
     resetCycle: resetCycle.mutateAsync,
+    setStatus: setStatus.mutateAsync,
     refetch,
 
     // Estados de mutaciones
     isProposing: proposeNext.isPending,
     isSettingIncrement: setIncrement.isPending,
     isResetting: resetCycle.isPending,
+    isSettingStatus: setStatus.isPending,
   };
 }
 
@@ -120,6 +135,7 @@ export function useAllBilboCycles() {
           increment_kg: number;
           cycle_reps_max: number;
           cycle_started_at: string;
+          status: 'active' | 'completed';
           records_history: BilboRecord[];
           created_at: string;
           updated_at: string;

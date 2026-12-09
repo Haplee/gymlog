@@ -1073,6 +1073,7 @@ export type Database = {
           increment_kg: number;
           cycle_reps_max: number;
           cycle_started_at: string;
+          status: 'active' | 'completed';
           records_history: Json;
           created_at: string;
           updated_at: string;
@@ -1085,6 +1086,7 @@ export type Database = {
           increment_kg?: number;
           cycle_reps_max?: number;
           cycle_started_at?: string;
+          status?: 'active' | 'completed';
           records_history?: Json;
           created_at?: string;
           updated_at?: string;
@@ -1097,6 +1099,7 @@ export type Database = {
           increment_kg?: number;
           cycle_reps_max?: number;
           cycle_started_at?: string;
+          status?: 'active' | 'completed';
           records_history?: Json;
           created_at?: string;
           updated_at?: string;

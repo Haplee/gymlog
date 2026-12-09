@@ -743,6 +743,7 @@ export interface BilboCycleRow {
   increment_kg: number;
   cycle_reps_max: number;
   cycle_started_at: string;
+  status: 'active' | 'completed';
   records_history: BilboRecord[];
   created_at: string;
   updated_at: string;
@@ -761,6 +762,7 @@ export const getOrInitBilboCycle = async (
   records_history: BilboRecord[];
   suggested_start_weight: number;
   is_new_cycle: boolean;
+  status: 'active' | 'completed';
 } | null> => {
   const { data, error } = await supabase.rpc('get_or_init_bilbo_cycle', {
     p_user_id: userId,
@@ -782,6 +784,7 @@ export const getOrInitBilboCycle = async (
         records_history: BilboRecord[];
         suggested_start_weight: number;
         is_new_cycle: boolean;
+        status: 'active' | 'completed';
       }[]
     )?.[0] ?? null
   );
@@ -839,6 +842,20 @@ export const fetchBilboCycle = async (
     return null;
   }
   return data as BilboCycleRow | null;
+};
+
+/** Actualiza el estado del ciclo (reactivar/completar manualmente) */
+export const updateBilboCycleStatus = async (
+  userId: string,
+  exerciseId: string,
+  status: 'active' | 'completed',
+): Promise<void> => {
+  const { error } = await supabase
+    .from('bilbo_cycles')
+    .update({ status })
+    .eq('user_id', userId)
+    .eq('exercise_id', exerciseId);
+  if (error) throw error;
 };
 
 /** Actualiza el incremento kg del ciclo */

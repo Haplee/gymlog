@@ -129,6 +129,7 @@ export function createInitialCycleState(
     records_history: [],
     suggested_start_weight: suggestedStartWeight,
     is_new_cycle: true,
+    status: 'active' as const,
   };
 }
 

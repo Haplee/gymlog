@@ -36,9 +36,12 @@ export function BilboCycleCard({
     proposeNextWeight,
     setIncrement,
     resetCycle,
+    setStatus,
     isProposing,
     isSettingIncrement,
     isResetting,
+    isSettingStatus,
+    isCompleted,
   } = useBilboCycle(exerciseId, known1RM);
 
   const [showGuide, setShowGuide] = useState(false);
@@ -169,6 +172,30 @@ export function BilboCycleCard({
         </div>
       )}
 
+      {/* Estado del ciclo */}
+      <div className="mb-3 flex items-center gap-2">
+        <span
+          className={`label-caps px-2 py-0.5 rounded-full text-[10px] font-bold ${
+            isCompleted
+              ? 'bg-warning/20 text-warning border border-warning/30'
+              : 'bg-success/20 text-success border border-success/30'
+          }`}
+        >
+          {isCompleted ? t('bilbo.status_completed') : t('bilbo.status_active')}
+        </span>
+        {isCompleted && (
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => setStatus('active')}
+            disabled={isSettingStatus}
+            className="flex-1"
+          >
+            {isSettingStatus ? t('common.loading') : t('bilbo.reactivate_cycle')}
+          </Button>
+        )}
+      </div>
+
       {/* Estadísticas del ciclo */}
       <div className="grid grid-cols-3 gap-2 mb-3 text-center">
         <div className="p-2 rounded-lg bg-surface-200 dark:bg-surface-700">
@@ -212,18 +239,45 @@ export function BilboCycleCard({
         </details>
       )}
 
-      {/* Botón reiniciar ciclo */}
-      <Button
-        variant="secondary"
-        size="sm"
-        onClick={() => {
-          if (confirm(t('bilbo.reset_confirm'))) resetCycle();
-        }}
-        disabled={isResetting}
-        className="w-full"
-      >
-        {isResetting ? t('common.loading') : t('bilbo.reset_cycle')}
-      </Button>
+      {/* Botones de acción */}
+      <div className="space-y-2">
+        {isCompleted ? (
+          <>
+            <Button
+              variant="primary"
+              size="sm"
+              onClick={() => setStatus('active')}
+              disabled={isSettingStatus}
+              className="w-full"
+            >
+              {isSettingStatus ? t('common.loading') : t('bilbo.reactivate_cycle')}
+            </Button>
+            <Button
+              variant="secondary"
+              size="sm"
+              onClick={() => {
+                if (confirm(t('bilbo.reset_confirm'))) resetCycle();
+              }}
+              disabled={isResetting}
+              className="w-full"
+            >
+              {isResetting ? t('common.loading') : t('bilbo.reset_cycle')}
+            </Button>
+          </>
+        ) : (
+          <Button
+            variant="secondary"
+            size="sm"
+            onClick={() => {
+              if (confirm(t('bilbo.reset_confirm'))) resetCycle();
+            }}
+            disabled={isResetting}
+            className="w-full"
+          >
+            {isResetting ? t('common.loading') : t('bilbo.reset_cycle')}
+          </Button>
+        )}
+      </div>
 
       {/* Modal guía */}
       <BilboGuideModal open={showGuide} onClose={() => setShowGuide(false)} />

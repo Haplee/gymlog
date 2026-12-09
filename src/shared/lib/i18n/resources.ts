@@ -1298,6 +1298,9 @@ export const resources = {
         reset_cycle: 'Reiniciar ciclo',
         reset_confirm: '¿Seguro que quieres reiniciar el ciclo? Perderás el progreso actual.',
         got_it: 'Entendido',
+        status_active: 'Activo',
+        status_completed: 'Completado',
+        reactivate_cycle: 'Reactivar ciclo',
       },
       progressPhotos: {
         gallery: {
@@ -3041,6 +3044,9 @@ export const resources = {
         reset_cycle: 'Reset Cycle',
         reset_confirm: 'Are you sure you want to reset the cycle? Current progress will be lost.',
         got_it: 'Got it',
+        status_active: 'Active',
+        status_completed: 'Completed',
+        reactivate_cycle: 'Reactivate Cycle',
       },
       progressPhotos: {
         gallery: {
