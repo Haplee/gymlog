@@ -2,7 +2,7 @@ import { create } from 'zustand';
 import { DEFAULT_MUSCLE_GROUP } from '@shared/constants/muscleGroups';
 import { persist, createJSONStorage } from 'zustand/middleware';
 import { createThrottledLocalStorage, flushThrottledStorage } from '@shared/lib/throttledStorage';
-import type { WorkoutWithSets } from '@shared/lib/types';
+import type { WorkoutWithSets, SetData as SharedSetData } from '@shared/lib/types';
 import { devError } from '@shared/lib/devtools';
 import { saveWorkoutOrQueue } from '@shared/lib/saveWorkout';
 import { useOutboxStore } from '@shared/stores/outboxStore';
@@ -12,6 +12,7 @@ import { getRoutineReminderDays } from '@features/routine/lib/routineReminders';
 import { queryClient } from '@app/queryClient';
 import { toLocalDateKey } from '@shared/lib/dateKeys';
 import { parseReps, selectSetsForSave } from '@features/workout/lib/setValidation';
+import { isUuid } from '@shared/lib/rpcSets';
 
 /**
  * Forma de una fila del formulario. **No valida**: los límites de longitud de
@@ -48,6 +49,18 @@ interface SetData {
    * cualquier campo, que es la señal de que ya es suya. No se persiste en BD.
    */
   autofilled: boolean;
+  // Bloques híbridos (Fase 1)
+  blockType?: 'strength' | 'amrap' | 'circuit' | 'interval_run' | 'timed_test';
+  blockIndex?: number;
+  roundIndex?: number;
+  targetDurationSeconds?: number;
+  targetDistanceMeters?: number;
+  restAfterSeconds?: number;
+  stationOrder?: number;
+  rpeSmallint?: number; // 5-10
+  // Alias de captura (ver `shared/lib/types.ts`).
+  exerciseId?: string | null;
+  measuredDurationSeconds?: number;
 }
 
 interface PersistedWorkout {
@@ -112,6 +125,8 @@ interface WorkoutState extends PersistedWorkout {
   setSessionRating: (rating: number | null) => void;
   addSet: () => void;
   setSets: (sets: SetData[]) => void;
+  /** Añade filas ya construidas (p. ej. resultados de un bloque híbrido). */
+  appendSets: (sets: SharedSetData[]) => void;
   updateSet: (index: number, data: Partial<SetData>) => void;
   removeSet: (index: number) => void;
   removeAllSets: () => void;
@@ -251,6 +266,41 @@ export const useWorkoutStore = create<WorkoutState>()(
 
       setSets: (newSets: SetData[]) => set({ sets: newSets }),
 
+      appendSets: (rows: SharedSetData[]) => {
+        if (rows.length === 0) return;
+        // Los resultados del bloque pueden venir con campos opcionales; la fila
+        // local exige la forma completa. Se normaliza con los mismos defaults
+        // que `makeSet` para que el guardado no tenga que adivinar.
+        const normalized: SetData[] = rows.map((row) => ({
+          ...makeSet(
+            row.reps ?? '',
+            row.weight ?? '',
+            row.isWarmup ?? false,
+            row.notes ?? '',
+            row.rpe ?? '',
+            row.rir ?? '',
+            row.durationSeconds ?? '',
+          ),
+          id: row.id ?? crypto.randomUUID(),
+          setType: row.setType ?? 'normal',
+          completed: row.completed ?? false,
+          autofilled: row.autofilled ?? false,
+          loadType: row.loadType,
+          blockType: row.blockType,
+          blockIndex: row.blockIndex,
+          roundIndex: row.roundIndex,
+          targetDurationSeconds: row.targetDurationSeconds,
+          targetDistanceMeters: row.targetDistanceMeters,
+          restAfterSeconds: row.restAfterSeconds,
+          stationOrder: row.stationOrder,
+          rpeSmallint: row.rpeSmallint,
+          exerciseId: row.exerciseId,
+          measuredDurationSeconds: row.measuredDurationSeconds,
+        }));
+        // Inmutable y estrecho: solo añade, nunca reordena ni pisa lo existente.
+        set({ sets: [...get().sets, ...normalized] });
+      },
+
       updateSet: (index: number, data: Partial<SetData>) => {
         const newSets = [...get().sets];
         // Cualquier edición hace suya la fila heredada. `completed` no cuenta:
@@ -288,7 +338,18 @@ export const useWorkoutStore = create<WorkoutState>()(
         // tiene `t` y la pantalla sí. Antes salían en español con la app en
         // inglés.
         if (!activeExerciseId && !customExerciseName.trim()) {
-          return { error: new Error('workout.errors.pick_exercise'), success: false };
+          // Multi-ejercicio: si todas las series traen exercise_id UUID válido,
+          // permitir el guardado aunque no haya un ejercicio activo único.
+          const allSetsHaveValidExerciseId =
+            setData.length > 0
+              ? setData.every(
+                  (s) =>
+                    s.exerciseId !== undefined && s.exerciseId !== null && isUuid(s.exerciseId),
+                )
+              : false;
+          if (!allSetsHaveValidExerciseId) {
+            return { error: new Error('workout.errors.pick_exercise'), success: false };
+          }
         }
 
         // Una sola regla para pantalla y store. Antes cada uno filtraba a su
@@ -352,6 +413,22 @@ export const useWorkoutStore = create<WorkoutState>()(
             // parezca un entero positivo, pero mandar `undefined` es más claro
             // que mandar un campo vacío en cada serie de repeticiones.
             ...(s.durationSeconds != null ? { duration_seconds: s.durationSeconds } : {}),
+            // Alias de duración medido: la transformación lo convierte a
+            // `duration_seconds` solo si el canónico falta.
+            ...(source.measuredDurationSeconds != null
+              ? { measured_duration_seconds: source.measuredDurationSeconds }
+              : {}),
+            // Bloques híbridos (Fase 1)
+            block_type: source.blockType ?? 'strength',
+            block_index: source.blockIndex ?? 0,
+            round_index: source.roundIndex ?? 0,
+            target_duration_seconds: source.targetDurationSeconds ?? null,
+            target_distance_meters: source.targetDistanceMeters ?? null,
+            rest_after_seconds: source.restAfterSeconds ?? null,
+            station_order: source.stationOrder ?? null,
+            rpe_smallint: source.rpeSmallint ?? null,
+            // Solo un UUID llega a la cola/RPC: la RPC hace `::UUID` sin guarda.
+            ...(isUuid(source.exerciseId) ? { exercise_id: source.exerciseId } : {}),
           };
         });
 

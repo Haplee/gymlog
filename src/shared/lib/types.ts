@@ -25,6 +25,8 @@ export interface WorkoutWithSets extends Omit<
   started_at: string | null;
   ended_at: string | null;
   sets: WorkoutSetWithDetails[];
+  has_hybrid_blocks: boolean;
+  session_type: 'strength' | 'hybrid' | 'cardio_only';
 }
 
 /** Fila de músculo ponderado leída de la BD. */
@@ -48,4 +50,34 @@ export interface SetData {
   completed?: boolean;
   loadType?: string;
   autofilled?: boolean;
+  // Bloques híbridos (Fase 1)
+  blockType?: 'strength' | 'amrap' | 'circuit' | 'interval_run' | 'timed_test';
+  blockIndex?: number;
+  roundIndex?: number;
+  targetDurationSeconds?: number;
+  targetDistanceMeters?: number;
+  restAfterSeconds?: number;
+  stationOrder?: number;
+  rpeSmallint?: number; // 5-10
+  // Alias de captura: se aceptan de datos antiguos/importados y la
+  // transformación de `rpcSets` los convierte al canónico antes de la red.
+  exerciseId?: string | null;
+  measuredDurationSeconds?: number;
+  roundNumber?: number;
+  stationIndex?: number;
 }
+
+/** Tipos de bloque híbrido */
+export type BlockType = 'strength' | 'amrap' | 'circuit' | 'interval_run' | 'timed_test';
+
+/** WorkoutSet con campos híbridos (tipo base de BD ya los incluye) */
+export type WorkoutSetHybrid = WorkoutSet;
+
+/** WorkoutWithSets extendido para sesiones híbridas (tipo base de BD ya los incluye) */
+export type WorkoutWithHybrid = WorkoutWithSets & {
+  has_hybrid_blocks?: boolean;
+  session_type?: 'strength' | 'hybrid' | 'cardio_only';
+};
+
+/** Ejercicio con aliases e IDs externos (tipo base de BD ya los incluye) */
+export type ExerciseWithAliases = Exercise;

@@ -426,6 +426,8 @@ export type Database = {
           muscle_group: string;
           name: string;
           user_id: string | null;
+          aliases: string[];
+          external_ids: Json;
         };
         Insert: {
           created_at?: string | null;
@@ -443,6 +445,8 @@ export type Database = {
           muscle_group: string;
           name: string;
           user_id?: string | null;
+          aliases?: string[];
+          external_ids?: Json;
         };
         Update: {
           created_at?: string | null;
@@ -460,6 +464,8 @@ export type Database = {
           muscle_group?: string;
           name?: string;
           user_id?: string | null;
+          aliases?: string[];
+          external_ids?: Json;
         };
         Relationships: [];
       };
@@ -982,6 +988,14 @@ export type Database = {
           set_type: string;
           weight: number;
           workout_id: string;
+          block_type: 'strength' | 'amrap' | 'circuit' | 'interval_run' | 'timed_test';
+          block_index: number;
+          round_index: number;
+          target_duration_seconds: number | null;
+          target_distance_meters: number | null;
+          rest_after_seconds: number | null;
+          station_order: number | null;
+          rpe_smallint: number | null;
         };
         Insert: {
           created_at?: string | null;
@@ -999,6 +1013,14 @@ export type Database = {
           set_type?: string;
           weight: number;
           workout_id: string;
+          block_type?: 'strength' | 'amrap' | 'circuit' | 'interval_run' | 'timed_test';
+          block_index?: number;
+          round_index?: number;
+          target_duration_seconds?: number | null;
+          target_distance_meters?: number | null;
+          rest_after_seconds?: number | null;
+          station_order?: number | null;
+          rpe_smallint?: number | null;
         };
         Update: {
           created_at?: string | null;
@@ -1016,6 +1038,14 @@ export type Database = {
           set_type?: string;
           weight?: number;
           workout_id?: string;
+          block_type?: 'strength' | 'amrap' | 'circuit' | 'interval_run' | 'timed_test';
+          block_index?: number;
+          round_index?: number;
+          target_duration_seconds?: number | null;
+          target_distance_meters?: number | null;
+          rest_after_seconds?: number | null;
+          station_order?: number | null;
+          rpe_smallint?: number | null;
         };
         Relationships: [
           {
@@ -1050,6 +1080,8 @@ export type Database = {
           total_volume: number | null;
           total_volume_kg: number | null;
           user_id: string;
+          has_hybrid_blocks: boolean;
+          session_type: 'strength' | 'hybrid' | 'cardio_only';
         };
         Insert: {
           client_id?: string | null;
@@ -1066,6 +1098,8 @@ export type Database = {
           total_volume?: number | null;
           total_volume_kg?: number | null;
           user_id: string;
+          has_hybrid_blocks?: boolean;
+          session_type?: 'strength' | 'hybrid' | 'cardio_only';
         };
         Update: {
           client_id?: string | null;
@@ -1082,6 +1116,8 @@ export type Database = {
           total_volume?: number | null;
           total_volume_kg?: number | null;
           user_id?: string;
+          has_hybrid_blocks?: boolean;
+          session_type?: 'strength' | 'hybrid' | 'cardio_only';
         };
         Relationships: [];
       };
@@ -1159,6 +1195,8 @@ export type Database = {
           name: string;
           usage_count: number;
           user_id: string;
+          aliases: string[];
+          external_ids: Json;
         }[];
       };
       get_volume_by_muscle_group: {
@@ -1225,7 +1263,7 @@ export type Database = {
       };
     };
     Enums: {
-      [_ in never]: never;
+      workout_block_type: 'strength' | 'amrap' | 'circuit' | 'interval_run' | 'timed_test';
     };
     CompositeTypes: {
       [_ in never]: never;

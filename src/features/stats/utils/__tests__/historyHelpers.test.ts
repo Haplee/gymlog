@@ -1,6 +1,6 @@
-import { describe, it, expect } from 'vitest';
-import { groupSetsByExercise, repsRange } from '../historyHelpers';
-import type { WorkoutSetWithDetails } from '@shared/lib/types';
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
+import { groupSetsByExercise, repsRange, buildTemplateFromWorkouts } from '../historyHelpers';
+import type { WorkoutSetWithDetails, WorkoutWithSets } from '@shared/lib/types';
 
 describe('repsRange', () => {
   it('devuelve string vacío si array vacío', () => {
@@ -135,5 +135,99 @@ describe('groupSetsByExercise — series por tiempo', () => {
     } as unknown as WorkoutSetWithDetails;
 
     expect(groupSetsByExercise([rota])).toEqual([]);
+  });
+});
+
+describe('buildTemplateFromWorkouts', () => {
+  const NOW = new Date(2026, 5, 10, 12, 0, 0); // miércoles
+
+  beforeEach(() => {
+    vi.useFakeTimers();
+    vi.setSystemTime(NOW);
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  const workout = (
+    startedAt: string,
+    sets: { name: string; reps: number; is_warmup?: boolean }[],
+  ): WorkoutWithSets =>
+    ({
+      started_at: startedAt,
+      sets: sets.map((s) => ({
+        exercise: { name: s.name },
+        reps: s.reps,
+        is_warmup: s.is_warmup ?? false,
+      })),
+    }) as WorkoutWithSets;
+
+  it('crea rutina custom con ejercicios del día actual', () => {
+    const dayWorkouts = [
+      workout(new Date(2026, 5, 10, 9, 0).toISOString(), [
+        { name: 'Press banca', reps: 8 },
+        { name: 'Press banca', reps: 8 },
+        { name: 'Sentadilla', reps: 5 },
+      ]),
+    ];
+
+    const routine = buildTemplateFromWorkouts(dayWorkouts, 'Mi rutina del día');
+
+    expect(routine.name).toBe('Mi rutina del día');
+    expect(routine.isCustom).toBe(true);
+    expect(routine.days.wednesday.exercises).toHaveLength(2);
+    expect(routine.days.wednesday.exercises.map((e) => e.name)).toEqual([
+      'Press banca',
+      'Sentadilla',
+    ]);
+    expect(routine.days.wednesday.exercises.find((e) => e.name === 'Press banca')?.sets).toBe(2);
+    expect(routine.days.wednesday.exercises.find((e) => e.name === 'Press banca')?.reps).toBe('8');
+    expect(routine.days.wednesday.exercises.find((e) => e.name === 'Sentadilla')?.reps).toBe('5');
+  });
+
+  it('el caller debe filtrar por día: la función agrupa TODO lo que recibe', () => {
+    // La función NO filtra por día; el caller pasa solo los workouts del día deseado.
+    // Aquí probamos que agrupa correctamente lo que le pasamos.
+    const dayWorkouts = [
+      workout(new Date(2026, 5, 10, 9, 0).toISOString(), [{ name: 'Press banca', reps: 8 }]),
+      workout(new Date(2026, 5, 9, 9, 0).toISOString(), [{ name: 'Sentadilla', reps: 5 }]),
+    ];
+
+    const routine = buildTemplateFromWorkouts(dayWorkouts, 'Test');
+
+    // Agrupa ambos porque se lo pasamos; el caller debe filtrar.
+    expect(routine.days.wednesday.exercises).toHaveLength(2);
+  });
+
+  it('isRepSet solo filtra por reps > 0; los calentamientos se filtran en la UI, no aquí', () => {
+    const dayWorkouts = [
+      workout(new Date(2026, 5, 10, 9, 0).toISOString(), [
+        { name: 'Press banca', reps: 8, is_warmup: false },
+        { name: 'Press banca', reps: 10, is_warmup: true }, // isRepSet ve reps=10 > 0 → true
+      ]),
+    ];
+
+    const routine = buildTemplateFromWorkouts(dayWorkouts, 'Test');
+
+    // isRepSet solo mira reps > 0, no is_warmup. El filtrado de warmup es responsabilidad del caller.
+    expect(routine.days.wednesday.exercises[0].sets).toBe(2);
+  });
+
+  it('lista vacía devuelve rutina con día actual vacío', () => {
+    const routine = buildTemplateFromWorkouts([], 'Vacía');
+    expect(routine.days.wednesday.exercises).toEqual([]);
+  });
+
+  it('id único basado en timestamp', async () => {
+    // Usamos timestamps reales para que Date.now() sea distinto
+    vi.useRealTimers();
+    const routine1 = buildTemplateFromWorkouts([], 'A');
+    // Pequeña pausa para que Date.now() cambie
+    await new Promise((r) => setTimeout(r, 5));
+    const routine2 = buildTemplateFromWorkouts([], 'B');
+    vi.useFakeTimers();
+    vi.setSystemTime(NOW);
+    expect(routine1.id).not.toBe(routine2.id);
   });
 });

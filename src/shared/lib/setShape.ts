@@ -1,3 +1,5 @@
+import type { BlockType } from './types';
+
 /**
  * Acceso único a la forma de una serie registrada.
  *
@@ -119,4 +121,44 @@ export interface PlannedShape {
 export function modeOfPlanned(cfg: PlannedShape | null | undefined): LoggingMode {
   const m = cfg?.mode;
   return m === 'time' || m === 'cardio' ? m : 'reps';
+}
+
+/* -------------------------------------------------------- bloques híbridos (Fase 1) ---- */
+
+/** Shape extendido para series con bloques híbridos. */
+export interface HybridSetShape extends SetShape {
+  block_type?: BlockType;
+  block_index?: number;
+  round_index?: number;
+  target_duration_seconds?: number | null;
+  target_distance_meters?: number | null;
+  rest_after_seconds?: number | null;
+  station_order?: number | null;
+  rpe_smallint?: number | null;
+  exercise_id?: string | null;
+}
+
+/** ¿Es un bloque híbrido (no strength)? */
+export function isHybridBlock(s: HybridSetShape): boolean {
+  return (s.block_type ?? 'strength') !== 'strength';
+}
+
+/** AMRAP: máximo rondas/reps en tiempo fijo */
+export function isAmrapBlock(s: HybridSetShape): boolean {
+  return s.block_type === 'amrap';
+}
+
+/** Circuit: estaciones secuenciales */
+export function isCircuitBlock(s: HybridSetShape): boolean {
+  return s.block_type === 'circuit';
+}
+
+/** Interval run: intervalos de carrera (dist/tiempo + descanso) */
+export function isIntervalRunBlock(s: HybridSetShape): boolean {
+  return s.block_type === 'interval_run';
+}
+
+/** Timed test: test/simulacro cronometrado (Cooper, 1000m) */
+export function isTimedTestBlock(s: HybridSetShape): boolean {
+  return s.block_type === 'timed_test';
 }

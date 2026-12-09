@@ -14,8 +14,8 @@ interface ChainOptions {
   found?: ExerciseRow | ExerciseRow[] | null;
   /** Resultado del select de búsqueda pública. */
   publicFound?: ExerciseRow | ExerciseRow[] | null;
-  /** Resultado del insert. */
-  insertResult?: { data: { id: string } | null; error: { code?: string; message: string } | null };
+  /** Resultado del upsert. */
+  upsertResult?: { data: { id: string } | null; error: { code?: string; message: string } | null };
   /** Resultado del select de reintento tras un 23505. */
   raced?: ExerciseRow | ExerciseRow[] | null;
 }
@@ -27,7 +27,7 @@ function toRows(value: ExerciseRow | ExerciseRow[] | null | undefined): Exercise
 
 function mockExerciseChain({
   found = null,
-  insertResult,
+  upsertResult,
   raced = null,
   publicFound = null,
 }: ChainOptions) {
@@ -44,14 +44,14 @@ function mockExerciseChain({
   const is = vi.fn(() => ({ ilike }));
   const select = vi.fn(() => ({ eq, is }));
 
-  const single = vi.fn().mockResolvedValue(insertResult ?? { data: { id: 'new-id' }, error: null });
-  const insertSelect = vi.fn(() => ({ single }));
-  const insert = vi.fn(() => ({ select: insertSelect }));
+  const single = vi.fn().mockResolvedValue(upsertResult ?? { data: { id: 'new-id' }, error: null });
+  const upsertSelect = vi.fn(() => ({ single }));
+  const upsert = vi.fn(() => ({ select: upsertSelect }));
 
   mockFrom.mockImplementation(
-    () => ({ select, insert }) as unknown as ReturnType<typeof supabase.from>,
+    () => ({ select, upsert }) as unknown as ReturnType<typeof supabase.from>,
   );
-  return { insert, ilike, limit, is, eq };
+  return { upsert, ilike, limit, is, eq };
 }
 
 describe('resolveOrCreateExercise', () => {
@@ -59,34 +59,33 @@ describe('resolveOrCreateExercise', () => {
     mockFrom.mockReset();
   });
 
-  it('devuelve el id existente sin insertar (case-insensitive)', async () => {
-    const { insert } = mockExerciseChain({ found: { id: 'existing-id' } });
+  it('devuelve el id existente sin upsert (case-insensitive)', async () => {
+    const { upsert } = mockExerciseChain({ found: { id: 'existing-id' } });
     const id = await resolveOrCreateExercise('user-1', '  Press Banca ', 'Pecho');
     expect(id).toBe('existing-id');
-    expect(insert).not.toHaveBeenCalled();
+    expect(upsert).not.toHaveBeenCalled();
   });
 
   it('crea el ejercicio si no existe y devuelve el id nuevo', async () => {
-    const { insert } = mockExerciseChain({
-      insertResult: { data: { id: 'created-id' }, error: null },
+    const { upsert } = mockExerciseChain({
+      upsertResult: { data: { id: 'created-id' }, error: null },
     });
     const id = await resolveOrCreateExercise('user-1', ' Remo Gironda ', 'Espalda');
     expect(id).toBe('created-id');
-    expect(insert).toHaveBeenCalledWith({
-      name: 'Remo Gironda',
-      user_id: 'user-1',
-      muscle_group: 'Espalda',
-    });
+    expect(upsert).toHaveBeenCalledWith(
+      { name: 'Remo Gironda', user_id: 'user-1', muscle_group: 'Espalda' },
+      { onConflict: 'user_id,name' },
+    );
   });
 
   it('reutiliza ejercicio público si existe y no hay del usuario', async () => {
-    const { insert } = mockExerciseChain({
+    const { upsert } = mockExerciseChain({
       found: null,
       publicFound: { id: 'public-id' },
     });
     const id = await resolveOrCreateExercise('user-1', 'Press Banca', 'Pecho');
     expect(id).toBe('public-id');
-    expect(insert).not.toHaveBeenCalled();
+    expect(upsert).not.toHaveBeenCalled();
   });
 
   it('resuelve la carrera 23505 re-seleccionando el existente (usuario o público)', async () => {
@@ -95,7 +94,7 @@ describe('resolveOrCreateExercise', () => {
     const { limit } = mockExerciseChain({
       found: null,
       publicFound: null,
-      insertResult: { data: null, error: { code: '23505', message: 'duplicate key value' } },
+      upsertResult: { data: null, error: { code: '23505', message: 'duplicate key value' } },
       raced: { id: 'raced-id' },
     });
     const id = await resolveOrCreateExercise('user-1', 'Press banca', 'Pecho');
@@ -104,46 +103,46 @@ describe('resolveOrCreateExercise', () => {
   });
 
   it('en la carrera 23505 reutiliza un ejercicio público recién creado', async () => {
-    const { insert } = mockExerciseChain({
+    const { upsert } = mockExerciseChain({
       found: null,
       publicFound: null,
-      insertResult: { data: null, error: { code: '23505', message: 'duplicate key value' } },
+      upsertResult: { data: null, error: { code: '23505', message: 'duplicate key value' } },
       raced: [{ id: 'public-raced' }],
     });
     const id = await resolveOrCreateExercise('user-1', 'Sentadilla', 'Pierna');
     expect(id).toBe('public-raced');
-    expect(insert).toHaveBeenCalledTimes(1);
+    expect(upsert).toHaveBeenCalledTimes(1);
   });
 
   it('con varias coincidencias públicas reutiliza la primera sin error', async () => {
     // Datos históricos con duplicados: `maybeSingle()` devolvía PGRST116 y
     // rompía el flush. Con `limit(1)` se toma una fila y se sigue.
-    const { insert, limit } = mockExerciseChain({
+    const { upsert, limit } = mockExerciseChain({
       found: null,
       publicFound: [{ id: 'public-1' }, { id: 'public-2' }],
     });
     const id = await resolveOrCreateExercise('user-1', 'Press Banca', 'Pecho');
     expect(id).toBe('public-1');
     expect(limit).toHaveBeenCalledTimes(2);
-    expect(insert).not.toHaveBeenCalled();
+    expect(upsert).not.toHaveBeenCalled();
   });
 
   it('prioriza el ejercicio del usuario sobre uno público con el mismo nombre', async () => {
-    const { insert, limit } = mockExerciseChain({
+    const { upsert, limit } = mockExerciseChain({
       found: { id: 'user-ex' },
       publicFound: { id: 'public-ex' },
     });
     const id = await resolveOrCreateExercise('user-1', 'Press Banca', 'Pecho');
     expect(id).toBe('user-ex');
     expect(limit).toHaveBeenCalledTimes(1); // no llega a consultar el catálogo público
-    expect(insert).not.toHaveBeenCalled();
+    expect(upsert).not.toHaveBeenCalled();
   });
 
-  it('propaga errores de insert que no son unique violation', async () => {
+  it('propaga errores de upsert que no son unique violation', async () => {
     mockExerciseChain({
       found: null,
       publicFound: null,
-      insertResult: { data: null, error: { code: '23514', message: 'check constraint' } },
+      upsertResult: { data: null, error: { code: '23514', message: 'check constraint' } },
     });
     await expect(resolveOrCreateExercise('user-1', 'Press banca', 'Pecho')).rejects.toMatchObject({
       code: '23514',

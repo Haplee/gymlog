@@ -547,4 +547,120 @@ describe('workoutOutbox — persistencia y flush', () => {
     await expect(flushWorkoutOutbox()).resolves.toBe(0);
     expect(rpcMock).not.toHaveBeenCalled();
   });
+
+  it('flush híbrido: canoniza alias y descarta campos sucios antes del RPC', async () => {
+    const { enqueueWorkout, flushWorkoutOutbox, countPendingWorkouts } = await loadOutbox();
+    const UUID = '123e4567-e89b-42d3-a456-426614174000';
+    rpcMock.mockResolvedValue({ error: null });
+
+    await enqueueWorkout(
+      makeEntry({
+        id: 'hibrido',
+        sets: [
+          {
+            set_num: 1,
+            reps: null,
+            weight: 0,
+            is_warmup: false,
+            notes: '',
+            rpe: '',
+            set_type: 'normal',
+            block_type: 'circuit',
+            block_index: 0,
+            round_number: 2,
+            station_index: 0,
+            target_duration_seconds: 0,
+            target_distance_meters: 400,
+            rest_after_seconds: 0,
+            rpe_smallint: 7,
+            measured_duration_seconds: 47,
+            exercise_id: UUID,
+          },
+        ],
+      }),
+    );
+
+    expect(await flushWorkoutOutbox(TEST_USER_ID)).toBe(1);
+
+    const { p_sets } = rpcMock.mock.calls[0][1] as { p_sets: Record<string, unknown>[] };
+    expect(p_sets[0]).toEqual({
+      set_num: 1,
+      reps: null,
+      weight: 0,
+      is_warmup: false,
+      notes: '',
+      rpe: '7',
+      set_type: 'normal',
+      block_type: 'circuit',
+      block_index: 0,
+      round_index: 2,
+      station_order: 0,
+      target_distance_meters: 400,
+      rest_after_seconds: 0,
+      rpe_smallint: 7,
+      duration_seconds: 47,
+      exercise_id: UUID,
+    });
+    expect(await countPendingWorkouts(TEST_USER_ID)).toBe(0);
+  });
+
+  it('un fallo de red no muta el payload crudo guardado en la cola', async () => {
+    const { enqueueWorkout, flushWorkoutOutbox, getPendingWorkouts } = await loadOutbox();
+    rpcMock.mockResolvedValue({ error: new Error('Failed to fetch') });
+
+    const rawSet = {
+      set_num: 1,
+      reps: 5,
+      weight: 100,
+      is_warmup: false,
+      notes: '',
+      rpe: '',
+      set_type: 'normal',
+      round_number: 2,
+      measured_duration_seconds: 47,
+    };
+    const entry = makeEntry({ id: 'crudo', sets: [rawSet] });
+
+    await enqueueWorkout(entry);
+    expect(await flushWorkoutOutbox(TEST_USER_ID)).toBe(0);
+
+    // El objeto del llamador sigue intacto: la transformación corre sobre la
+    // lectura del flush, no sobre la entrada en memoria.
+    expect(entry.sets[0]).toBe(rawSet);
+    expect(rawSet).toEqual({
+      set_num: 1,
+      reps: 5,
+      weight: 100,
+      is_warmup: false,
+      notes: '',
+      rpe: '',
+      set_type: 'normal',
+      round_number: 2,
+      measured_duration_seconds: 47,
+    });
+
+    // En IndexedDB también sigue el payload crudo, sin canónicos añadidos.
+    const [pendiente] = await getPendingWorkouts(TEST_USER_ID);
+    expect(pendiente.sets[0]).toEqual(rawSet);
+    expect('round_index' in pendiente.sets[0]).toBe(false);
+    expect('duration_seconds' in pendiente.sets[0]).toBe(false);
+  });
+
+  it('una entrada antigua sin híbridos produce el mismo p_sets que antes', async () => {
+    const { enqueueWorkout, flushWorkoutOutbox } = await loadOutbox();
+    rpcMock.mockResolvedValue({ error: null });
+
+    await enqueueWorkout(makeEntry({ id: 'tradicional' }));
+    expect(await flushWorkoutOutbox(TEST_USER_ID)).toBe(1);
+
+    const { p_sets } = rpcMock.mock.calls[0][1] as { p_sets: Record<string, unknown>[] };
+    expect(p_sets[0]).toEqual({
+      set_num: 1,
+      reps: 5,
+      weight: 100,
+      is_warmup: false,
+      notes: '',
+      set_type: 'normal',
+    });
+  });
 });

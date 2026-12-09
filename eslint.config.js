@@ -41,7 +41,7 @@ export default defineConfig([
       'jsx-a11y/role-has-required-aria-props': 'error',
       'jsx-a11y/interactive-supports-focus': 'error',
       'jsx-a11y/click-events-have-key-events': 'error',
-      'jsx-a11y/no-noninteractive-element-interactions': 'warn',
+      'jsx-a11y/no-noninteractive-element-interactions': 'error',
 
       // Console — solo warn/error en producción
       'no-console': ['warn', { allow: ['warn', 'error'] }],

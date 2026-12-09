@@ -36,6 +36,7 @@ import { isBodyweightLoad, type LoadType } from '@shared/lib/loadType';
 import { ExercisePicker } from '@features/workout/components/ExercisePicker';
 import { ExerciseLoadType } from '@features/workout/components/ExerciseLoadType';
 import { RestTimer } from '@features/workout/components/RestTimer';
+import { HybridBlocksSection } from '@features/workout/components/HybridBlocksSection';
 import { WorkoutSessionStats } from '@features/workout/components/WorkoutSessionStats';
 import { SessionRatingSheet } from '@features/workout/components/SessionRatingSheet';
 import { WorkoutActionBar } from '@features/workout/components/WorkoutActionBar';
@@ -1143,6 +1144,8 @@ export function WorkoutPage() {
       </AnimatePresence>
 
       <RestTimer />
+
+      <HybridBlocksSection />
 
       {/* Resumen de salud del wearable (glanceable), debajo del temporizador de
           descanso. Solo en reposo y si hay datos. Pulsable -> detalle en /wearables. */}

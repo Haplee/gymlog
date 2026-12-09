@@ -2,7 +2,7 @@ import { openDB, type IDBPDatabase } from 'idb';
 import { supabase } from './supabase';
 import { devError, devLog } from './devtools';
 import { resolveOrCreateExercise } from './resolveOrCreateExercise';
-import { toRpcSets } from './rpcSets';
+import { toRpcSets, isUuid } from './rpcSets';
 import { isNetworkError } from './networkError';
 import { isIdempotencyConflict } from './idempotency';
 
@@ -54,6 +54,23 @@ export interface OutboxSet {
   set_type: string;
   /** Segundos aguantados. Solo en las series por tiempo. */
   duration_seconds?: number;
+  // Bloques híbridos (Fase 1). Se guardan crudos: la transformación a canónico
+  // ocurre justo antes de la red, en `toRpcSets`, no al encolar.
+  block_type?: 'strength' | 'amrap' | 'circuit' | 'interval_run' | 'timed_test';
+  block_index?: number | null;
+  round_index?: number | null;
+  target_duration_seconds?: number | null;
+  target_distance_meters?: number | null;
+  rest_after_seconds?: number | null;
+  station_order?: number | null;
+  rpe_smallint?: number | null;
+  /** Multi-ejercicio: cada serie puede traer su propio ejercicio (UUID). */
+  exercise_id?: string;
+  // Alias aceptados por `transformSetForRpc`; se conservan en la cola cruda y
+  // se canonizan al enviar.
+  round_number?: number | null;
+  station_index?: number | null;
+  measured_duration_seconds?: number | null;
 }
 
 const MAX_RETRIES = 5;
@@ -273,10 +290,18 @@ async function drainOutbox(userId: string): Promise<number> {
         );
       }
       if (!exerciseId) {
-        // Sin ejercicio ni nombre resoluble: la entrada nunca podrá sincronizar,
-        // pero la conservamos marcada como fallida en vez de borrarla.
-        await markFailed(w, 'sin ejercicio resoluble');
-        continue;
+        // Multi-ejercicio: si todas las series traen exercise_id UUID válido,
+        // permitir p_exercise_id: null (la RPC usa COALESCE por serie).
+        const allSetsHaveValidExerciseId = w.sets.every(
+          (set) =>
+            set.exercise_id !== undefined && set.exercise_id !== null && isUuid(set.exercise_id),
+        );
+        if (!allSetsHaveValidExerciseId) {
+          // Sin ejercicio ni nombre resoluble: la entrada nunca podrá sincronizar,
+          // pero la conservamos marcada como fallida en vez de borrarla.
+          await markFailed(w, 'sin ejercicio resoluble');
+          continue;
+        }
       }
 
       const { error: rpcError } = await supabase.rpc('save_workout_with_sets', {

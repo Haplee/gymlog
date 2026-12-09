@@ -15,7 +15,7 @@ import { resolveOrCreateExercise } from './resolveOrCreateExercise';
 import { enqueueWorkout, type OutboxSet } from './workoutOutbox';
 import { isNetworkError } from './networkError';
 import { isIdempotencyConflict, retryOnNetwork } from './idempotency';
-import { toRpcSets } from './rpcSets';
+import { toRpcSets, isUuid } from './rpcSets';
 import { devError } from './devtools';
 
 export interface SaveWorkoutInput {
@@ -140,7 +140,15 @@ export async function saveWorkoutOrQueue(input: SaveWorkoutInput): Promise<SaveW
       );
     }
     if (!exerciseId) {
-      return { status: 'error', error: new Error('Selecciona un ejercicio') };
+      // Multi-ejercicio: si todas las series traen exercise_id UUID válido,
+      // permitir p_exercise_id: null (la RPC usa COALESCE por serie).
+      const allSetsHaveValidExerciseId = input.sets.every(
+        (set) =>
+          set.exercise_id !== undefined && set.exercise_id !== null && isUuid(set.exercise_id),
+      );
+      if (!allSetsHaveValidExerciseId) {
+        return { status: 'error', error: new Error('Selecciona un ejercicio') };
+      }
     }
 
     await retryOnNetwork(async () => {

@@ -85,6 +85,8 @@ export const RemoteWorkoutSchema = z
     rating: nullable(z.number()),
     duration_seconds: nullable(z.number()),
     total_volume_kg: nullable(z.number()),
+    has_hybrid_blocks: z.boolean().default(false),
+    session_type: z.enum(['strength', 'hybrid', 'cardio_only']).default('strength'),
     sets: z.array(z.unknown()).nullish(),
   })
   .passthrough();

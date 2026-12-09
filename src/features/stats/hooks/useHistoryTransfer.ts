@@ -409,6 +409,8 @@ export function useHistoryTransfer({
             media_url: null,
             user_id: userId,
             created_at: '',
+            aliases: [],
+            external_ids: {},
           });
           return newEx.id;
         };
@@ -767,6 +769,8 @@ export function useHistoryTransfer({
               media_url: null,
               user_id: user.id,
               created_at: '',
+              aliases: [],
+              external_ids: {},
             });
             return newEx.id;
           } catch {

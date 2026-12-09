@@ -497,6 +497,50 @@ describe('useWorkoutStore', () => {
       expect(useWorkoutStore.getState().finishedAt).toBeNull();
     });
 
+    it('emite exercise_id y measured_duration_seconds en el payload crudo', async () => {
+      Object.defineProperty(navigator, 'onLine', { configurable: true, value: false });
+      const UUID = '123e4567-e89b-42d3-a456-426614174000';
+      const store = useWorkoutStore.getState();
+      store.setActiveExercise('ex-1');
+      store.updateSet(0, {
+        reps: '10',
+        weight: '80',
+        exerciseId: UUID,
+        measuredDurationSeconds: 47,
+        blockType: 'circuit',
+        blockIndex: 0,
+        roundIndex: 1,
+        stationOrder: 2,
+        rpeSmallint: 7,
+      });
+
+      const result = await store.saveWorkout('user-1');
+
+      expect(result.queued).toBe(true);
+      const entrada = mockEnqueue.mock.calls[0][0];
+      expect(entrada.sets[0]).toMatchObject({
+        exercise_id: UUID,
+        measured_duration_seconds: 47,
+        block_type: 'circuit',
+        block_index: 0,
+        round_index: 1,
+        station_order: 2,
+        rpe_smallint: 7,
+      });
+    });
+
+    it('no emite exercise_id si no es un UUID válido', async () => {
+      Object.defineProperty(navigator, 'onLine', { configurable: true, value: false });
+      const store = useWorkoutStore.getState();
+      store.setActiveExercise('ex-1');
+      store.updateSet(0, { reps: '10', weight: '80', exerciseId: 'EX-123' });
+
+      await store.saveWorkout('user-1');
+
+      const entrada = mockEnqueue.mock.calls[0][0];
+      expect('exercise_id' in entrada.sets[0]).toBe(false);
+    });
+
     it('en modo peso corporal suma el peso vigente al lastre', async () => {
       const store = useWorkoutStore.getState();
       store.setActiveExercise('ex-1');

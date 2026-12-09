@@ -1,13 +1,19 @@
 import { describe, it, expect } from 'vitest';
 import {
+  isAmrapBlock,
+  isCircuitBlock,
+  isHybridBlock,
+  isIntervalRunBlock,
+  isMeasuredSet,
   isRepSet,
+  isTimedTestBlock,
   isTimedSet,
+  modeOfPlanned,
   onlyRepSets,
   onlyTimedSets,
   repsOf,
   durationOf,
-  isMeasuredSet,
-  modeOfPlanned,
+  type HybridSetShape,
 } from '../setShape';
 
 describe('isRepSet', () => {
@@ -143,5 +149,40 @@ describe('modeOfPlanned', () => {
   it('un modo desconocido cae en repeticiones, no revienta', () => {
     // Un fichero de rutina de una versión futura no puede dejar la app inservible.
     expect(modeOfPlanned({ mode: 'holograma' })).toBe('reps');
+  });
+});
+
+describe('predicados de bloques híbridos', () => {
+  /** Constructor laxo para probar valores que el tipo no admite. */
+  const shape = (block_type: string): HybridSetShape =>
+    ({ block_type }) as unknown as HybridSetShape;
+
+  it('reconoce cada tipo de bloque', () => {
+    expect(isAmrapBlock(shape('amrap'))).toBe(true);
+    expect(isCircuitBlock(shape('circuit'))).toBe(true);
+    expect(isIntervalRunBlock(shape('interval_run'))).toBe(true);
+    expect(isTimedTestBlock(shape('timed_test'))).toBe(true);
+  });
+
+  it('no confunde un tipo con otro', () => {
+    expect(isAmrapBlock(shape('circuit'))).toBe(false);
+    expect(isCircuitBlock(shape('amrap'))).toBe(false);
+    expect(isIntervalRunBlock(shape('timed_test'))).toBe(false);
+    expect(isTimedTestBlock(shape('interval_run'))).toBe(false);
+  });
+
+  it('rechaza strength, tipos desconocidos y campos ausentes', () => {
+    expect(isAmrapBlock(shape('strength'))).toBe(false);
+    expect(isCircuitBlock(shape('hyrox'))).toBe(false);
+    expect(isIntervalRunBlock({})).toBe(false);
+    expect(isTimedTestBlock({ block_type: undefined })).toBe(false);
+    expect(isAmrapBlock({ reps: null })).toBe(false);
+  });
+
+  it('isHybridBlock: cualquier tipo distinto de strength (o ausente) es híbrido', () => {
+    expect(isHybridBlock(shape('amrap'))).toBe(true);
+    expect(isHybridBlock(shape('circuit'))).toBe(true);
+    expect(isHybridBlock(shape('strength'))).toBe(false);
+    expect(isHybridBlock({})).toBe(false);
   });
 });

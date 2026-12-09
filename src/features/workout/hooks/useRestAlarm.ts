@@ -1,6 +1,7 @@
 import { useCallback, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useRestTimerStore } from '@features/workout/stores/restTimerStore';
+import { useHybridTimerStore } from '@features/workout/stores/hybridTimerStore';
 import { useSettingsStore } from '@shared/stores/settingsStore';
 import { useVisibilityPausedInterval } from '@shared/hooks/useVisibilityPausedInterval';
 import { resumeIfRinging } from '@shared/lib/alarm';
@@ -30,6 +31,18 @@ export function useRestAlarm(): void {
 
   const check = useCallback(() => {
     if (remaining() > 0) return;
+
+    // Dueño único del descanso: mientras un bloque híbrido esté corriendo, el
+    // descanso lo marcan sus pasos `rest` y esta alarma no debe sonar. Sin la
+    // guarda, un descanso legacy que expirara a la vez que un cambio de
+    // estación daría dos avisos por el mismo descanso.
+    const hybridRunning = Object.values(useHybridTimerStore.getState().blocks).some(
+      (block) => block.status === 'running',
+    );
+    if (hybridRunning) {
+      stop();
+      return;
+    }
 
     const { endTime: end } = useRestTimerStore.getState();
     if (end !== null && Date.now() - end > STALE_EXPIRY_MS) {

@@ -19,6 +19,7 @@ import { queryClient } from './queryClient';
 import { useWorkoutStore } from '@features/workout/stores/workoutStore';
 import { useWorkTimerStore } from '@features/workout/stores/workTimerStore';
 import { useRestTimerStore } from '@features/workout/stores/restTimerStore';
+import { useHybridTimerStore } from '@features/workout/stores/hybridTimerStore';
 import { useRoutineStore } from '@features/routine/stores/routineStore';
 import { useProgressionStore } from '@features/routine/stores/progressionStore';
 import { useRoutineSessionStore } from '@features/routine/stores/routineSessionStore';
@@ -44,6 +45,7 @@ export const USER_SCOPED_STORAGE_KEYS = [
   'gymlog-wearables',
   'gymlog-work-timer',
   'gymlog-rest-timer',
+  'gymlog-hybrid-timer',
   'gymlog-notifications',
 ] as const;
 
@@ -94,6 +96,7 @@ export function resetUserScopedStores(): void {
     ['notifications', () => useSettingsStore.getState().clear()],
     ['work-timer', () => useWorkTimerStore.getState().reset()],
     ['rest-timer', () => useRestTimerStore.getState().stop()],
+    ['hybrid-timer', () => useHybridTimerStore.getState().clearPersistedState()],
     ['outbox-counter', () => useOutboxStore.getState().reset()],
   ];
 

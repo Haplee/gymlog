@@ -16,6 +16,7 @@ import {
   parseSetWeight,
 } from '@features/workout/lib/setValidation';
 import { isIdempotencyConflict } from '@shared/lib/idempotency';
+import { isUuid } from '@shared/lib/rpcSets';
 
 export interface SessionSet {
   id: string;
@@ -50,6 +51,19 @@ export interface SessionSet {
    * intacto no se envían.
    */
   touched?: boolean;
+  // Captura de bloques híbridos. Opcionales: las sesiones de rutina actuales no
+  // los producen, pero una rutina híbrida futura puede hacerlo y la cola debe
+  // conservarlos tal cual hasta que `toRpcSets` los canonice.
+  blockType?: 'strength' | 'amrap' | 'circuit' | 'interval_run' | 'timed_test';
+  blockIndex?: number;
+  roundIndex?: number;
+  targetDurationSeconds?: number;
+  targetDistanceMeters?: number;
+  restAfterSeconds?: number;
+  stationOrder?: number;
+  rpeSmallint?: number;
+  exerciseId?: string | null;
+  measuredDurationSeconds?: number;
 }
 
 export interface SessionExercise {
@@ -309,6 +323,25 @@ function toOutboxSets(
         rpe: s.rpe ?? '',
         set_type: 'normal',
         ...(segundos != null ? { duration_seconds: segundos } : {}),
+        // Alias de duración medida: `toRpcSets` lo canoniza si falta el canónico.
+        ...(s.measuredDurationSeconds != null
+          ? { measured_duration_seconds: s.measuredDurationSeconds }
+          : {}),
+        // Campos híbridos capturados en la serie, si la rutina los trae.
+        ...(s.blockType ? { block_type: s.blockType } : {}),
+        ...(s.blockIndex != null ? { block_index: s.blockIndex } : {}),
+        ...(s.roundIndex != null ? { round_index: s.roundIndex } : {}),
+        ...(s.targetDurationSeconds != null
+          ? { target_duration_seconds: s.targetDurationSeconds }
+          : {}),
+        ...(s.targetDistanceMeters != null
+          ? { target_distance_meters: s.targetDistanceMeters }
+          : {}),
+        ...(s.restAfterSeconds != null ? { rest_after_seconds: s.restAfterSeconds } : {}),
+        ...(s.stationOrder != null ? { station_order: s.stationOrder } : {}),
+        ...(s.rpeSmallint != null ? { rpe_smallint: s.rpeSmallint } : {}),
+        // Solo un UUID válido puede viajar por serie (la RPC hace `::UUID`).
+        ...(isUuid(s.exerciseId) ? { exercise_id: s.exerciseId } : {}),
       };
     });
 }

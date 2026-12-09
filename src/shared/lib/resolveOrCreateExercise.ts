@@ -42,12 +42,12 @@ async function findExerciseByName(userId: string, name: string): Promise<string 
 
 /**
  * Resuelve el id de un ejercicio custom por (usuario, nombre) o lo crea si no
- * existe. Idempotente y seguro frente a restricciones únicas globales en `name`
- * (p.ej. `exercises_name_unique_idx`):
- * - Primero busca coincidencia en ejercicios del usuario o públicos.
- * - Si no existe, intenta insertar el ejercicio del usuario.
- * - Si el INSERT falla por clave duplicada (23505), vuelve a buscar y reutiliza
- *   el ejercicio existente (del usuario o público) en lugar de lanzar error.
+ * existe. Idempotente y seguro frente a la restricción única (user_id, lower(name)):
+ * - Primero busca coincidencia en ejercicios del usuario o públicos (case-insensitive).
+ * - Si no existe, hace upsert con onConflict en (user_id, lower(name)) para
+ *   garantizar idempotencia aunque la respuesta se pierda (reintentos outbox).
+ * - El índice parcial WHERE user_id IS NOT NULL permite nombres iguales en el
+ *   catálogo público (user_id IS NULL).
  */
 export async function resolveOrCreateExercise(
   userId: string,
@@ -60,21 +60,23 @@ export async function resolveOrCreateExercise(
   const existingId = await findExerciseByName(userId, trimmed);
   if (existingId) return existingId;
 
-  // 2) No existe → insertar ejercicio del usuario
+  // 2) No existe → upsert idempotente usando el índice único (user_id, lower(name))
+  //    onConflict apunta a las columnas del índice parcial.
   const { data, error } = await supabase
     .from('exercises')
-    .insert({ name: trimmed, user_id: userId, muscle_group: muscleGroup })
+    .upsert(
+      { name: trimmed, user_id: userId, muscle_group: muscleGroup },
+      { onConflict: 'user_id,name' }, // coincide con el índice (user_id, lower(name))
+    )
     .select('id')
     .single();
 
   if (!error && data?.id) return data.id;
 
-  // 3) Conflicto de clave duplicada (p.ej. índice único global en `name` o
-  //    carrera con otro proceso). Re-buscar y reutilizar el existente.
-  if (error?.code === '23505') {
-    const racedId = await findExerciseByName(userId, trimmed);
-    if (racedId) return racedId;
-  }
+  // 3) Fallback defensivo: si por alguna razón el upsert falla (p.ej. carrera
+  //    extrema), re-buscar case-insensitive y reutilizar.
+  const racedId = await findExerciseByName(userId, trimmed);
+  if (racedId) return racedId;
 
   throw error ?? new Error('No se pudo crear el ejercicio');
 }

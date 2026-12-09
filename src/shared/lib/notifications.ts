@@ -41,6 +41,13 @@ const CHANNELS = [
     importance: 5 as const,
     vibration: true,
   },
+  {
+    id: 'hybrid-timer',
+    name: 'Bloques híbridos',
+    description: 'Cambios de estación, descansos e intervalos',
+    importance: 4 as const,
+    vibration: true,
+  },
 ];
 
 /* Las horas de los avisos las elige el usuario (Ajustes → Recordatorios) y
@@ -309,6 +316,65 @@ export async function cancelTimerNotification(): Promise<void> {
     await LocalNotifications.cancel({ notifications: [{ id: NOTIF_IDS.TIMER }] });
   } catch {
     // sin pendientes — nada que cancelar
+  }
+}
+
+/* ── Bloques híbridos ───────────────────────────────────────────────
+   El motor calcula qué límites merecen aviso (pasos cerrados) y con qué id
+   estable. Aquí solo se programan o se cancelan por ids exactos: compartir un
+   id fijo por bloque hacía que cada paso pisara al anterior y solo llegara el
+   último. */
+
+export interface HybridNotificationSpec {
+  id: number;
+  atMs: number;
+  title: string;
+  body: string;
+}
+
+/**
+ * Programa los avisos de un bloque. Devuelve los ids realmente programados para
+ * que el store los guarde y pueda cancelarlos después con precisión.
+ *
+ * Un permiso denegado devuelve `[]` sin lanzar: el bloque sigue funcionando con
+ * el aviso in-app y no se convierte el permiso en un bloqueo.
+ */
+export async function scheduleHybridNotifications(
+  specs: readonly HybridNotificationSpec[],
+): Promise<number[]> {
+  if (specs.length === 0) return [];
+  if (!isNative()) return [];
+  if (!(await canNotifyAsync())) return [];
+
+  try {
+    await LocalNotifications.schedule({
+      notifications: specs.map((spec) => ({
+        id: spec.id,
+        title: spec.title,
+        body: spec.body,
+        channelId: 'hybrid-timer',
+        extra: { url: '/', type: 'hybrid' },
+        // `allowWhileIdle` mantiene el aviso puntual con la pantalla apagada.
+        schedule: { at: new Date(spec.atMs), allowWhileIdle: true },
+      })),
+    });
+    return specs.map((spec) => spec.id);
+  } catch (e) {
+    devError('[Notifications] Error programando bloque híbrido:', e);
+    return [];
+  }
+}
+
+/** Cancela exactamente los ids indicados. Un id sin programar no es error. */
+export async function cancelHybridNotifications(ids: readonly number[]): Promise<void> {
+  if (ids.length === 0) return;
+  if (!isNative()) return;
+  try {
+    await LocalNotifications.cancel({
+      notifications: ids.map((id) => ({ id })),
+    });
+  } catch {
+    // Ids ya disparados o inexistentes: no hay nada que cancelar.
   }
 }
 

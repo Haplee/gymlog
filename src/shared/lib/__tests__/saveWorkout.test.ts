@@ -18,6 +18,14 @@ vi.mock('../workoutOutbox', async () => {
   const real = await vi.importActual<WorkoutOutboxModule>('../workoutOutbox');
   return { ...real, enqueueWorkout: enqueueMock };
 });
+vi.mock('@shared/lib/rpcSets', async () => {
+  const actual = await vi.importActual('@shared/lib/rpcSets');
+  const isUuidMock = vi.fn((value: unknown) => {
+    const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+    return typeof value === 'string' && UUID.test(value.trim());
+  });
+  return { ...actual, isUuid: isUuidMock };
+});
 
 import { saveWorkoutOrQueue } from '../saveWorkout';
 
@@ -200,5 +208,48 @@ describe('saveWorkoutOrQueue', () => {
 
     expect(outcome).toEqual({ status: 'error', error: new Error('Selecciona un ejercicio') });
     expect(rpcMock).not.toHaveBeenCalled();
+  });
+
+  it('ejercicio nulo con sets que tienen exercise_id UUID distintos -> p_exercise_id: null aceptado', async () => {
+    const UUID_A: string = '123e4567-e89b-42d3-a456-426614174000';
+    const UUID_B: string = '123e4567-e89b-42d3-a456-426614174001';
+    rpcMock.mockResolvedValue({ error: null });
+
+    const sets: WorkoutOutbox.OutboxSet[] = [
+      {
+        set_num: 1,
+        reps: 5,
+        weight: 100,
+        is_warmup: false,
+        notes: '',
+        rpe: '',
+        set_type: 'normal',
+        exercise_id: UUID_A,
+      },
+      {
+        set_num: 2,
+        reps: 8,
+        weight: 60,
+        is_warmup: false,
+        notes: '',
+        rpe: '',
+        set_type: 'normal',
+        exercise_id: UUID_B,
+      },
+    ];
+
+    await expect(saveWorkoutOrQueue({ ...INPUT, exerciseId: null, sets })).resolves.toEqual({
+      status: 'saved',
+    });
+
+    const { p_exercise_id, p_sets } = rpcMock.mock.calls[0][1] as {
+      p_exercise_id: unknown;
+      p_sets: Record<string, unknown>[];
+    };
+    // p_exercise_id debe ser null al ser multi-ejercicio con UUIDs en todas las series
+    expect(p_exercise_id).toBeNull();
+    // La RPC transforma el ejercicio_id UUID al canónico
+    expect(p_sets[0]).toEqual(expect.objectContaining({ exercise_id: UUID_A }));
+    expect(p_sets[1]).toEqual(expect.objectContaining({ exercise_id: UUID_B }));
   });
 });

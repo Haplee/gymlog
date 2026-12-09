@@ -941,7 +941,8 @@ export function StatsPage() {
           {/* Modal comparador */}
           <AnimatePresence>
             {showComparison && (
-              <div
+              <button
+                type="button"
                 className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm"
                 onClick={(e) => {
                   if (e.target === e.currentTarget) setShowComparison(false);
@@ -949,11 +950,14 @@ export function StatsPage() {
                 onKeyDown={(e) => {
                   if (e.key === 'Escape') setShowComparison(false);
                 }}
-                role="dialog"
                 aria-modal="true"
                 aria-labelledby="comparison-title"
               >
-                <div className="w-full max-w-4xl max-h-[90vh] overflow-y-auto rounded-2xl bg-canvas">
+                <div
+                  className="w-full max-w-4xl max-h-[90vh] overflow-y-auto rounded-2xl bg-canvas"
+                  role="dialog"
+                  aria-labelledby="comparison-title"
+                >
                   <ProgressComparison
                     photos={progressPhotos}
                     onClose={() => setShowComparison(false)}
@@ -961,14 +965,15 @@ export function StatsPage() {
                     initialPhotoB={comparisonPhotos.photoB}
                   />
                 </div>
-              </div>
+              </button>
             )}
           </AnimatePresence>
 
           {/* Visor a pantalla completa */}
           <AnimatePresence>
             {fullscreenPhoto && (
-              <div
+              <button
+                type="button"
                 className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm"
                 onClick={(e) => {
                   if (e.target === e.currentTarget) setFullscreenPhoto(null);
@@ -976,11 +981,14 @@ export function StatsPage() {
                 onKeyDown={(e) => {
                   if (e.key === 'Escape') setFullscreenPhoto(null);
                 }}
-                role="dialog"
                 aria-modal="true"
                 aria-labelledby="fullscreen-title"
               >
-                <div className="w-full max-w-3xl max-h-[90vh] overflow-y-auto rounded-2xl bg-canvas">
+                <div
+                  className="w-full max-w-3xl max-h-[90vh] overflow-y-auto rounded-2xl bg-canvas"
+                  role="dialog"
+                  aria-labelledby="fullscreen-title"
+                >
                   <div className="flex items-center justify-between p-4 border-b border-line">
                     <h2 id="fullscreen-title" className="font-display text-lg font-bold text-fg">
                       {t('progressPhotos.gallery.title')}
@@ -1057,7 +1065,7 @@ export function StatsPage() {
                     </div>
                   </div>
                 </div>
-              </div>
+              </button>
             )}
           </AnimatePresence>
         </section>

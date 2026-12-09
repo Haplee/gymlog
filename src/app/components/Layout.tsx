@@ -19,6 +19,7 @@ import {
 import { AppDrawer } from '@app/components/AppDrawer';
 import { useOutboxStore } from '@shared/stores/outboxStore';
 import { useRestAlarm } from '@features/workout/hooks/useRestAlarm';
+import { useHybridTimerEngine } from '@features/workout/hooks/useHybridTimerEngine';
 import { RestAlarmBanner } from '@features/workout/components/RestAlarmBanner';
 import { RestTimerPill } from '@features/workout/components/RestTimerPill';
 import { ExerciseSearchSheet } from '@features/workout/components/ExerciseSearchSheet';
@@ -182,6 +183,9 @@ export function Layout({ children }: LayoutProps) {
 
   // El descanso termina (y suena) aunque el usuario esté en otra pestaña.
   useRestAlarm();
+  // Motor de bloques híbridos: late aquí para que siga corriendo fuera de la
+  // pantalla de entrenamiento.
+  useHybridTimerEngine();
 
   useEffect(() => {
     if (user?.id) {
