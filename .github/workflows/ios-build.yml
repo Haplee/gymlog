@@ -65,8 +65,9 @@ jobs:
             /usr/libexec/PlistBuddy -c "Set :CFBundleShortVersionString $VERSION" ios/App/App/Info.plist
           fi
           cd ios/App
+          # SPM usa .xcodeproj directamente (no .xcworkspace)
           xcodebuild \
-            -workspace App.xcworkspace \
+            -project App.xcodeproj \
             -scheme App \
             -configuration Release \
             -sdk iphoneos \
