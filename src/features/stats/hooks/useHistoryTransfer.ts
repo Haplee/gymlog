@@ -77,7 +77,7 @@ import { deriveImportKey, newImportId } from '../utils/importIdentity';
  * por (fecha, ejercicio, set_num), y se abre un dialogo de confirmacion. Solo al
  * confirmar se inserta, saltandose las series duplicadas.
  */
-type PendingImport =
+export type PendingImport =
   | {
       kind: 'json';
       workouts: unknown[];
@@ -96,7 +96,7 @@ type PendingImport =
     };
 
 /** Conteo de lo que entraria al confirmar un import pendiente. */
-interface ImportSummary {
+export interface ImportSummary {
   workouts: number;
   sets: number;
   cardio: number;

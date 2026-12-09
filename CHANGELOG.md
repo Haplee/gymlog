@@ -7,6 +7,60 @@ y este proyecto se adhiere a [Semantic Versioning](https://semver.org/lang/es/).
 
 ---
 
+## [6.3.0] - 2026-12-09
+
+### ✨ Added
+
+- **Bloques híbridos (Fase 1)** — AMRAP, circuito, intervalos y test cronometrado
+  - Motor de temporizador: `useHybridTimerEngine`, `hybridTimerStore`, `hybridNotificationSync`
+  - UI: `HybridBlocksSection`, `HybridBlockEditor`, `HybridBlockTimer`, `HybridBlockBanner`
+  - Lógica pura en `hybridBlocks.ts` (normalización y validación) con tests propios
+  - Migración `20261206120000_phase1_hybrid_blocks_catalog.sql`: `workout_sets.block_type` y `rpe_smallint`, `exercises.aliases` y `external_ids`
+
+### 🔧 Changed
+
+- `resolveOrCreateExercise` usa `upsert` con `onConflict: 'user_id,name'` y re-búsqueda de respaldo: no duplica ejercicios si se pierde la respuesta
+- `rpcSets.ts`: allowlist de `block_type`, espejo `rpe` → `rpe_smallint`, validación de UUIDs y enteros antes de llamar a la RPC
+- `workoutOutbox`: reintentos idempotentes endurecidos
+- iOS: pipeline migrado a **SPM**; `xcodebuild` usa `-project App.xcodeproj` en lugar de `-workspace`
+- `@supabase/ssr` eliminado (no se usaba en cliente)
+
+### 🗑️ Removed
+
+- Código muerto: `useWorkoutSession.ts` (782 líneas), `WeeklyStats`, `ExerciseComparison`, `OneRmCalculator`
+
+### ♿ Accessibility
+
+- `StatsPage`: overlays de modales pasan de `div` a `button`, navegables por teclado
+- ESLint: `jsx-a11y/no-noninteractive-element-interactions` sube a **error**
+
+---
+
+## [6.2.0] - 2026-12-02
+
+### 🔧 Changed
+
+- **Estabilidad de sesión**: `authStore._syncIdentity` atómico y `clearUserQueries(userId)` que limpia solo las queries de la cuenta saliente
+- `sessionLifecycle` con tareas tipadas (`createPreSignOutTask` / `createCleanupTask`) y `useExerciseSearch` compartiendo caché (`['exercises', userId]`)
+- `settingsStore` dividido en stores de dominio (tema, notificaciones, training, equipamiento, unidades, biometría, wearables) con fachada de compatibilidad
+- Tokens semánticos nuevos y `ExerciseRow`/`WorkoutPage` migrados a clases semánticas
+- `vite.config.ts`: `manualChunks` ampliado (vendor, recharts, excel, framer, i18n, capacitor, sonner, sentry, icons)
+
+### 🐛 Fixed
+
+- Contraste del selector de ejercicios en modo claro
+- Orden de series invertido (4,3,2,1), herencia de peso/reps al completar y selector RPE compacto 5–10
+- Nota por serie y temporizador asociado a la serie por foco/click
+- Botón «Crear ejercicio» arriba del listado y espaciado de chips sobre la barra inferior
+
+---
+
+## [6.1.0] - No publicada
+
+- **Hueco de versión**: 6.1.0 nunca llegó a publicarse; se pasó directamente de 6.0.0 a 6.2.0. No hay contenido que documentar porque no existe release con ese número.
+
+---
+
 ## [6.0.0] - 2026-11-25
 
 ### ✨ Added

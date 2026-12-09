@@ -11,8 +11,7 @@ import {
   IconUser,
   Upload,
 } from '@shared/components/icons';
-
-export type HistoryView = 'all' | 'workouts' | 'sets' | 'cardio';
+import type { HistoryView } from '../pages/history/types';
 
 interface HistoryFiltersProps {
   view: HistoryView;
