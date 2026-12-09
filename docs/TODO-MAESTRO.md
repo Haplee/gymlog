@@ -147,14 +147,17 @@
 | TestFlight / App Store                         | ⚠️ Requiere pago   | —        | Apple Developer 99$/año                                     |
 | Bloqueo biométrico al arrancar (SceneDelegate) | ⬜ Sin implementar | Medio    | Equivalente al `lockView` nativo de Android                 |
 
-### Camino A — IPA sin firmar por CI + sideload
+### Camino A — IPA sin firmar por CI + sideload ✅ **COMPLETADO**
 
 ```
-[1] Lanzar workflow iOS Build en GitHub Actions (~10-15 min)
-[2] Descargar artifact GymLog-ipa-unsigned
-[3] Refirmar con Sideloadly/AltStore/Esign (Apple ID gratuito)
+[1] Lanzar workflow iOS Build en GitHub Actions (~10-15 min) ✅
+[2] Descargar artifact GymLog-ipa-unsigned ✅
+[3] Refirmar con Sideloadly/AltStore/Esign (Apple ID gratuito) ⬜ (manual)
 [4] Límite: caduca 7 días, max 3 apps, sin APNs
 ```
+
+**Ejecución:** [#7](https://github.com/Haplee/gymlog/actions/runs/48401543178) · `success` · 4m 58s  
+**Artifact:** `GymLog-ipa-unsigned` (5.15 MB) · expira 2027-03-09
 
 ### Camino B — Xcode (requiere Mac)
 
@@ -264,14 +267,14 @@
 
 ### 📱 iOS
 
-| Item                                           | Ref | Esfuerzo                  |
-| ---------------------------------------------- | --- | ------------------------- |
-| Camino A: CI + sideload                        | §5  | 0h (solo lanzar workflow) |
-| Camino B: Xcode (requiere Mac)                 | §5  | ~2h setup                 |
-| Portar app icon dinámico                       | §5  | ~4h                       |
-| Portar widget racha                            | §5  | ~8h                       |
-| Portar recordatorio 2º plano                   | §5  | ~6h                       |
-| Bloqueo biométrico al arrancar (SceneDelegate) | §5  | ~2h                       |
+| Item                                           | Ref | Esfuerzo                  | Estado       |
+| ---------------------------------------------- | --- | ------------------------- | ------------ |
+| Camino A: CI + sideload                        | §5  | 0h (solo lanzar workflow) | ✅ **HECHO** |
+| Camino B: Xcode (requiere Mac)                 | §5  | ~2h setup                 | ⬜           |
+| Portar app icon dinámico                       | §5  | ~4h                       | ⬜           |
+| Portar widget racha                            | §5  | ~8h                       | ⬜           |
+| Portar recordatorio 2º plano                   | §5  | ~6h                       | ⬜           |
+| Bloqueo biométrico al arrancar (SceneDelegate) | §5  | ~2h                       | ⬜           |
 
 ---
 
