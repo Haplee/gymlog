@@ -44,6 +44,10 @@ export function HistoryPage() {
     queryKey: ['workouts', user?.id],
     queryFn: () => fetchWorkouts(user?.id ?? ''),
     enabled: !!user?.id,
+    // Evita datos cacheados obsoletos tras cambios de esquema/RPC (p.ej. migración
+    // Bilbo que cambió get_workouts_with_sets a formato plano). Al enfocar la
+    // ventana/ventana se refetchea y se parsea de nuevo con el formato actual.
+    refetchOnWindowFocus: true,
   });
   // Sesiones de salud: una por visita al gimnasio, junto a los workouts del día.
   const { data: healthSessions = [] } = useQuery({

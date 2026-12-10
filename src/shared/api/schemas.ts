@@ -115,6 +115,11 @@ function toSetWithDetails(raw: z.infer<typeof RemoteWorkoutSetSchema>): WorkoutS
  * 20261210120000_bilbo_method: una fila por serie, con los datos del entreno
  * repetidos en cada una. Los nombres no son los de `workout_sets`
  * (`set_id`, `exercise_name`, `set_notes`), así que necesita su propio esquema.
+ *
+ * Usa `z.string()` en lugar de `z.enum()` para `set_type` y `block_type`:
+ * si la BD tiene valores no contemplados (p.ej. migraciones parciales, datos
+ * legacy), no queremos descartar la fila entera; se acepta cualquier string y
+ * se normaliza a un valor por defecto solo si es null/undefined.
  */
 const FlatWorkoutRowSchema = z
   .object({
@@ -136,11 +141,11 @@ const FlatWorkoutRowSchema = z
     exercise_name: z.string().nullish(),
     muscle_group: z.string().nullish(),
     set_type: z
-      .enum(['normal', 'dropset', 'rest_pause', 'amrap', 'bilbo'])
+      .string()
       .nullish()
       .transform((v) => v ?? 'normal'),
     block_type: z
-      .enum(['strength', 'amrap', 'circuit', 'interval_run', 'timed_test', 'bilbo'])
+      .string()
       .nullish()
       .transform((v) => v ?? 'strength'),
     block_index: nullable(z.number()),
@@ -155,6 +160,17 @@ const FlatWorkoutRowSchema = z
 
 /** Reconstruye una serie con la forma anidada que consume la app. */
 function flatRowToSet(row: z.infer<typeof FlatWorkoutRowSchema>): WorkoutSetWithDetails {
+  // La RPC plana no devuelve `ws.created_at`; usamos `started_at` del entreno
+  // como aproximación razonable (la serie se crea durante el entreno). Esto
+  // permite que el ordenamiento por `created_at` en `fetchRecentSets` y la UI
+  // funcionen correctamente en lugar de tener siempre `null`.
+  const createdAt = row.started_at ?? null;
+
+  // `row.set_type` y `row.block_type` son `string` tras el parseo permisivo;
+  // hacemos cast a los tipos de unión esperados por `WorkoutSetWithDetails`.
+  const setType = row.set_type as WorkoutSetWithDetails['set_type'];
+  const blockType = row.block_type as WorkoutSetWithDetails['block_type'];
+
   return {
     id: row.set_id,
     workout_id: row.workout_id,
@@ -162,7 +178,7 @@ function flatRowToSet(row: z.infer<typeof FlatWorkoutRowSchema>): WorkoutSetWith
     reps: row.reps ?? null,
     weight: row.weight,
     set_num: row.set_num,
-    created_at: null,
+    created_at: createdAt,
     notes: row.set_notes,
     is_warmup: row.is_warmup ?? false,
     is_pr: null,
@@ -170,8 +186,8 @@ function flatRowToSet(row: z.infer<typeof FlatWorkoutRowSchema>): WorkoutSetWith
     rpe: row.rpe,
     rir: row.rir,
     duration_seconds: row.duration_seconds,
-    set_type: row.set_type,
-    block_type: row.block_type,
+    set_type: setType,
+    block_type: blockType,
     block_index: row.block_index ?? 0,
     round_index: row.round_index ?? 0,
     target_duration_seconds: row.target_duration_seconds,
