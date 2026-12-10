@@ -37,7 +37,21 @@ const fetchWorkoutsWithSets = async (
     return legacyFetchWorkoutsWithSets(userId, limit, cursor);
   }
 
-  return parseRemoteWorkouts(data);
+  // Log para diagnosticar: forma de la respuesta
+  if (Array.isArray(data) && data.length > 0) {
+    const first = data[0];
+    devWarn('[fetchWorkoutsWithSets] RPC response sample:', {
+      keys: Object.keys(first),
+      hasSets: 'sets' in first,
+      hasWorkoutId: 'workout_id' in first,
+      hasSetId: 'set_id' in first,
+      sample: first,
+    });
+  }
+
+  const parsed = parseRemoteWorkouts(data);
+  devWarn('[fetchWorkoutsWithSets] Parsed workouts:', parsed.length);
+  return parsed;
 };
 
 /** Camino legacy: workouts + sets en dos queries con `.in` (solo fallback). */

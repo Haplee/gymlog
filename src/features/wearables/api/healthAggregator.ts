@@ -4,8 +4,9 @@ import { supabase } from '@shared/lib/supabase';
 import { devError } from '@shared/lib/devtools';
 import type { WearableProvider, WearableSyncResult } from '../types';
 
-// Timeout para la lectura nativa (30s). Health Connect puede tardar si hay muchos datos.
-const READ_TIMEOUT_MS = 30_000;
+// Timeout para la lectura nativa (60s). Health Connect puede tardar si hay muchos datos
+// y el usuario tiene histórico amplio (65 workouts, 189 sets = ~200+ registros).
+const READ_TIMEOUT_MS = 60_000;
 
 function withTimeout<T>(promise: Promise<T>, ms: number, timeoutError: Error): Promise<T> {
   let timeoutId: ReturnType<typeof setTimeout>;
