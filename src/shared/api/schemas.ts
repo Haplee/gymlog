@@ -111,10 +111,132 @@ function toSetWithDetails(raw: z.infer<typeof RemoteWorkoutSetSchema>): WorkoutS
 }
 
 /**
+ * Fila plana de `get_workouts_with_sets` desde la migración
+ * 20261210120000_bilbo_method: una fila por serie, con los datos del entreno
+ * repetidos en cada una. Los nombres no son los de `workout_sets`
+ * (`set_id`, `exercise_name`, `set_notes`), así que necesita su propio esquema.
+ */
+const FlatWorkoutRowSchema = z
+  .object({
+    workout_id: z.string(),
+    started_at: nullable(z.string()),
+    finished_at: nullable(z.string()),
+    notes: nullable(z.string()),
+    rating: nullable(z.number()),
+    set_id: z.string(),
+    set_num: z.number(),
+    reps: z.number().nullish(),
+    weight: z.number(),
+    duration_seconds: nullable(z.number()),
+    is_warmup: nullable(z.boolean()),
+    set_notes: nullable(z.string()),
+    rpe: nullable(z.number()),
+    rir: nullable(z.number()),
+    exercise_id: z.string().nullish(),
+    exercise_name: z.string().nullish(),
+    muscle_group: z.string().nullish(),
+    set_type: z
+      .enum(['normal', 'dropset', 'rest_pause', 'amrap', 'bilbo'])
+      .nullish()
+      .transform((v) => v ?? 'normal'),
+    block_type: z
+      .enum(['strength', 'amrap', 'circuit', 'interval_run', 'timed_test', 'bilbo'])
+      .nullish()
+      .transform((v) => v ?? 'strength'),
+    block_index: nullable(z.number()),
+    round_index: nullable(z.number()),
+    target_duration_seconds: nullable(z.number()),
+    target_distance_meters: nullable(z.number()),
+    rest_after_seconds: nullable(z.number()),
+    station_order: nullable(z.number()),
+    rpe_smallint: nullable(z.number()),
+  })
+  .passthrough();
+
+/** Reconstruye una serie con la forma anidada que consume la app. */
+function flatRowToSet(row: z.infer<typeof FlatWorkoutRowSchema>): WorkoutSetWithDetails {
+  return {
+    id: row.set_id,
+    workout_id: row.workout_id,
+    exercise_id: row.exercise_id ?? '',
+    reps: row.reps ?? null,
+    weight: row.weight,
+    set_num: row.set_num,
+    created_at: null,
+    notes: row.set_notes,
+    is_warmup: row.is_warmup ?? false,
+    is_pr: null,
+    one_rm: null,
+    rpe: row.rpe,
+    rir: row.rir,
+    duration_seconds: row.duration_seconds,
+    set_type: row.set_type,
+    block_type: row.block_type,
+    block_index: row.block_index ?? 0,
+    round_index: row.round_index ?? 0,
+    target_duration_seconds: row.target_duration_seconds,
+    target_distance_meters: row.target_distance_meters,
+    rest_after_seconds: row.rest_after_seconds,
+    station_order: row.station_order,
+    rpe_smallint: row.rpe_smallint,
+    exercise: {
+      name: row.exercise_name ?? '',
+      ...(row.muscle_group ? { muscle_group: row.muscle_group } : {}),
+    },
+    workout: { started_at: row.started_at },
+  };
+}
+
+/**
+ * Reconstruye el entreno a partir de su primera fila plana.
+ *
+ * La RPC plana no devuelve `user_id`, `client_id`, `name` ni `status`: la UI no
+ * los lee del resultado (solo `started_at`, `ended_at`, `sets` y metadatos del
+ * entreno), así que se rellenan con los mismos valores neutros que el esquema
+ * anidado acepta cuando la BD los deja nulos.
+ */
+function flatRowToWorkout(row: z.infer<typeof FlatWorkoutRowSchema>): WorkoutWithSets {
+  const startedMs = row.started_at ? new Date(row.started_at).getTime() : Number.NaN;
+  const finishedMs = row.finished_at ? new Date(row.finished_at).getTime() : Number.NaN;
+  const durationSeconds =
+    Number.isFinite(startedMs) && Number.isFinite(finishedMs) && finishedMs > startedMs
+      ? Math.round((finishedMs - startedMs) / 1000)
+      : null;
+
+  return {
+    id: row.workout_id,
+    user_id: '',
+    client_id: null,
+    name: null,
+    status: null,
+    started_at: row.started_at,
+    ended_at: row.finished_at,
+    notes: row.notes,
+    rating: row.rating,
+    duration_seconds: durationSeconds,
+    total_volume_kg: null,
+    has_hybrid_blocks: row.block_type !== 'strength',
+    session_type: row.block_type !== 'strength' ? 'hybrid' : 'strength',
+    sets: [],
+  };
+}
+
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === 'object' && value !== null && !Array.isArray(value);
+
+/**
  * Valida la respuesta completa de la RPC y descarta lo inservible.
  *
  * Devuelve siempre un array: una respuesta con forma inesperada deja la
  * pantalla vacía, nunca la rompe.
+ *
+ * Soporta dos formatos:
+ * 1. **Anidado** (deploys antiguos y fallback legacy): cada entreno ya trae su
+ *    campo `sets[]`.
+ * 2. **Plano** (desde 20261210120000_bilbo_method): una fila por serie con los
+ *    datos del entreno repetidos. Se agrupa por `workout_id` y se reconstruye
+ *    el entreno anidado antes de validar, para que las pantallas sigan
+ *    recibiendo la misma forma.
  */
 export function parseRemoteWorkouts(data: unknown): WorkoutWithSets[] {
   const rows = z.array(z.unknown()).safeParse(data ?? []);
@@ -125,12 +247,45 @@ export function parseRemoteWorkouts(data: unknown): WorkoutWithSets[] {
 
   let droppedWorkouts = 0;
   let droppedSets = 0;
+  const workouts: WorkoutWithSets[] = [];
+  // El Map conserva el orden de aparición: la RPC ya devuelve los entrenos de
+  // más reciente a más antiguo, y los sets del mismo entreno en orden de serie.
+  const flatWorkouts = new Map<string, WorkoutWithSets>();
 
-  const workouts = rows.data.flatMap((rawWorkout): WorkoutWithSets[] => {
-    const workout = RemoteWorkoutSchema.safeParse(rawWorkout);
+  for (const raw of rows.data) {
+    if (!isRecord(raw)) {
+      droppedWorkouts++;
+      continue;
+    }
+
+    // Formato plano: el primer nivel lleva `workout_id` y no un `sets[]`. Se
+    // comprueba por fila, no solo por la primera, para tolerar una respuesta
+    // mixta sin perder datos.
+    if ('workout_id' in raw && !('sets' in raw)) {
+      const parsed = FlatWorkoutRowSchema.safeParse(raw);
+      if (!parsed.success) {
+        droppedSets++;
+        continue;
+      }
+      const row = parsed.data;
+      let workout = flatWorkouts.get(row.workout_id);
+      if (!workout) {
+        workout = flatRowToWorkout(row);
+        flatWorkouts.set(row.workout_id, workout);
+        workouts.push(workout);
+      }
+      workout.sets.push(flatRowToSet(row));
+      if (row.block_type !== 'strength') {
+        workout.has_hybrid_blocks = true;
+        workout.session_type = 'hybrid';
+      }
+      continue;
+    }
+
+    const workout = RemoteWorkoutSchema.safeParse(raw);
     if (!workout.success) {
       droppedWorkouts++;
-      return [];
+      continue;
     }
 
     const sets = (workout.data.sets ?? []).flatMap((rawSet): WorkoutSetWithDetails[] => {
@@ -145,8 +300,8 @@ export function parseRemoteWorkouts(data: unknown): WorkoutWithSets[] {
     // Sin aserción: el esquema ya garantiza cada campo que `WorkoutWithSets`
     // exige. `ended_at` es el nombre que usa la app para `finished_at`.
     const { finished_at, ...rest } = workout.data;
-    return [{ ...rest, ended_at: finished_at, sets }];
-  });
+    workouts.push({ ...rest, ended_at: finished_at, sets });
+  }
 
   if (droppedWorkouts || droppedSets) {
     devWarn(

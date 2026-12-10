@@ -9,7 +9,7 @@ import { m, AnimatePresence } from 'framer-motion';
 import {
   IconDumbbell,
   IconChart,
-  IconGear,
+  IconHistory,
   IconHome,
   IconMenu,
   IconPulse,
@@ -169,16 +169,15 @@ export function Layout({ children }: LayoutProps) {
   // Cinco pestañas: lo que se usa a diario entrenando. El resto (ajustes,
   // biblioteca, entrenador, wearables…) vive en el cajón de la hamburguesa.
   //
-  // «Progreso» entra en la barra porque detrás está lo único de la app sobre lo
-  // que se puede actuar hoy —qué peso toca en la próxima sesión y si conviene
-  // descargar— y estaba a dos toques, dentro de un menú, y luego a quince
-  // secciones de scroll. Ese contenido ya abre la pantalla; esto le da la puerta.
+  // «Historial» y «Progreso» entran en la barra porque son las vistas de
+  // consulta diaria durante el entreno; Ajustes queda en el cajón y en el
+  // enlace de perfil de la cabecera.
   const tabs = [
     { path: '/', Icon: IconHome, label: t('nav.home'), badge: trainBadge },
     { path: '/routines', Icon: IconDumbbell, label: t('nav.routines'), badge: false },
     { path: '/cardio', Icon: IconPulse, label: t('nav.cardio'), badge: cardioActive },
     { path: '/stats', Icon: IconChart, label: t('nav.stats'), badge: false },
-    { path: '/settings', Icon: IconGear, label: t('nav.settings'), badge: false },
+    { path: '/history', Icon: IconHistory, label: t('nav.history'), badge: false },
   ];
 
   // El descanso termina (y suena) aunque el usuario esté en otra pestaña.
@@ -198,7 +197,7 @@ export function Layout({ children }: LayoutProps) {
     if (!user?.id) return;
     const idle = window.requestIdleCallback ?? ((cb: () => void) => window.setTimeout(cb, 1500));
     const handle = idle(() => {
-      ['/', '/routines', '/cardio', '/stats', '/settings'].forEach(preloadChunk);
+      ['/', '/routines', '/cardio', '/stats', '/history', '/settings'].forEach(preloadChunk);
     });
     return () => {
       (window.cancelIdleCallback ?? window.clearTimeout)(handle as number);

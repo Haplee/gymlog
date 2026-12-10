@@ -347,16 +347,16 @@ describe('useWorkoutStore', () => {
       expect(pSets[1]).toMatchObject({ reps: 8 });
     });
 
-    it('marcar el ✓ no convierte la heredada en una serie propia', async () => {
+    it('marcar el ✓ confirma la heredada como una serie propia', async () => {
       const store = useWorkoutStore.getState();
       store.setActiveExercise('ex-1');
       store.updateSet(0, { reps: '10', weight: '100' });
       store.addSet();
-      // `completed` no es un dato escrito por el usuario: si solo se marca el
-      // ✓ sobre la fila heredada, sigue siendo de la app.
+      // El ✓ confirma que la serie se hizo: deja de ser un relleno de la app y
+      // debe guardarse aunque el usuario no haya reescrito peso ni reps.
       useWorkoutStore.getState().updateSet(1, { completed: true });
 
-      expect(useWorkoutStore.getState().sets[1].autofilled).toBe(true);
+      expect(useWorkoutStore.getState().sets[1].autofilled).toBe(false);
     });
 
     it('reutiliza la clave de idempotencia al reintentar tras un fallo', async () => {

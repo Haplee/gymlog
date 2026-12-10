@@ -48,7 +48,6 @@ interface SetRowProps {
     onClearError: (index: number) => void;
     updateSet: (index: number, data: Partial<SetData>) => void;
     removeSet: (index: number) => void;
-    onCommitSet: (() => void) | undefined;
     showWarmupSets: boolean;
     onSelect: (index: number | null) => void;
     setSetErrors: React.Dispatch<React.SetStateAction<Record<number, string>>>;
@@ -58,13 +57,6 @@ interface SetRowProps {
       set_num: number;
       workout_started_at: string | null;
     } | null;
-    totalSets: number;
-    onAddNextSet?: (data: {
-      reps: string;
-      weight: string;
-      durationSeconds?: string;
-      loadType?: string;
-    }) => void;
     pickedIndex?: number | null;
   };
 }
@@ -116,7 +108,11 @@ const SetRow = memo(function SetRow({ set: s, index: i, ctx }: SetRowProps) {
     ctx.updateSet(i, { rpe: String(rpe) });
   };
 
-  /** Confirma la serie: la marca completada y avanza a la siguiente (crea si no existe) */
+  /** Confirma la serie: la marca completada y limpia la selección.
+   *
+   * No crea la serie siguiente. Antes la añadía aquí (heredando los valores de
+   * esta) y el padre podía añadir otra, así que completar una serie dejaba
+   * filas de más. La siguiente serie es una acción explícita («+ Serie»). */
   const handleComplete = useCallback(() => {
     const mideAlgo = Number(s.reps) > 0 || Number(s.durationSeconds) > 0;
     if (!mideAlgo) {
@@ -127,18 +123,7 @@ const SetRow = memo(function SetRow({ set: s, index: i, ctx }: SetRowProps) {
     void completeSet();
     ctx.updateSet(i, { completed: true });
     ctx.onSelect(null);
-
-    if (i === ctx.totalSets - 1) {
-      ctx.onAddNextSet?.({
-        reps: s.reps,
-        weight: s.weight,
-        durationSeconds: s.durationSeconds,
-        loadType: s.loadType,
-      });
-    } else {
-      ctx.onCommitSet?.();
-    }
-  }, [i, s.reps, s.durationSeconds, s.weight, s.loadType, ctx]);
+  }, [i, s.reps, s.durationSeconds, ctx]);
 
   const isWarmup = s.isWarmup && ctx.showWarmupSets;
   const warmupBadge = isWarmup ? (
@@ -353,15 +338,6 @@ interface WorkoutSetListProps {
   setSetErrors: React.Dispatch<React.SetStateAction<Record<number, string>>>;
   updateSet: (index: number, data: Partial<SetData>) => void;
   removeSet: (index: number) => void;
-  /** Cierra la serie actual y abre la siguiente (el botón de confirmar). */
-  onCommitSet?: () => void;
-  /** Añade una nueva serie heredando valores específicos (para cuando se completa la última). */
-  onAddNextSet?: (data: {
-    reps: string;
-    weight: string;
-    durationSeconds?: string;
-    loadType?: string;
-  }) => void;
   checkIsNewPR: (weight: string, reps: string) => boolean;
   weightUnit: string;
   convert: (kg: number) => number;
@@ -393,7 +369,8 @@ interface WorkoutSetListProps {
  *
  * Cada fila: [Nº] [Peso] [Reps/Time] [Ref] [✓] (y badges warmup/setType/PR).
  * Todas las filas tienen botón ✓ inline para confirmar/editar directamente.
- * Enter en input Reps/Time confirma y avanza a la siguiente.
+ * Enter en input Reps/Time confirma la serie. La siguiente se añade a mano con
+ * «+ Serie»: confirmar no crea filas de más.
  * Memoizado: cada tecla llama a `updateSet`, el padre re-renderiza y solo la fila activa cambia.
  */
 export const WorkoutSetList = memo(function WorkoutSetList({
@@ -404,8 +381,6 @@ export const WorkoutSetList = memo(function WorkoutSetList({
   setSetErrors,
   updateSet,
   removeSet,
-  onCommitSet,
-  onAddNextSet,
   checkIsNewPR,
   weightUnit,
   convert,
@@ -478,13 +453,10 @@ export const WorkoutSetList = memo(function WorkoutSetList({
     onClearError,
     updateSet,
     removeSet,
-    onCommitSet,
     showWarmupSets,
     onSelect,
     setSetErrors,
     lastSet,
-    totalSets: sets.length,
-    onAddNextSet,
     pickedIndex,
   };
 

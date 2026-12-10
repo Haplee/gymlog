@@ -283,14 +283,53 @@ export function WorkoutPage() {
   const hasWearableData = Boolean(wearableDaily?.length || wearableSleep?.length);
   const wearableDay = pickDaily(wearableDaily);
 
-  // Ahora hay varios PR por ejercicio (uno por banda de reps). Agrupamos por
-  // ejercicio y, para el indicador principal, tomamos el de mayor 1RM estimado.
+  // Helper para obtener 1RM de un PR (soporta esquema nuevo y legacy)
+  const getPROneRM = (pr: PersonalRecord): number => {
+    // Esquema nuevo: record_type='max_weight' con value_num = peso
+    if (pr.record_type === 'max_weight' && pr.value_num != null) {
+      return pr.value_num;
+    }
+    // Esquema legacy: one_rm directo o calcular desde weight/reps
+    if (pr.one_rm != null && pr.one_rm > 0) return pr.one_rm;
+    if (pr.weight != null && pr.reps != null) return calcular1RM(pr.weight, pr.reps);
+    return 0;
+  };
+
+  // Helper para obtener banda de reps (legacy) o estimar (nuevo)
+  const getPRRepBand = (pr: PersonalRecord): number => {
+    if (pr.rep_band != null) return pr.rep_band;
+    // Esquema nuevo: no hay rep_band, estimamos por peso (heurística simple)
+    return pr.value_num != null ? 5 : 10;
+  };
+
+  // Helpers para mostrar PRs (soporta ambos esquemas)
+  const getPRDisplayWeight = (pr: PersonalRecord): number => {
+    // Esquema nuevo: value_num es el peso para max_weight
+    if (pr.record_type === 'max_weight' && pr.value_num != null) return pr.value_num;
+    // Esquema legacy
+    return pr.weight ?? 0;
+  };
+
+  const getPRDisplayReps = (pr: PersonalRecord): number => {
+    // Esquema legacy
+    if (pr.reps != null) return pr.reps;
+    // Esquema nuevo: no tenemos reps, mostramos '-' o estimamos
+    return 0;
+  };
+
+  const getPRDisplayLabel = (pr: PersonalRecord): string => {
+    const weight = convert(getPRDisplayWeight(pr)).toFixed(0);
+    const band = pr.rep_band ?? (pr.value_num != null ? 'max' : '?');
+    return `${band === 15 ? '15+' : band}r · ${weight} ${weightUnit}`;
+  };
+
+  // Ahora hay varios PR por ejercicio. Agrupamos y ordenamos por banda de reps (legacy) o peso (nuevo).
   const prsByExercise = useMemo(() => {
     const map: Record<string, PersonalRecord[]> = {};
     for (const pr of personalRecordsList) {
       (map[pr.exercise_id] ??= []).push(pr);
     }
-    for (const k in map) map[k].sort((a, b) => a.rep_band - b.rep_band);
+    for (const k in map) map[k].sort((a, b) => getPRRepBand(a) - getPRRepBand(b));
     return map;
   }, [personalRecordsList]);
 
@@ -354,7 +393,7 @@ export function WorkoutPage() {
   );
   const currentPR = useMemo(() => {
     if (!currentPRs.length) return null;
-    return currentPRs.reduce((best, pr) => ((pr.one_rm ?? 0) > (best.one_rm ?? 0) ? pr : best));
+    return currentPRs.reduce((best, pr) => (getPROneRM(pr) > getPROneRM(best) ? pr : best));
   }, [currentPRs]);
 
   const activeRoutine = useMemo(
@@ -407,8 +446,7 @@ export function WorkoutPage() {
   const checkIsNewPR = useCallback(
     (weight: string, reps: string): boolean => {
       if (!currentPR) return false;
-      const current1RM =
-        currentPR.one_rm || calcular1RM(Number(currentPR.weight) || 0, Number(currentPR.reps) || 0);
+      const current1RM = getPROneRM(currentPR);
       return calcular1RM(Number(weight) || 0, Number(reps) || 0) > current1RM;
     },
     [currentPR],
@@ -678,51 +716,6 @@ export function WorkoutPage() {
     startRestTimer,
     startForExercise,
   ]);
-
-  const handleAddNextSet = useCallback(
-    (data: { reps: string; weight: string; durationSeconds?: string; loadType?: string }) => {
-      void impact(ImpactStyle.Light);
-      const newSet = {
-        id: crypto.randomUUID(),
-        reps: data.reps,
-        weight: data.weight,
-        durationSeconds: data.durationSeconds ?? '',
-        isWarmup: false,
-        notes: '',
-        rpe: '',
-        rir: '',
-        setType: 'normal' as const,
-        completed: false,
-        loadType: data.loadType,
-        autofilled: true,
-      };
-      setSets([...sets, newSet]);
-      if (restAutoStart && !restTimerRunning && defaultRest > 0) {
-        const fallbackRest =
-          restByExercise && selectedExercise?.is_compound
-            ? Math.min(defaultRest * 2, 600)
-            : defaultRest;
-        if (activeExerciseId) {
-          const setIndex = sets.length; // La nueva serie se añade al final
-          startForExercise(activeExerciseId, setIndex);
-        } else {
-          startRestTimer(fallbackRest);
-        }
-      }
-    },
-    [
-      sets,
-      setSets,
-      restAutoStart,
-      restTimerRunning,
-      defaultRest,
-      restByExercise,
-      selectedExercise,
-      activeExerciseId,
-      startRestTimer,
-      startForExercise,
-    ],
-  );
 
   /**
    * Cómo se registra el ejercicio activo: repeticiones o tiempo.
@@ -1069,8 +1062,6 @@ export function WorkoutPage() {
                 setSetErrors={setSetErrors}
                 updateSet={updateSet}
                 removeSet={removeSet}
-                onCommitSet={handleAddSet}
-                onAddNextSet={handleAddNextSet}
                 checkIsNewPR={checkIsNewPR}
                 weightUnit={weightUnit}
                 convert={convert}
@@ -1108,20 +1099,18 @@ export function WorkoutPage() {
                 <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1">
                   {currentPR && (
                     <span className="label-caps text-accent">
-                      {t('workout.recent_pr')} {convert(Number(currentPR.weight)).toFixed(1)}{' '}
-                      {weightUnit} × {currentPR.reps}
+                      {t('workout.recent_pr')} {convert(getPRDisplayWeight(currentPR)).toFixed(1)}{' '}
+                      {weightUnit} × {getPRDisplayReps(currentPR)}
                     </span>
                   )}
                   {currentPRs.length > 1 &&
                     currentPRs.map((pr) => (
                       <span
-                        key={pr.rep_band}
+                        key={pr.id}
                         className="label-caps tabular text-fg-subtle"
                         title={t('workout.pr_by_band')}
                       >
-                        {pr.rep_band === 15 ? '15+' : pr.rep_band}r ·{' '}
-                        {convert(Number(pr.weight)).toFixed(0)}
-                        {weightUnit}
+                        {getPRDisplayLabel(pr)}
                       </span>
                     ))}
                 </div>

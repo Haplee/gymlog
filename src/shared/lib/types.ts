@@ -7,7 +7,22 @@ export type Profile = Tables<'profiles'>;
 export type Exercise = Tables<'exercises'>;
 export type Workout = Tables<'workouts'>;
 export type WorkoutSet = Tables<'workout_sets'>;
-export type PersonalRecord = Tables<'personal_records'>;
+// PersonalRecord: soporta tanto esquema nuevo (record_type/value_num) como legacy (weight/reps/one_rm/rep_band)
+export interface PersonalRecord {
+  id: string;
+  user_id: string;
+  exercise_id: string;
+  workout_set_id: string | null;
+  achieved_at: string | null;
+  // Esquema nuevo (BD actual)
+  record_type?: string;
+  value_num?: number;
+  // Esquema legacy (migraciones del repo)
+  weight?: number;
+  reps?: number;
+  one_rm?: number | null;
+  rep_band?: number;
+}
 export type ExerciseNote = Tables<'exercise_notes'>;
 export type BodyMeasurement = Tables<'body_measurements'>;
 

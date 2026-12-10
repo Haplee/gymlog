@@ -587,33 +587,27 @@ export type Database = {
           achieved_at: string | null;
           exercise_id: string;
           id: string;
-          one_rm: number | null;
-          rep_band: number;
-          reps: number;
+          record_type: string;
           user_id: string;
-          weight: number;
+          value_num: number;
           workout_set_id: string | null;
         };
         Insert: {
           achieved_at?: string | null;
           exercise_id: string;
           id?: string;
-          one_rm?: number | null;
-          rep_band: number;
-          reps: number;
+          record_type: string;
           user_id: string;
-          weight: number;
+          value_num: number;
           workout_set_id?: string | null;
         };
         Update: {
           achieved_at?: string | null;
           exercise_id?: string;
           id?: string;
-          one_rm?: number | null;
-          rep_band?: number;
-          reps?: number;
+          record_type?: string;
           user_id?: string;
-          weight?: number;
+          value_num?: number;
           workout_set_id?: string | null;
         };
         Relationships: [

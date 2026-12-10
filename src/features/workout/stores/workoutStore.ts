@@ -182,6 +182,9 @@ const TOUCH_FIELDS = [
   'notes',
   'isWarmup',
   'setType',
+  // Marcar ✓ confirma que la serie se hizo: la fila deja de ser un relleno de
+  // la app y pasa a guardarse como cualquier otra.
+  'completed',
 ] as const satisfies readonly (keyof SetData)[];
 
 /**
@@ -303,8 +306,9 @@ export const useWorkoutStore = create<WorkoutState>()(
 
       updateSet: (index: number, data: Partial<SetData>) => {
         const newSets = [...get().sets];
-        // Cualquier edición hace suya la fila heredada. `completed` no cuenta:
-        // marcar el ✓ no es escribir un dato.
+        // Cualquier edición hace suya la fila heredada. Incluye `completed`:
+        // marcar el ✓ es confirmar que la serie se hizo, así que deja de ser
+        // un relleno autogenerado y debe guardarse.
         const tocada = TOUCH_FIELDS.some((k) => k in data);
         newSets[index] = { ...newSets[index], ...data, ...(tocada ? { autofilled: false } : {}) };
         set({ sets: newSets });

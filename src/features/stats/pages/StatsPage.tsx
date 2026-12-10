@@ -427,9 +427,23 @@ export function StatsPage() {
   const bestOneRm = useMemo(() => {
     let best = 0;
     for (const pr of personalRecords) {
-      const stored = Number((pr as { one_rm?: number | null }).one_rm) || 0;
-      const e1rm = stored > 0 ? stored : calcular1RM(Number(pr.weight) || 0, Number(pr.reps) || 0);
-      if (e1rm > best) best = e1rm;
+      const record = pr as {
+        record_type?: string;
+        value_num?: number;
+        one_rm?: number | null;
+        weight?: number;
+        reps?: number;
+      };
+      // Esquema nuevo (record_type/value_num): 'max_weight' guarda el peso directo
+      if (record.record_type === 'max_weight' && record.value_num != null) {
+        if (record.value_num > best) best = record.value_num;
+      } else if (record.one_rm != null && record.one_rm > 0) {
+        // Compatibilidad con esquema antiguo (one_rm/weight/reps)
+        if (record.one_rm > best) best = record.one_rm;
+      } else if (record.weight != null && record.reps != null) {
+        const e1rm = calcular1RM(Number(record.weight), Number(record.reps));
+        if (e1rm > best) best = e1rm;
+      }
     }
     return Math.round(best);
   }, [personalRecords]);
