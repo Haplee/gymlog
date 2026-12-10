@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useTranslation } from 'react-i18next';
 import { Layout } from '@app/components/Layout';
 import { useAuthStore } from '@features/auth/stores/authStore';
 import { useCardioStore } from '@features/cardio/stores/cardioStore';
@@ -25,6 +26,7 @@ export function HistoryPage() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const { formatVol } = useWeight();
+  const { t } = useTranslation();
   const user = useAuthStore((s) => s.user);
   const cardioSessions = useCardioStore((s) => s.sessions);
   const deleteCardioSession = useCardioStore((s) => s.deleteSession);
@@ -39,6 +41,8 @@ export function HistoryPage() {
   const {
     data: workouts = [],
     isLoading: loadingWorkouts,
+    isError: workoutsError,
+    error: workoutsErrorObj,
     refetch: refetchWorkouts,
   } = useQuery({
     queryKey: ['workouts', user?.id],
@@ -48,6 +52,8 @@ export function HistoryPage() {
     // Bilbo que cambió get_workouts_with_sets a formato plano). Al enfocar la
     // ventana/ventana se refetchea y se parsea de nuevo con el formato actual.
     refetchOnWindowFocus: true,
+    // Reintentar una vez si falla (red, timeout, parseo transitorio)
+    retry: 1,
   });
   // Sesiones de salud: una por visita al gimnasio, junto a los workouts del día.
   const { data: healthSessions = [] } = useQuery({
@@ -103,6 +109,35 @@ export function HistoryPage() {
           {[1, 2, 3, 4].map((i) => (
             <div key={i} className="skeleton h-16 rounded-card" />
           ))}
+        </div>
+      </Layout>
+    );
+  }
+
+  // Estado de error: muestra el mensaje y botón de reintento en lugar de vacío
+  if (workoutsError) {
+    const msg =
+      workoutsErrorObj instanceof Error ? workoutsErrorObj.message : t('common.error_description');
+    return (
+      <Layout>
+        <div className="space-y-4 p-6 text-center">
+          <div className="w-16 h-16 mx-auto rounded-full bg-error/10 flex items-center justify-center mb-4">
+            <div className="w-8 h-8 text-error" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                <circle cx="12" cy="12" r="10" />
+                <line x1="12" y1="8" x2="12" y2="12" />
+                <line x1="12" y1="16" x2="12.01" y2="16" />
+              </svg>
+            </div>
+          </div>
+          <h2 className="text-lg font-bold text-fg">{t('stats.history_load_error')}</h2>
+          <p className="text-sm text-fg-muted max-w-xs mx-auto mb-6">{msg}</p>
+          <button
+            onClick={() => refetchWorkouts()}
+            className="px-4 py-2 rounded-sm bg-accent text-accent-fg font-medium"
+          >
+            {t('stats.history_retry')}
+          </button>
         </div>
       </Layout>
     );
