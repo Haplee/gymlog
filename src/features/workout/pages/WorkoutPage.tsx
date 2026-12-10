@@ -1024,20 +1024,22 @@ export function WorkoutPage() {
               />
             )}
 
-            {selectedExercise && user?.id && (
-              <BilboCycleCard
-                exerciseId={selectedExercise.id}
-                exerciseName={selectedExercise.name}
-                known1RM={bestEstimate?.e1rm ?? null}
-                onProposeNext={(proposal) => {
-                  if (proposal.next_weight > 0) {
-                    toast.success(proposal.message);
-                  } else {
-                    toast.info(proposal.message);
-                  }
-                }}
-              />
-            )}
+            {selectedExercise &&
+              user?.id &&
+              selectedExercise.name.toLowerCase().includes('press banca') && (
+                <BilboCycleCard
+                  exerciseId={selectedExercise.id}
+                  exerciseName={selectedExercise.name}
+                  known1RM={bestEstimate?.e1rm ?? null}
+                  onProposeNext={(proposal) => {
+                    if (proposal.next_weight > 0) {
+                      toast.success(proposal.message);
+                    } else {
+                      toast.info(proposal.message);
+                    }
+                  }}
+                />
+              )}
 
             {isBodyweightExercise && (
               <div className="mb-2 px-3 py-2 rounded-md bg-surface-2 text-xs text-fg-muted">

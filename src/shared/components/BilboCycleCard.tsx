@@ -80,7 +80,7 @@ export function BilboCycleCard({
   }
 
   return (
-    <div className="bilbo-cycle-card relative p-4 rounded-xl border bg-surface dark:bg-surface-dark border-border/50">
+    <div className="bilbo-cycle-card relative p-4 rounded-xl border bg-surface dark:bg-surface-dark border-border/50 mb-6">
       {/* Header */}
       <div className="flex items-center justify-between mb-3">
         <div className="flex items-center gap-2">
