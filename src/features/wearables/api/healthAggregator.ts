@@ -4,6 +4,17 @@ import { supabase } from '@shared/lib/supabase';
 import { devError } from '@shared/lib/devtools';
 import type { WearableProvider, WearableSyncResult } from '../types';
 
+// Timeout para la lectura nativa (30s). Health Connect puede tardar si hay muchos datos.
+const READ_TIMEOUT_MS = 30_000;
+
+function withTimeout<T>(promise: Promise<T>, ms: number, timeoutError: Error): Promise<T> {
+  let timeoutId: ReturnType<typeof setTimeout>;
+  const timeoutPromise = new Promise<never>((_, reject) => {
+    timeoutId = setTimeout(() => reject(timeoutError), ms);
+  });
+  return Promise.race([promise, timeoutPromise]).finally(() => clearTimeout(timeoutId!));
+}
+
 // Códigos de error estandarizados (deben coincidir con HealthConnectError en Kotlin/TS)
 export type HealthConnectErrorCode =
   | 'NOT_AVAILABLE'
@@ -13,6 +24,7 @@ export type HealthConnectErrorCode =
   | 'INVALID_TIME_RANGE'
   | 'SYNC_INTERRUPTED'
   | 'READ_FAILED'
+  | 'READ_TIMEOUT'
   | 'UNKNOWN_ERROR';
 
 /**
@@ -88,6 +100,9 @@ function mapNativeErrorsToCode(errors: string[]): HealthConnectErrorCode | null 
   }
   if (joined.includes('interrupt') || joined.includes('cancel')) {
     return 'SYNC_INTERRUPTED';
+  }
+  if (joined.includes('timeout')) {
+    return 'READ_TIMEOUT';
   }
   if (joined.includes('read') || joined.includes('failed') || joined.includes('error')) {
     return 'READ_FAILED';
@@ -186,10 +201,16 @@ export async function syncAggregator(userId: string, days = 7): Promise<Wearable
     const end = new Date();
     const start = new Date();
     start.setDate(start.getDate() - (windowDays - 1));
-    const { daily, sleep, workouts, strengthSessions, errors } = await HealthBridge.readAll({
-      startDate: ymd(start),
-      endDate: ymd(end),
-    });
+
+    // Timeout explícito para evitar que la lectura nativa se quede colgada indefinidamente
+    const { daily, sleep, workouts, strengthSessions, errors } = await withTimeout(
+      HealthBridge.readAll({
+        startDate: ymd(start),
+        endDate: ymd(end),
+      }),
+      READ_TIMEOUT_MS,
+      new Error('READ_TIMEOUT'),
+    );
 
     // Convertir errores del plugin nativo a códigos estandarizados para auditoría y UI
     const nativeErrorCode = mapNativeErrorsToCode(errors ?? []);

@@ -133,6 +133,9 @@ export function useWearableSync() {
               case 'READ_FAILED':
                 toastKey = 'wearables.sync_error_read_failed';
                 break;
+              case 'READ_TIMEOUT':
+                toastKey = 'wearables.sync_error_timeout';
+                break;
               case 'NOT_AVAILABLE':
                 toastKey = 'wearables.sync_error_not_available';
                 break;

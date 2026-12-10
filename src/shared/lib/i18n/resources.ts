@@ -663,6 +663,8 @@ export const resources = {
         sync_error_invalid_range: 'Rango de fechas inválido para la lectura.',
         sync_error_interrupted: 'La sincronización fue interrumpida. Inténtalo de nuevo.',
         sync_error_read_failed: 'Falló la lectura de datos de Health Connect.',
+        sync_error_timeout:
+          'La lectura de Health Connect tardó demasiado. Inténtalo de nuevo o reduce el rango de días.',
         sync_error_unknown: 'Error desconocido al sincronizar con Health Connect.',
         sync_error_supabase: 'Error guardando datos en la nube. Revisa tu conexión.',
         not_available_web: 'Solo disponible en la app móvil',
@@ -2421,6 +2423,7 @@ export const resources = {
         sync_error_invalid_range: 'Invalid date range for reading.',
         sync_error_interrupted: 'Sync was interrupted. Please try again.',
         sync_error_read_failed: 'Failed to read data from Health Connect.',
+        sync_error_timeout: 'Health Connect read timed out. Try again or reduce the day range.',
         sync_error_unknown: 'Unknown error syncing with Health Connect.',
         sync_error_supabase: 'Error saving data to cloud. Check your connection.',
         not_available_web: 'Only available in the mobile app',
