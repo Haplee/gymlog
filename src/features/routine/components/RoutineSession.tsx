@@ -228,11 +228,13 @@ export function RoutineSession({ userId, exercises }: Props) {
 
     // refetchType: 'all' — HistoryPage/StatsPage pueden no estar montadas y el
     // cliente global usa refetchOnMount: false.
-    queryClient.invalidateQueries({ queryKey: ['workouts'], refetchType: 'all' });
-    queryClient.invalidateQueries({ queryKey: ['recentSets'], refetchType: 'all' });
-    queryClient.invalidateQueries({ queryKey: ['workoutsAndSets'], refetchType: 'all' });
-    queryClient.invalidateQueries({ queryKey: ['personalRecords'], refetchType: 'all' });
-    queryClient.invalidateQueries({ queryKey: ['lastWorkoutFull'], refetchType: 'all' });
+    // IMPORTANTE: Las queries usan ['workouts', userId] así que hay que
+    // invalidar con la misma clave exacta, no solo ['workouts'].
+    queryClient.invalidateQueries({ queryKey: ['workouts', userId], refetchType: 'all' });
+    queryClient.invalidateQueries({ queryKey: ['recentSets', userId], refetchType: 'all' });
+    queryClient.invalidateQueries({ queryKey: ['workoutsAndSets', userId], refetchType: 'all' });
+    queryClient.invalidateQueries({ queryKey: ['personalRecords', userId], refetchType: 'all' });
+    queryClient.invalidateQueries({ queryKey: ['lastWorkoutFull', userId], refetchType: 'all' });
 
     void notificationHaptic(NotificationType.Success);
     celebrate();

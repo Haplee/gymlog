@@ -15,7 +15,6 @@ interface ProgressionSectionProps {
   exercises: string[];
   selectedExercise: string;
   onSelectExercise: (name: string) => void;
-  activeExerciseName: string;
   /** Null cuando el ejercicio elegido no existe en el catálogo del usuario. */
   activeExerciseId: string | null;
   metric: Metric;
@@ -42,7 +41,6 @@ export function ProgressionSection({
   exercises,
   selectedExercise,
   onSelectExercise,
-  activeExerciseName,
   activeExerciseId,
   metric,
   onMetric,
@@ -60,6 +58,9 @@ export function ProgressionSection({
   const { format: formatKg, toDisplay, unit } = useWeight();
 
   if (exercises.length === 0) return null;
+
+  // Usar primer ejercicio por defecto si no hay selección
+  const effectiveExercise = selectedExercise || exercises[0];
 
   const metricLabel = (m: Metric) =>
     m === '1rm' ? '1RM' : m === 'maxWeight' ? t('stats.max_weight') : t('stats.volume_short');
@@ -104,7 +105,7 @@ export function ProgressionSection({
       {expanded && (
         <div className="space-y-3">
           <select
-            value={selectedExercise}
+            value={effectiveExercise}
             onChange={(e) => onSelectExercise(e.target.value)}
             aria-label={t('stats.progression_short')}
             className="w-full rounded-md text-sm p-3 bg-surface-2 border border-line-strong text-fg"
@@ -133,7 +134,7 @@ export function ProgressionSection({
           </div>
 
           <Suspense fallback={<div className="h-56 skeleton rounded-card" aria-hidden="true" />}>
-            <ProgressionChart data={data} metric={metric} exerciseName={activeExerciseName} />
+            <ProgressionChart data={data} metric={metric} exerciseName={effectiveExercise} />
           </Suspense>
 
           {data.length >= 2 && (

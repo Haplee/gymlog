@@ -802,7 +802,6 @@ export function StatsPage() {
                 exercises={uniqueExercises}
                 selectedExercise={selectedExercise}
                 onSelectExercise={setSelectedExercise}
-                activeExerciseName={activeExercise}
                 activeExerciseId={activeExerciseId}
                 metric={metricFilter}
                 onMetric={setMetricFilter}

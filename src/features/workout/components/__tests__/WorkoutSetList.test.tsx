@@ -20,6 +20,7 @@ import { WorkoutSetList } from '../WorkoutSetList';
 // teniendo sentido.
 const I18N_TEMPLATES: Record<string, string> = {
   'workout.session_remove_set': 'workout.session_remove_set {{n}}',
+  'workout.uncomplete_set': 'workout.uncomplete_set',
 };
 
 vi.mock('react-i18next', () => ({
@@ -237,9 +238,10 @@ describe('WorkoutSetList', () => {
     // La segunda fila (completada) muestra los inputs deshabilitados con valores guardados
     expect(weightInput('kg', 2)).toHaveValue('100');
     expect(repsInput(2)).toHaveValue('8');
-    // Y el botón ✓ verde (completada)
-    const completeBtn = screen.getByRole('button', { name: 'workout.set_completed' });
-    expect(completeBtn).toHaveClass('bg-success');
+    // Y el botón ✓ verde (completada - ahora con aria-label 'uncomplete_set' para permitir desmarcar)
+    const completeBtn = screen.getByRole('button', { name: 'workout.uncomplete_set' });
+    // Con framer-motion, el color verde se aplica vía animate; la clase visible incluye ring-success/30
+    expect(completeBtn).toHaveClass('ring-success/30');
   });
 
   it('no marca como hecha una serie sin repeticiones ni segundos', async () => {
@@ -331,8 +333,8 @@ describe('WorkoutSetList', () => {
     expect(repsInput(1)).toHaveValue('12');
     expect(weightInput('kg', 2)).toHaveValue('80');
     expect(repsInput(2)).toHaveValue('8');
-    // Y los botones ✓ verdes
-    expect(screen.getAllByRole('button', { name: 'workout.set_completed' })).toHaveLength(2);
+    // Y los botones ✓ verdes (ahora con aria-label 'uncomplete_set' para permitir desmarcar)
+    expect(screen.getAllByRole('button', { name: 'workout.uncomplete_set' })).toHaveLength(2);
   });
 
   it('fila de serie no usa overflow-x-auto en layout móvil (una sola línea compacta)', () => {

@@ -116,8 +116,12 @@ export function HistoryPage() {
 
   // Estado de error: muestra el mensaje y botón de reintento en lugar de vacío
   if (workoutsError) {
+    // PostgREST devuelve objetos planos { message, code }, no instancias de Error
     const msg =
-      workoutsErrorObj instanceof Error ? workoutsErrorObj.message : t('common.error_description');
+      (workoutsErrorObj as { message?: string } | null)?.message ??
+      (workoutsErrorObj instanceof Error
+        ? workoutsErrorObj.message
+        : t('common.error_description'));
     return (
       <Layout>
         <div className="space-y-4 p-6 text-center">
@@ -205,8 +209,14 @@ export function HistoryPage() {
           onSaved={() => {
             filters.refetchSets();
             refetchWorkouts();
-            queryClient.invalidateQueries({ queryKey: ['workoutsAndSets'], refetchType: 'all' });
-            queryClient.invalidateQueries({ queryKey: ['personalRecords'], refetchType: 'all' });
+            queryClient.invalidateQueries({
+              queryKey: ['workoutsAndSets', user?.id],
+              refetchType: 'all',
+            });
+            queryClient.invalidateQueries({
+              queryKey: ['personalRecords', user?.id],
+              refetchType: 'all',
+            });
             setEditWorkout(null);
           }}
         />

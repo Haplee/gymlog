@@ -263,10 +263,16 @@ function useWorkoutOutboxSync() {
       const flushed = await flushWorkoutOutbox(userId);
       if (cancelled) return;
       if (flushed > 0) {
-        queryClient.invalidateQueries({ queryKey: ['workouts'], refetchType: 'all' });
-        queryClient.invalidateQueries({ queryKey: ['recentSets'], refetchType: 'all' });
-        queryClient.invalidateQueries({ queryKey: ['workoutsAndSets'], refetchType: 'all' });
-        queryClient.invalidateQueries({ queryKey: ['personalRecords'], refetchType: 'all' });
+        queryClient.invalidateQueries({ queryKey: ['workouts', userId], refetchType: 'all' });
+        queryClient.invalidateQueries({ queryKey: ['recentSets', userId], refetchType: 'all' });
+        queryClient.invalidateQueries({
+          queryKey: ['workoutsAndSets', userId],
+          refetchType: 'all',
+        });
+        queryClient.invalidateQueries({
+          queryKey: ['personalRecords', userId],
+          refetchType: 'all',
+        });
       }
       void refresh(userId);
     };

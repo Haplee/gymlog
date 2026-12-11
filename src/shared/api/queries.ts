@@ -33,6 +33,7 @@ const fetchWorkoutsWithSets = async (
   });
 
   if (error) {
+    console.error('[fetchWorkoutsWithSets] RPC error:', error);
     devWarn('[fetchWorkoutsWithSets] RPC failed, falling back to legacy:', error.message);
     return legacyFetchWorkoutsWithSets(userId, limit, cursor);
   }
@@ -40,6 +41,13 @@ const fetchWorkoutsWithSets = async (
   // Log para diagnosticar: forma de la respuesta
   if (Array.isArray(data) && data.length > 0) {
     const first = data[0];
+    console.log('[fetchWorkoutsWithSets] RPC response sample:', {
+      keys: Object.keys(first),
+      hasSets: 'sets' in first,
+      hasWorkoutId: 'workout_id' in first,
+      hasSetId: 'set_id' in first,
+      sample: first,
+    });
     devWarn('[fetchWorkoutsWithSets] RPC response sample:', {
       keys: Object.keys(first),
       hasSets: 'sets' in first,
@@ -49,9 +57,15 @@ const fetchWorkoutsWithSets = async (
     });
   }
 
-  const parsed = parseRemoteWorkouts(data);
-  devWarn('[fetchWorkoutsWithSets] Parsed workouts:', parsed.length);
-  return parsed;
+  try {
+    const parsed = parseRemoteWorkouts(data);
+    console.log('[fetchWorkoutsWithSets] Parsed workouts:', parsed.length);
+    devWarn('[fetchWorkoutsWithSets] Parsed workouts:', parsed.length);
+    return parsed;
+  } catch (parseError) {
+    console.error('[fetchWorkoutsWithSets] Parse error:', parseError);
+    throw parseError;
+  }
 };
 
 /** Camino legacy: workouts + sets en dos queries con `.in` (solo fallback). */
@@ -60,6 +74,7 @@ const legacyFetchWorkoutsWithSets = async (
   limit: number,
   cursor: string | null = null,
 ): Promise<WorkoutWithSets[]> => {
+  console.log('[legacyFetchWorkoutsWithSets] Using legacy fallback');
   let query = supabase
     .from('workouts')
     .select('*')
@@ -70,7 +85,10 @@ const legacyFetchWorkoutsWithSets = async (
   if (cursor) query = query.lt('started_at', cursor);
 
   const { data: workouts, error } = await query;
-  if (error) throw error;
+  if (error) {
+    console.error('[legacyFetchWorkoutsWithSets] Workouts query error:', error);
+    throw error;
+  }
   if (!workouts || workouts.length === 0) return [];
 
   const ids = workouts.map((w) => w.id);
@@ -82,12 +100,16 @@ const legacyFetchWorkoutsWithSets = async (
       // 20260805120000_get_workouts_with_sets_include_rir: sin él, el respaldo
       // servía series con menos señal de esfuerzo que el camino principal, y la
       // autorregulación salía distinta según por qué rama se hubiera entrado.
-      'id, weight, reps, set_num, exercise_id, workout_id, created_at, notes, is_warmup, rpe, rir, exercise:exercises(name, muscle_group, load_type), workout:workouts(started_at)',
+      // Desambiguar embeds con FK explícitas (PGRST201 si hay múltiples FKs):
+      'id, weight, reps, set_num, exercise_id, workout_id, created_at, notes, is_warmup, rpe, rir, exercise:exercises!workout_sets_exercise_id_fkey(name, muscle_group, load_type), workout:workouts!workout_sets_workout_id_fkey(started_at)',
     )
     .in('workout_id', ids)
     .order('created_at', { ascending: false });
 
-  if (setsError) throw setsError;
+  if (setsError) {
+    console.error('[legacyFetchWorkoutsWithSets] Sets query error:', setsError);
+    throw setsError;
+  }
 
   // Mismo validador que el camino de la RPC: el fallback no puede tener menos
   // garantías que el principal solo por ser el fallback.

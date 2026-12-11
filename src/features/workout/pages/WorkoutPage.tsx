@@ -36,7 +36,7 @@ import { isBodyweightLoad, type LoadType } from '@shared/lib/loadType';
 import { ExercisePicker } from '@features/workout/components/ExercisePicker';
 import { ExerciseLoadType } from '@features/workout/components/ExerciseLoadType';
 import { RestTimer } from '@features/workout/components/RestTimer';
-import { HybridBlocksSection } from '@features/workout/components/HybridBlocksSection';
+
 import { WorkoutSessionStats } from '@features/workout/components/WorkoutSessionStats';
 import { SessionRatingSheet } from '@features/workout/components/SessionRatingSheet';
 import { WorkoutActionBar } from '@features/workout/components/WorkoutActionBar';
@@ -196,6 +196,16 @@ export function WorkoutPage() {
     if (!saveDialog) return;
     return registerBackAction('workout-save-dialog', () => setSaveDialog(null));
   }, [saveDialog]);
+
+  // Auto-añadir nueva serie al completar la última (hereda peso/reps, autofilled=true)
+  useEffect(() => {
+    if (sets.length === 0) return;
+    const last = sets[sets.length - 1];
+    if (last.completed && last.autofilled === false) {
+      // Solo si la última serie se acaba de completar y no es ya una heredada
+      addSet();
+    }
+  }, [sets, addSet]);
 
   const { data: exercises = [] } = useQuery({
     queryKey: ['exercises', user?.id],
@@ -631,10 +641,12 @@ export function WorkoutPage() {
       // refetchType: 'all' refresca también queries inactivas (p.ej. HistoryPage
       // o StatsPage sin montar). Con refetchOnMount:false global, sin esto los
       // datos guardados no aparecerían hasta un refetch manual.
-      queryClient.invalidateQueries({ queryKey: ['workouts'], refetchType: 'all' });
-      queryClient.invalidateQueries({ queryKey: ['recentSets'], refetchType: 'all' });
-      queryClient.invalidateQueries({ queryKey: ['workoutsAndSets'], refetchType: 'all' });
-      queryClient.invalidateQueries({ queryKey: ['personalRecords'], refetchType: 'all' });
+      // IMPORTANTE: La query de historial usa ['workouts', userId] así que hay que
+      // invalidar con la misma clave exacta, no solo ['workouts'].
+      queryClient.invalidateQueries({ queryKey: ['workouts', user.id], refetchType: 'all' });
+      queryClient.invalidateQueries({ queryKey: ['recentSets', user.id], refetchType: 'all' });
+      queryClient.invalidateQueries({ queryKey: ['workoutsAndSets', user.id], refetchType: 'all' });
+      queryClient.invalidateQueries({ queryKey: ['personalRecords', user.id], refetchType: 'all' });
       if (activeExerciseId) {
         queryClient.invalidateQueries({
           queryKey: ['lastExerciseSets', user.id, activeExerciseId],
@@ -1118,25 +1130,25 @@ export function WorkoutPage() {
                 </div>
               )}
             </div>
+
+            {sets.length > 0 && (
+              <WorkoutActionBar
+                message={message}
+                messageTone={messageTone}
+                saving={saving}
+                saveSuccess={saveSuccess}
+                canRemoveAll={sets.length > 1}
+                hasRating={sessionRating !== null}
+                hasNotes={!!sessionNotes}
+                onAddSet={handleAddSet}
+                onRemoveAll={removeAllSets}
+                onOpenRating={() => setShowRating(true)}
+                onSave={handleSave}
+              />
+            )}
           </>
         )}
       </m.div>
-
-      {sets.length > 0 && (
-        <WorkoutActionBar
-          message={message}
-          messageTone={messageTone}
-          saving={saving}
-          saveSuccess={saveSuccess}
-          canRemoveAll={sets.length > 1}
-          hasRating={sessionRating !== null}
-          hasNotes={!!sessionNotes}
-          onAddSet={handleAddSet}
-          onRemoveAll={removeAllSets}
-          onOpenRating={() => setShowRating(true)}
-          onSave={handleSave}
-        />
-      )}
 
       <AnimatePresence>
         {showRating && (
@@ -1151,8 +1163,6 @@ export function WorkoutPage() {
       </AnimatePresence>
 
       <RestTimer />
-
-      <HybridBlocksSection />
 
       {/* Resumen de salud del wearable (glanceable), debajo del temporizador de
           descanso. Solo en reposo y si hay datos. Pulsable -> detalle en /wearables. */}

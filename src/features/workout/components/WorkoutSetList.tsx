@@ -73,6 +73,19 @@ const SetRow = memo(function SetRow({ set: s, index: i, ctx }: SetRowProps) {
   const currentRPE = s.rpe ? Number(s.rpe) : null;
   const isNextSet = ctx.pickedIndex !== null && ctx.pickedIndex === i;
 
+  // Animación de entrada y completado
+  const [justCompleted, setJustCompleted] = useState(false);
+
+  // Detectar cuando se completa para disparar animación
+  useEffect(() => {
+    if (s.completed && !justCompleted) {
+      setJustCompleted(true);
+      // Resetear tras la animación
+      const timer = setTimeout(() => setJustCompleted(false), 400);
+      return () => clearTimeout(timer);
+    }
+  }, [s.completed, justCompleted]);
+
   const handleWeightChange = (val: string) => {
     const cleanForParse = val.replace(',', '.');
     if (cleanForParse === '' || cleanForParse === '.') {
@@ -108,11 +121,12 @@ const SetRow = memo(function SetRow({ set: s, index: i, ctx }: SetRowProps) {
     ctx.updateSet(i, { rpe: String(rpe) });
   };
 
-  /** Confirma la serie: la marca completada y limpia la selección.
+  /** Confirma la serie: la marca completada y el padre añade la siguiente heredando valores.
    *
-   * No crea la serie siguiente. Antes la añadía aquí (heredando los valores de
-   * esta) y el padre podía añadir otra, así que completar una serie dejaba
-   * filas de más. La siguiente serie es una acción explícita («+ Serie»). */
+   * Requisitos:
+   * - La serie debe medir algo (reps o duración). Si no, error y no añade.
+   * - Al completar: haptic, marca completed=true, limpia selección.
+   * - El padre detecta la última serie completada y auto-añade la siguiente (autofilled=true). */
   const handleComplete = useCallback(() => {
     const mideAlgo = Number(s.reps) > 0 || Number(s.durationSeconds) > 0;
     if (!mideAlgo) {
@@ -171,11 +185,14 @@ const SetRow = memo(function SetRow({ set: s, index: i, ctx }: SetRowProps) {
     : 'bg-surface border border-line';
 
   return (
-    <div
+    <m.div
       key={s.id ?? `row-${i}`}
+      initial={{ opacity: 0, y: 12, scale: 0.98 }}
+      animate={{ opacity: 1, y: 0, scale: 1 }}
+      transition={{ type: 'spring', stiffness: 300, damping: 25, delay: 0.03 * i }}
       className={`flex flex-col w-full gap-1.5 px-3 py-2 rounded-lg transition-colors ${
         rowError ? 'bg-error/5 border border-error/20' : warmupRowClass
-      } ${isNextSet ? 'ring-2 ring-accent/50 bg-accent/5' : ''}`}
+      } ${isNextSet ? 'ring-2 ring-accent/50 bg-accent/5' : ''} ${justCompleted ? 'ring-2 ring-success/50 bg-success/5' : ''}`}
       data-index={i}
       data-completed={s.completed}
       data-next-set={isNextSet}
@@ -263,22 +280,24 @@ const SetRow = memo(function SetRow({ set: s, index: i, ctx }: SetRowProps) {
           {(s.setType === 'bilbo' || s.blockType === 'bilbo') && <BilboIconBadge />}
         </div>
 
-        {/* BOTÓN ✓ COMPLETAR — en TODAS las filas */}
-        <button
+        {/* BOTÓN ✓ COMPLETAR / DESMARCAR — en TODAS las filas */}
+        <m.button
           type="button"
           onClick={handleComplete}
-          disabled={s.completed}
-          aria-label={s.completed ? ctx.t('workout.set_completed') : ctx.t('workout.complete_set')}
+          aria-label={s.completed ? ctx.t('workout.uncomplete_set') : ctx.t('workout.complete_set')}
+          whileTap={{ scale: 0.85 }}
+          animate={{
+            backgroundColor: s.completed ? 'var(--success)' : 'var(--surface-2)',
+            color: s.completed ? 'var(--fg-inverse)' : 'var(--fg-subtle)',
+          }}
+          transition={{ type: 'spring', stiffness: 400, damping: 20 }}
           className={[
             'flex min-h-[48px] min-w-[48px] items-center justify-center rounded-md flex-shrink-0',
-            'transition-transform active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed',
-            s.completed
-              ? 'bg-success text-fg-inverse cursor-default ring-2 ring-success/30'
-              : 'bg-surface-2 text-fg-subtle hover:bg-surface-3 hover:text-fg',
+            s.completed ? 'ring-2 ring-success/30' : 'hover:bg-surface-3 hover:text-fg',
           ].join(' ')}
         >
           <Check className="h-5 w-5" strokeWidth={3} />
-        </button>
+        </m.button>
 
         {/* BOTÓN ELIMINAR SERIE */}
         <button
@@ -323,7 +342,7 @@ const SetRow = memo(function SetRow({ set: s, index: i, ctx }: SetRowProps) {
         </div>
         {warmupToggle}
       </div>
-    </div>
+    </m.div>
   );
 });
 
