@@ -7,7 +7,8 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { m, AnimatePresence } from 'framer-motion';
 import { useShallow } from 'zustand/react/shallow';
 import { format } from 'date-fns';
-import { es } from 'date-fns/locale';
+import { useDateLocale } from '@shared/hooks/useDateLocale';
+import { useSaveMessageTimers } from '@features/workout/hooks/useSaveMessageTimers';
 import { useAuthStore } from '@features/auth/stores/authStore';
 import { useWorkoutStore } from '@features/workout/stores/workoutStore';
 import { useSettingsStore } from '@shared/stores/settingsStore';
@@ -52,6 +53,11 @@ import {
   type SaveScope,
 } from '@features/workout/lib/saveScopePreference';
 import { useProgressionStore } from '@features/routine/stores/progressionStore';
+import {
+  getPRDisplayLabel,
+  getPRDisplayReps,
+  getPRDisplayWeight,
+} from '@features/workout/lib/prDisplay';
 import type { LoadSuggestion } from '@features/stats/utils/autoregulation';
 import { pickDaily, pickSleepFor } from '@features/wearables/utils/pickDaily';
 import {
@@ -85,6 +91,7 @@ export function WorkoutPage() {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const { t } = useTranslation();
+  const dateLocale = useDateLocale();
   const queryClient = useQueryClient();
   const user = useAuthStore((s) => s.user);
   const activeExerciseId = useWorkoutStore((s) => s.activeExerciseId);
@@ -177,6 +184,14 @@ export function WorkoutPage() {
     }
     return false;
   });
+
+  // Temporizadores de los mensajes de guardado: se cancelan al desmontar y
+  // antes de reprogramarse, para que un guardado posterior no herede el
+  // `setTimeout` del anterior.
+  const { schedule: scheduleMessageClear } = useSaveMessageTimers(
+    () => setMessage(''),
+    () => setSaveSuccess(false),
+  );
 
   // El gesto de atrás (Android) cierra las hojas antes de intentar navegar.
   useEffect(() => {
@@ -312,27 +327,6 @@ export function WorkoutPage() {
     return pr.value_num != null ? 5 : 10;
   };
 
-  // Helpers para mostrar PRs (soporta ambos esquemas)
-  const getPRDisplayWeight = (pr: PersonalRecord): number => {
-    // Esquema nuevo: value_num es el peso para max_weight
-    if (pr.record_type === 'max_weight' && pr.value_num != null) return pr.value_num;
-    // Esquema legacy
-    return pr.weight ?? 0;
-  };
-
-  const getPRDisplayReps = (pr: PersonalRecord): number => {
-    // Esquema legacy
-    if (pr.reps != null) return pr.reps;
-    // Esquema nuevo: no tenemos reps, mostramos '-' o estimamos
-    return 0;
-  };
-
-  const getPRDisplayLabel = (pr: PersonalRecord): string => {
-    const weight = convert(getPRDisplayWeight(pr)).toFixed(0);
-    const band = pr.rep_band ?? (pr.value_num != null ? 'max' : '?');
-    return `${band === 15 ? '15+' : band}r · ${weight} ${weightUnit}`;
-  };
-
   // Ahora hay varios PR por ejercicio. Agrupamos y ordenamos por banda de reps (legacy) o peso (nuevo).
   const prsByExercise = useMemo(() => {
     const map: Record<string, PersonalRecord[]> = {};
@@ -405,6 +399,8 @@ export function WorkoutPage() {
     if (!currentPRs.length) return null;
     return currentPRs.reduce((best, pr) => (getPROneRM(pr) > getPROneRM(best) ? pr : best));
   }, [currentPRs]);
+  // Sin reps no se pinta el «× reps»: el esquema nuevo no las guarda.
+  const currentPRReps = currentPR ? getPRDisplayReps(currentPR) : null;
 
   const activeRoutine = useMemo(
     () => getActiveRoutine(),
@@ -418,7 +414,10 @@ export function WorkoutPage() {
   );
 
   // Día de la semana para el titular «Rutina · Lunes».
-  const weekdayName = useMemo(() => format(new Date(), 'EEEE', { locale: es }), []);
+  const weekdayName = useMemo(
+    () => format(new Date(), 'EEEE', { locale: dateLocale }),
+    [dateLocale],
+  );
 
   // Filas que el usuario ha escrito de verdad y que se pueden guardar. Los
   // contadores de la pantalla salen de aquí y no del array crudo: una fila a
@@ -455,25 +454,18 @@ export function WorkoutPage() {
 
   const checkIsNewPR = useCallback(
     (weight: string, reps: string): boolean => {
-      if (!currentPR) return false;
+      const w = Number(weight) || 0;
+      const r = Number(reps) || 0;
+      const new1RM = calcular1RM(w, r);
+      if (new1RM <= 0) return false;
+      // Si no hay PR previo, cualquier serie válida es PR
+      if (!currentPR) return true;
       const current1RM = getPROneRM(currentPR);
-      return calcular1RM(Number(weight) || 0, Number(reps) || 0) > current1RM;
+      return new1RM > current1RM;
     },
     [currentPR],
   );
 
-  /**
-   * Guarda el entreno.
-   *
-   * `scope` presente = alcance ya decidido (es lo que pasan las dos ramas del
-   * diálogo). Sin `scope` hay que resolverlo, y puede acabar en preguntar.
-   *
-   * Antes esto era un único `onlyCompleted?: boolean`, y ese flag significaba a
-   * la vez «qué series guardar» y «aún no he preguntado». La confirmación no
-   * tenía forma de decir «guardar todas, ya está decidido»: volvía a entrar con
-   * `false`, el guard se cumplía otra vez y el diálogo se reabría en bucle.
-   * «Guardar todas» no llegaba a guardar nunca.
-   */
   /**
    * Guarda el entreno.
    *
@@ -628,8 +620,7 @@ export function WorkoutPage() {
       setMessageTone('success');
       toast.success(t('workout.saved_offline'));
       void notificationHaptic(NotificationType.Success);
-      setTimeout(() => setMessage(''), 2500);
-      setTimeout(() => setSaveSuccess(false), 300);
+      scheduleMessageClear();
     } else {
       setSaveSuccess(true);
       setMessage(t('workout.saved'));
@@ -667,8 +658,13 @@ export function WorkoutPage() {
       if (max1RM > 0) {
         celebrate();
         void notificationHaptic(NotificationType.Success);
-        const exerciseName = selectedExercise?.name || customExerciseName || 'Ejercicio';
-        prLabel = `Nuevo PR: ${exerciseName} - ${convert(max1RM).toFixed(1)} ${weightUnit}`;
+        const exerciseName =
+          selectedExercise?.name || customExerciseName || t('workout.exercise_fallback');
+        prLabel = t('workout.new_pr_label', {
+          exercise: exerciseName,
+          weight: convert(max1RM).toFixed(1),
+          unit: weightUnit,
+        });
         setMessage(prLabel);
         setMessageTone('success');
       }
@@ -680,8 +676,7 @@ export function WorkoutPage() {
         prLabel,
       });
 
-      setTimeout(() => setMessage(''), 2500);
-      setTimeout(() => setSaveSuccess(false), 300);
+      scheduleMessageClear();
     }
   };
 
@@ -737,6 +732,31 @@ export function WorkoutPage() {
    * banca invitaba a registrar una serie de fuerza sin repeticiones.
    */
   const [loggingMode, setLoggingMode] = useState<'reps' | 'time'>('reps');
+
+  /**
+   * Estado del modo Bilbo por ejercicio (habilitado/deshabilitado).
+   * Persistido en localStorage para recordar la preferencia entre sesiones.
+   */
+  const [bilboEnabled, setBilboEnabled] = useState<Record<string, boolean>>(() => {
+    try {
+      const stored = localStorage.getItem('gymlog-bilbo-enabled');
+      return stored ? JSON.parse(stored) : {};
+    } catch {
+      return {};
+    }
+  });
+
+  // Persistir cambios en bilboEnabled
+  useEffect(() => {
+    try {
+      localStorage.setItem('gymlog-bilbo-enabled', JSON.stringify(bilboEnabled));
+    } catch {
+      // ignore
+    }
+  }, [bilboEnabled]);
+
+  const isBilboActive = (exerciseId?: string | null): boolean =>
+    !!exerciseId && bilboEnabled[exerciseId] === true;
 
   // Ajuste durante el render, no en un efecto: es el patron que React documenta
   // para «resetear estado cuando cambia una entrada». Con `useEffect` el modo
@@ -1036,22 +1056,20 @@ export function WorkoutPage() {
               />
             )}
 
-            {selectedExercise &&
-              user?.id &&
-              selectedExercise.name.toLowerCase().includes('press banca') && (
-                <BilboCycleCard
-                  exerciseId={selectedExercise.id}
-                  exerciseName={selectedExercise.name}
-                  known1RM={bestEstimate?.e1rm ?? null}
-                  onProposeNext={(proposal) => {
-                    if (proposal.next_weight > 0) {
-                      toast.success(proposal.message);
-                    } else {
-                      toast.info(proposal.message);
-                    }
-                  }}
-                />
-              )}
+            {selectedExercise && user?.id && isBilboActive(selectedExercise.id) && (
+              <BilboCycleCard
+                exerciseId={selectedExercise.id}
+                exerciseName={selectedExercise.name}
+                known1RM={bestEstimate?.e1rm ?? null}
+                onProposeNext={(proposal) => {
+                  if (proposal.next_weight > 0) {
+                    toast.success(proposal.message);
+                  } else {
+                    toast.info(proposal.message);
+                  }
+                }}
+              />
+            )}
 
             {isBodyweightExercise && (
               <div className="mb-2 px-3 py-2 rounded-md bg-surface-2 text-xs text-fg-muted">
@@ -1064,7 +1082,7 @@ export function WorkoutPage() {
             )}
             {/* Safe area padding para que la última serie, botón ✓ y controles
                 no queden ocultos detrás de la barra de navegación inferior. */}
-            <div className="pb-[calc(7.5rem+env(safe-area-inset-bottom))]">
+            <div className="pb-[calc(7.5rem+var(--inset-bottom,env(safe-area-inset-bottom)))]">
               <WorkoutSetList
                 sets={sets}
                 // `||` y no `??`: sin ejercicio elegido `customExerciseName` es
@@ -1085,6 +1103,10 @@ export function WorkoutPage() {
                 focusSet={focusSet}
                 userId={user?.id ?? ''}
                 exerciseId={activeExerciseId ?? ''}
+                bilboEnabled={isBilboActive(activeExerciseId)}
+                onBilboToggle={(enabled) =>
+                  setBilboEnabled((prev) => ({ ...prev, [activeExerciseId!]: enabled }))
+                }
               />
 
               {/* Chips de la maqueta: calculadora de discos, 1RM estimado y notas
@@ -1114,7 +1136,8 @@ export function WorkoutPage() {
                   {currentPR && (
                     <span className="label-caps text-accent">
                       {t('workout.recent_pr')} {convert(getPRDisplayWeight(currentPR)).toFixed(1)}{' '}
-                      {weightUnit} × {getPRDisplayReps(currentPR)}
+                      {weightUnit}
+                      {currentPRReps !== null && ` × ${currentPRReps}`}
                     </span>
                   )}
                   {currentPRs.length > 1 &&
@@ -1124,7 +1147,7 @@ export function WorkoutPage() {
                         className="label-caps tabular text-fg-subtle"
                         title={t('workout.pr_by_band')}
                       >
-                        {getPRDisplayLabel(pr)}
+                        {getPRDisplayLabel(pr, { convertWeight: convert, weightUnit })}
                       </span>
                     ))}
                 </div>

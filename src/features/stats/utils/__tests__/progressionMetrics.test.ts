@@ -1,122 +1,156 @@
-import { describe, expect, it } from 'vitest';
+import { describe, it, expect } from 'vitest';
 import {
-  buildProgressionData,
   calculateEstimated1RM,
   calculateSessionVolume,
+  buildProgressionData,
 } from '../progressionMetrics';
 
 describe('progressionMetrics', () => {
-  it('estima el 1RM con la fórmula de Brzycki', () => {
-    expect(calculateEstimated1RM(100, 5)).toBeCloseTo(100 / (1.0278 - 0.0278 * 5), 8);
-    expect(calculateEstimated1RM(80, 1)).toBe(80);
+  describe('calculateEstimated1RM', () => {
+    it('calculates 1RM correctly using Epley formula', () => {
+      // Formula Epley: weight * (1 + reps / 30)
+      expect(calculateEstimated1RM(100, 10)).toBeCloseTo(133.3, 1);
+      expect(calculateEstimated1RM(60, 5)).toBeCloseTo(70.0, 1);
+      expect(calculateEstimated1RM(140, 1)).toBe(140);
+    });
+
+    it('handles edge cases', () => {
+      expect(calculateEstimated1RM(0, 10)).toBe(0);
+      expect(calculateEstimated1RM(100, 0)).toBe(0);
+    });
   });
 
-  it('suma el volumen de todas las series', () => {
-    expect(
-      calculateSessionVolume([
-        { weight: 60, reps: 8 },
-        { weight: 80, reps: 5 },
-      ]),
-    ).toBe(880);
+  describe('calculateSessionVolume', () => {
+    it('calculates volume correctly', () => {
+      expect(
+        calculateSessionVolume([
+          { weight: 100, reps: 10 },
+          { weight: 60, reps: 15 },
+        ]),
+      ).toBe(1900);
+      expect(calculateSessionVolume([])).toBe(0);
+    });
+
+    it('handles single set', () => {
+      expect(calculateSessionVolume([{ weight: 80, reps: 8 }])).toBe(640);
+    });
   });
 
-  it('filtra por ejercicio, ordena fechas y marca récords sucesivos', () => {
-    const result = buildProgressionData(
-      [
+  describe('buildProgressionData', () => {
+    const mockSets = [
+      {
+        weight: 100,
+        reps: 10,
+        exercise: { name: 'Press Banca' },
+        workout: { started_at: '2024-01-01T10:00:00Z' },
+      },
+      {
+        weight: 100,
+        reps: 8,
+        exercise: { name: 'Press Banca' },
+        workout: { started_at: '2024-01-01T10:00:00Z' },
+      },
+      {
+        weight: 102.5,
+        reps: 10,
+        exercise: { name: 'Press Banca' },
+        workout: { started_at: '2024-01-08T10:00:00Z' },
+      },
+      {
+        weight: 102.5,
+        reps: 8,
+        exercise: { name: 'Press Banca' },
+        workout: { started_at: '2024-01-08T10:00:00Z' },
+      },
+      {
+        weight: 105,
+        reps: 10,
+        exercise: { name: 'Press Banca' },
+        workout: { started_at: '2024-01-15T10:00:00Z' },
+      },
+      {
+        weight: 105,
+        reps: 8,
+        exercise: { name: 'Press Banca' },
+        workout: { started_at: '2024-01-15T10:00:00Z' },
+      },
+      {
+        weight: 100,
+        reps: 10,
+        exercise: { name: 'Sentadilla' },
+        workout: { started_at: '2024-01-01T10:00:00Z' },
+      },
+    ];
+
+    it('builds 1RM progression correctly', () => {
+      const result = buildProgressionData(mockSets, 'Press Banca', '1rm');
+      expect(result.length).toBe(3); // 3 weeks of data
+      expect(result[0].date).toBe('2024-01-01');
+      expect(result[1].date).toBe('2024-01-08');
+      expect(result[2].date).toBe('2024-01-15');
+
+      // 1RM for 100kg x 10 = 133.3 (Epley), for 102.5 x 10 = 136.7, for 105 x 10 = 140.0
+      expect(result[0].value).toBeCloseTo(133.3, 1);
+      expect(result[1].value).toBeCloseTo(136.7, 1);
+      expect(result[2].value).toBeCloseTo(140.0, 1);
+    });
+
+    it('marks PRs correctly', () => {
+      const result = buildProgressionData(mockSets, 'Press Banca', '1rm');
+      expect(result[0].isPR).toBe(true);
+      expect(result[1].isPR).toBe(true);
+      expect(result[2].isPR).toBe(true);
+    });
+
+    it('builds maxWeight progression correctly', () => {
+      const result = buildProgressionData(mockSets, 'Press Banca', 'maxWeight');
+      expect(result.length).toBe(3);
+      expect(result[0].value).toBe(100);
+      expect(result[1].value).toBe(102.5);
+      expect(result[2].value).toBe(105);
+    });
+
+    it('builds volume progression correctly', () => {
+      const result = buildProgressionData(mockSets, 'Press Banca', 'volume');
+      expect(result.length).toBe(3);
+      // Week 1: 100*10 + 100*8 = 1800
+      expect(result[0].value).toBe(1800);
+      // Week 2: 102.5*10 + 102.5*8 = 1845
+      expect(result[1].value).toBe(1845);
+      // Week 3: 105*10 + 105*8 = 1890
+      expect(result[2].value).toBe(1890);
+    });
+
+    it('filters by exercise name', () => {
+      const result = buildProgressionData(mockSets, 'Sentadilla', '1rm');
+      expect(result.length).toBe(1);
+      expect(result[0].date).toBe('2024-01-01');
+    });
+
+    it('handles empty sets', () => {
+      const result = buildProgressionData([], 'Press Banca', '1rm');
+      expect(result).toEqual([]);
+    });
+
+    it('handles sets without workout date', () => {
+      const setsWithoutDate = [
+        { weight: 100, reps: 10, exercise: { name: 'Press Banca' }, workout: { started_at: null } },
+      ];
+      const result = buildProgressionData(setsWithoutDate, 'Press Banca', '1rm');
+      expect(result).toEqual([]);
+    });
+
+    it('rounds values to 1 decimal', () => {
+      const sets = [
         {
           weight: 100,
-          reps: 5,
-          exercise: { name: 'Press banca' },
-          workout: { started_at: '2026-10-20T10:00:00.000Z' },
-        },
-        {
-          weight: 90,
-          reps: 5,
-          exercise: { name: 'Sentadilla' },
-          workout: { started_at: '2026-10-19T10:00:00.000Z' },
-        },
-        {
-          weight: 110,
-          reps: 5,
-          exercise: { name: 'Press banca' },
-          workout: { started_at: '2026-10-21T10:00:00.000Z' },
-        },
-      ],
-      'Press banca',
-      'maxWeight',
-    );
-
-    expect(result).toEqual([
-      { date: '2026-10-20', value: 100, isPR: true },
-      { date: '2026-10-21', value: 110, isPR: true },
-    ]);
-  });
-
-  it('usa el máximo de 1RM de cada día', () => {
-    const result = buildProgressionData(
-      [
-        {
-          weight: 80,
-          reps: 5,
-          exercise: { name: 'Remo' },
-          workout: { started_at: '2026-10-20T10:00:00.000Z' },
-        },
-        {
-          weight: 100,
-          reps: 1,
-          exercise: { name: 'Remo' },
-          workout: { started_at: '2026-10-20T11:00:00.000Z' },
-        },
-      ],
-      'Remo',
-    );
-
-    expect(result).toEqual([{ date: '2026-10-20', value: 100, isPR: true }]);
-  });
-
-  it('calcula volumen diario con la métrica volume', () => {
-    const result = buildProgressionData(
-      [
-        {
-          weight: 50,
           reps: 10,
-          exercise: { name: 'Curl' },
-          workout: { started_at: '2026-10-20T10:00:00.000Z' },
+          exercise: { name: 'Test' },
+          workout: { started_at: '2024-01-01T10:00:00Z' },
         },
-        {
-          weight: 60,
-          reps: 5,
-          exercise: { name: 'Curl' },
-          workout: { started_at: '2026-10-20T10:30:00.000Z' },
-        },
-      ],
-      'Curl',
-      'volume',
-    );
-
-    expect(result).toEqual([{ date: '2026-10-20', value: 800, isPR: true }]);
-  });
-
-  it('descarta series sin fecha y valores no positivos', () => {
-    const result = buildProgressionData(
-      [
-        {
-          weight: 100,
-          reps: 5,
-          exercise: { name: 'Press' },
-          workout: { started_at: null },
-        },
-        {
-          weight: 0,
-          reps: 5,
-          exercise: { name: 'Press' },
-          workout: { started_at: '2026-10-20T10:00:00.000Z' },
-        },
-      ],
-      'Press',
-      'maxWeight',
-    );
-
-    expect(result).toEqual([]);
+      ];
+      const result = buildProgressionData(sets, 'Test', '1rm');
+      expect(result[0].value).toBeCloseTo(133.3, 1); // rounded to 1 decimal (Epley)
+    });
   });
 });

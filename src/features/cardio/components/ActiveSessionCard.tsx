@@ -6,7 +6,9 @@ import { CardioTypeIcon } from '@shared/components/CardioIcons';
 import { impact, notificationHaptic, ImpactStyle, NotificationType } from '@shared/lib/haptics';
 import { formatSeconds } from '@shared/lib/duration';
 import { useVisibilityPausedInterval } from '@shared/hooks/useVisibilityPausedInterval';
-import { Pause, Play, Stop } from '@shared/components/icons';
+import { Pause, Play, Stop, Satellite, Loader } from '@shared/components/icons';
+import { formatDistanceKm } from '@shared/lib/distance';
+import { gpsTracker } from '@features/cardio/services/gpsTracker';
 
 /**
  * Cronómetro gigante con décimas, aislado en su propio componente: el tick de
@@ -54,26 +56,64 @@ export function ActiveSessionCard({ userId }: { userId: string | null }) {
   const stopSession = useCardioStore((s) => s.stopSession);
   const discardSession = useCardioStore((s) => s.discardSession);
   const getElapsed = useCardioStore((s) => s.getElapsed);
+  // GPS state
+  const isGPSTracking = useCardioStore((s) => s.isGPSTracking);
+  const gpsDistanceKm = useCardioStore((s) => s.gpsDistanceKm);
+  const gpsStatus = useCardioStore((s) => s.gpsStatus);
   const [elapsed, setElapsed] = useState(() => getElapsed());
   const [showFinish, setShowFinish] = useState(false);
   const [distance, setDistance] = useState('');
   const [calories, setCalories] = useState('');
   const [notes, setNotes] = useState('');
 
-  const handleStop = () => {
+  const handleStop = async () => {
     setElapsed(getElapsed());
     setShowFinish(true);
     pauseSession();
+    if (isGPSTracking) {
+      await gpsTracker.pause();
+    }
   };
 
   const handleSave = async () => {
     const distNum = distance ? parseFloat(distance.replace(',', '.')) : NaN;
     const calNum = calories ? parseInt(calories, 10) : NaN;
+
+    // Determine distance source
+    let distance_source: 'gps_app' | 'health_connect' | 'manual' | null = null;
+    let finalDistance: number | undefined;
+
+    if (isGPSTracking && gpsDistanceKm > 0) {
+      // GPS distance takes priority
+      distance_source = 'gps_app';
+      finalDistance = gpsDistanceKm;
+    } else if (Number.isFinite(distNum) && distNum > 0) {
+      // Manual entry
+      distance_source = 'manual';
+      finalDistance = distNum;
+    }
+    // If no distance, distance_source stays null (for later Health Connect linking)
+
     await stopSession(userId, {
-      distance: Number.isFinite(distNum) ? distNum : undefined,
+      distance: finalDistance,
       calories: Number.isFinite(calNum) ? calNum : undefined,
       notes: notes.trim() || undefined,
+      distance_source,
     });
+
+    // Stop GPS tracker and get final distance (in case of any last updates)
+    if (isGPSTracking) {
+      const finalGpsDistance = await gpsTracker.stop();
+      // If we had GPS distance, it should match; if not, use the tracker's final value
+      if (finalGpsDistance > 0 && !finalDistance) {
+        // This shouldn't happen since we already saved, but just in case
+        console.log(
+          '[ActiveSessionCard] GPS tracker returned distance after save:',
+          finalGpsDistance,
+        );
+      }
+    }
+
     void notificationHaptic(NotificationType.Success);
     setShowFinish(false);
     setDistance('');
@@ -81,8 +121,11 @@ export function ActiveSessionCard({ userId }: { userId: string | null }) {
     setNotes('');
   };
 
-  const handleDiscard = () => {
+  const handleDiscard = async () => {
     discardSession();
+    if (isGPSTracking) {
+      await gpsTracker.stop();
+    }
     setShowFinish(false);
   };
 
@@ -110,15 +153,50 @@ export function ActiveSessionCard({ userId }: { userId: string | null }) {
 
           <RunningClock isPaused={isPaused} />
 
+          {/* GPS Distance & Status */}
+          {isGPSTracking && (
+            <div className="mt-3 flex items-center gap-2 text-sm">
+              <span className="font-display tabular-nums text-fg">
+                {formatDistanceKm(gpsDistanceKm)}
+              </span>
+              <span className="flex items-center gap-1 text-fg-subtle">
+                {gpsStatus === 'active' && <Satellite className="w-3.5 h-3.5 text-accent" />}
+                {gpsStatus === 'searching' && (
+                  <Loader className="w-3.5 h-3.5 animate-spin text-fg-muted" />
+                )}
+                {gpsStatus === 'unavailable' && (
+                  <Satellite className="w-3.5 h-3.5 text-fg-muted opacity-50" />
+                )}
+                <span className="label-caps">
+                  {gpsStatus === 'active' && t('cardio.gps_active')}
+                  {gpsStatus === 'searching' && t('cardio.gps_searching')}
+                  {gpsStatus === 'unavailable' && t('cardio.gps_unavailable')}
+                </span>
+              </span>
+            </div>
+          )}
+
           <div className="flex gap-3 mt-4">
             <button
               type="button"
-              onClick={() => {
-                if (isPaused) resumeSession();
-                else pauseSession();
+              onClick={async () => {
+                if (isPaused) {
+                  resumeSession();
+                  if (isGPSTracking) {
+                    await gpsTracker.resume(
+                      t('cardio.gps_track_route'),
+                      t('cardio.gps_track_route_help'),
+                    );
+                  }
+                } else {
+                  pauseSession();
+                  if (isGPSTracking) {
+                    await gpsTracker.pause();
+                  }
+                }
                 void impact(ImpactStyle.Light);
               }}
-              className="flex-1 min-h-12 rounded-sm flex items-center justify-center gap-2 text-sm font-display font-bold uppercase tracking-[0.1em] bg-accent text-accent-fg transition-transform active:scale-[0.98]"
+              className="flex-1 min-h-12 rounded-sm flex items-center justify-center gap-2 px-4 text-sm font-display font-bold uppercase tracking-[0.1em] bg-accent text-accent-fg transition-transform active:scale-[0.98]"
             >
               {isPaused ? <Play className="w-4 h-4" /> : <Pause className="w-4 h-4" />}
               {isPaused ? t('cardio.resume') : t('cardio.pause')}
@@ -126,7 +204,7 @@ export function ActiveSessionCard({ userId }: { userId: string | null }) {
             <button
               type="button"
               onClick={handleStop}
-              className="flex-1 min-h-12 rounded-sm flex items-center justify-center gap-2 text-sm font-display font-bold uppercase tracking-[0.1em] bg-transparent border-2 border-line-strong text-fg transition-transform active:scale-[0.98]"
+              className="flex-1 min-h-12 rounded-sm flex items-center justify-center gap-2 px-4 text-sm font-display font-bold uppercase tracking-[0.1em] bg-transparent border-2 border-line-strong text-fg transition-transform active:scale-[0.98]"
             >
               <Stop className="w-4 h-4" />
               {t('cardio.finish')}
@@ -141,6 +219,22 @@ export function ActiveSessionCard({ userId }: { userId: string | null }) {
           </div>
           <div className="text-xs mb-3 text-fg-subtle">{t('cardio.add_details')}</div>
 
+          {/* GPS Distance info in finish view */}
+          {isGPSTracking && gpsDistanceKm > 0 && (
+            <div className="mb-3 p-3 rounded-sm bg-surface-2 border border-line">
+              <div className="flex items-center gap-2 text-sm">
+                <Satellite className="w-4 h-4 text-accent" />
+                <span className="label-caps text-fg-subtle">
+                  {t('cardio.gps_distance_recorded')}
+                </span>
+                <span className="font-display tabular-nums text-fg font-semibold ml-auto">
+                  {formatDistanceKm(gpsDistanceKm)}
+                </span>
+              </div>
+              <div className="text-xs text-fg-muted mt-1">{t('cardio.gps_distance_note')}</div>
+            </div>
+          )}
+
           <div className="grid grid-cols-2 gap-2 mb-2">
             <div>
               <div className="label-caps mb-1 text-fg-subtle">{t('cardio.distance_km')}</div>
@@ -151,8 +245,14 @@ export function ActiveSessionCard({ userId }: { userId: string | null }) {
                 placeholder="0.0"
                 value={distance}
                 onChange={(e) => setDistance(e.target.value.replace(/[^\d.,]/g, ''))}
-                className="w-full rounded-sm text-sm p-2.5 outline-none text-center font-display tabular bg-surface-2 border border-line text-fg focus:border-accent"
+                readOnly={isGPSTracking && gpsDistanceKm > 0}
+                className="w-full rounded-sm text-sm p-2.5 outline-none text-center font-display tabular bg-surface-2 border border-line text-fg focus:border-accent disabled:opacity-50"
               />
+              {isGPSTracking && gpsDistanceKm > 0 && (
+                <div className="text-xs text-fg-muted mt-1 text-center">
+                  {t('cardio.gps_distance_locked')}
+                </div>
+              )}
             </div>
             <div>
               <div className="label-caps mb-1 text-fg-subtle">{t('cardio.calories')}</div>

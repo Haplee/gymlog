@@ -1,10 +1,10 @@
-import { memo, useCallback, useEffect, useState } from 'react';
+import { memo, useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useQuery } from '@tanstack/react-query';
 import { m } from 'framer-motion';
 import { tapSet, completeSet, startTimer } from '@shared/lib/haptics';
 import { formatWeightInput } from '@shared/lib/weight';
-import { Check, ChevronDown, Dumbbell, IconDumbbell, Flame } from '@shared/components/icons';
+import { Check, ChevronDown, Dumbbell, IconDumbbell, Flame, Flash } from '@shared/components/icons';
 import { InputNumber } from '@shared/components/ui/InputNumber';
 import { fetchLastExerciseSets } from '@shared/api/queries';
 import { WorkTimer } from '@features/workout/components/WorkTimer';
@@ -73,18 +73,16 @@ const SetRow = memo(function SetRow({ set: s, index: i, ctx }: SetRowProps) {
   const currentRPE = s.rpe ? Number(s.rpe) : null;
   const isNextSet = ctx.pickedIndex !== null && ctx.pickedIndex === i;
 
-  // Animación de entrada y completado
-  const [justCompleted, setJustCompleted] = useState(false);
-
-  // Detectar cuando se completa para disparar animación
+  // Flash persistente al completar/descompletar (ref para evitar flasheo al montar)
+  const prevCompletedRef = useRef(s.completed);
+  const [flash, setFlash] = useState<'success' | 'warning' | null>(null);
   useEffect(() => {
-    if (s.completed && !justCompleted) {
-      setJustCompleted(true);
-      // Resetear tras la animación
-      const timer = setTimeout(() => setJustCompleted(false), 400);
-      return () => clearTimeout(timer);
-    }
-  }, [s.completed, justCompleted]);
+    if (prevCompletedRef.current === s.completed) return;
+    prevCompletedRef.current = s.completed;
+    setFlash(s.completed ? 'success' : 'warning');
+    const timer = window.setTimeout(() => setFlash(null), 400);
+    return () => window.clearTimeout(timer);
+  }, [s.completed]);
 
   const handleWeightChange = (val: string) => {
     const cleanForParse = val.replace(',', '.');
@@ -121,13 +119,20 @@ const SetRow = memo(function SetRow({ set: s, index: i, ctx }: SetRowProps) {
     ctx.updateSet(i, { rpe: String(rpe) });
   };
 
-  /** Confirma la serie: la marca completada y el padre añade la siguiente heredando valores.
+  /** Confirma/desmarca la serie: toggle ✓/✗.
    *
    * Requisitos:
-   * - La serie debe medir algo (reps o duración). Si no, error y no añade.
+   * - Si la serie ya está completada, desmarcarla (completed:false).
+   * - Si no está completada, validar medir y marcar completada.
    * - Al completar: haptic, marca completed=true, limpia selección.
    * - El padre detecta la última serie completada y auto-añade la siguiente (autofilled=true). */
   const handleComplete = useCallback(() => {
+    if (s.completed) {
+      void tapSet();
+      ctx.updateSet(i, { completed: false });
+      ctx.onSelect(null);
+      return;
+    }
     const mideAlgo = Number(s.reps) > 0 || Number(s.durationSeconds) > 0;
     if (!mideAlgo) {
       void startTimer();
@@ -137,7 +142,7 @@ const SetRow = memo(function SetRow({ set: s, index: i, ctx }: SetRowProps) {
     void completeSet();
     ctx.updateSet(i, { completed: true });
     ctx.onSelect(null);
-  }, [i, s.reps, s.durationSeconds, ctx]);
+  }, [i, s.reps, s.durationSeconds, s.completed, ctx]);
 
   const isWarmup = s.isWarmup && ctx.showWarmupSets;
   const warmupBadge = isWarmup ? (
@@ -192,7 +197,7 @@ const SetRow = memo(function SetRow({ set: s, index: i, ctx }: SetRowProps) {
       transition={{ type: 'spring', stiffness: 300, damping: 25, delay: 0.03 * i }}
       className={`flex flex-col w-full gap-1.5 px-3 py-2 rounded-lg transition-colors ${
         rowError ? 'bg-error/5 border border-error/20' : warmupRowClass
-      } ${isNextSet ? 'ring-2 ring-accent/50 bg-accent/5' : ''} ${justCompleted ? 'ring-2 ring-success/50 bg-success/5' : ''}`}
+      } ${isNextSet ? 'ring-2 ring-accent/50 bg-accent/5' : ''} ${flash === 'success' ? 'ring-2 ring-success/50 bg-success/5' : flash === 'warning' ? 'ring-2 ring-warning/50 bg-warning/5' : ''}`}
       data-index={i}
       data-completed={s.completed}
       data-next-set={isNextSet}
@@ -284,6 +289,7 @@ const SetRow = memo(function SetRow({ set: s, index: i, ctx }: SetRowProps) {
         <m.button
           type="button"
           onClick={handleComplete}
+          aria-pressed={s.completed}
           aria-label={s.completed ? ctx.t('workout.uncomplete_set') : ctx.t('workout.complete_set')}
           whileTap={{ scale: 0.85 }}
           animate={{
@@ -371,6 +377,11 @@ interface WorkoutSetListProps {
   loggingMode: 'reps' | 'time';
   onLoggingModeChange: (mode: 'reps' | 'time') => void;
   /**
+   * Modo Bilbo activado/deshabilitado para el ejercicio actual.
+   */
+  bilboEnabled?: boolean;
+  onBilboToggle?: (enabled: boolean) => void;
+  /**
    * Serie que la pantalla pide abrir (la primera que falla al guardar). El
    * `nonce` distingue dos peticiones seguidas sobre la misma serie.
    */
@@ -410,6 +421,8 @@ export const WorkoutSetList = memo(function WorkoutSetList({
   loadType,
   userId,
   exerciseId,
+  bilboEnabled,
+  onBilboToggle,
 }: WorkoutSetListProps) {
   const { t } = useTranslation();
   const [pickedIndex, setPickedIndex] = useState<number | null>(null);
@@ -528,6 +541,30 @@ export const WorkoutSetList = memo(function WorkoutSetList({
             </span>
           </button>
         </div>
+
+        {/* Toggle Bilbo — solo si hay ejercicio seleccionado */}
+        {exerciseId && bilboEnabled !== undefined && onBilboToggle && (
+          <div className="flex-shrink-0 ml-2">
+            <button
+              type="button"
+              onClick={() => onBilboToggle(!bilboEnabled)}
+              className={`label-caps px-3 py-1.5 rounded-md border transition-colors flex items-center gap-1.5 min-w-[100px] ${
+                bilboEnabled
+                  ? 'bg-accent text-accent-fg border-accent'
+                  : 'bg-surface-2 text-fg-muted border-line-interactive'
+              }`}
+              aria-pressed={bilboEnabled}
+              aria-label={t(bilboEnabled ? 'bilbo.toggle_off' : 'bilbo.toggle_on')}
+            >
+              <span className="flex items-center gap-1">
+                <Flash className="h-3.5 w-3.5" aria-hidden="true" />
+                <span className="font-medium">
+                  {bilboEnabled ? t('bilbo.toggle_off') : t('bilbo.toggle_on')}
+                </span>
+              </span>
+            </button>
+          </div>
+        )}
       </div>
 
       {/* FILAS DE SERIES — orden inverso visual (4, 3, 2, 1) manteniendo índices reales */}

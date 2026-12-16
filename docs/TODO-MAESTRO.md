@@ -11,7 +11,7 @@
 
 | #   | Bug                                                                        | Archivos                              | Prioridad | Esfuerzo | Ref  | Estado       |
 | --- | -------------------------------------------------------------------------- | ------------------------------------- | --------- | -------- | ---- | ------------ |
-| B1  | **Cardio duplicados**: comparación de timestamps falla por `Z` vs `+00:00` | `cardioStore.ts`                      | 🔴 Alta   | Bajo     | §4.1 | ⬜           |
+| B1  | **Cardio duplicados**: comparación de timestamps falla por `Z` vs `+00:00` | `cardioStore.ts`                      | 🔴 Alta   | Bajo     | §4.1 | ✅ **HECHO** |
 | B2  | **Ejercicio custom duplicable**: INSERT ciego si se pierde respuesta       | `workoutStore.ts`, `workoutOutbox.ts` | 🟡 Media  | Bajo     | §4.2 | ✅ **HECHO** |
 
 ### 1.2 Seguridad (AUDIT_REPORT.md)
@@ -134,56 +134,6 @@
 
 ---
 
-## 5. 🟡 iOS — Paridad Android → iOS (IOS_MANUAL.md)
-
-### Funciones nativas no portadas
-
-| Función                                        | Estado iOS         | Esfuerzo | Notas                                                       |
-| ---------------------------------------------- | ------------------ | -------- | ----------------------------------------------------------- |
-| App icon dinámico por acento                   | ❌ No portado      | Medio    | API Alternate Icons + PNGs por acento + plugin Swift        |
-| Widget racha pantalla inicio                   | ❌ No portado      | Alto     | Target WidgetKit aparte                                     |
-| Recordatorio 2º plano (>48h)                   | ❌ No portado      | Alto     | `BGTaskScheduler` (restricciones más estrictas que Android) |
-| Push remoto (APNs)                             | ⚠️ Requiere pago   | —        | Apple Developer 99$/año                                     |
-| TestFlight / App Store                         | ⚠️ Requiere pago   | —        | Apple Developer 99$/año                                     |
-| Bloqueo biométrico al arrancar (SceneDelegate) | ⬜ Sin implementar | Medio    | Equivalente al `lockView` nativo de Android                 |
-
-### Camino A — IPA sin firmar por CI + sideload ✅ **COMPLETADO**
-
-```
-[1] Lanzar workflow iOS Build en GitHub Actions (~10-15 min) ✅
-[2] Descargar artifact GymLog-ipa-unsigned ✅
-[3] Refirmar con Sideloadly/AltStore/Esign (Apple ID gratuito) ⬜ (manual)
-[4] Límite: caduca 7 días, max 3 apps, sin APNs
-```
-
-**Ejecución:** [#7](https://github.com/Haplee/gymlog/actions/runs/48401543178) · `success` · 4m 58s  
-**Artifact:** `GymLog-ipa-unsigned` (5.15 MB) · expira 2027-03-09
-
-### Camino B — Xcode (requiere Mac)
-
-```
-[1] npm run build
-[2] npx cap add ios --packagemanager CocoaPods
-[3] npx cap sync ios
-[4] Copiar plugins: cp ios-custom/*.swift ios-custom/*.m ios/App/App/
-[5] ruby add-plugin-to-target.rb
-[6] bash Info.plist.patch.sh
-[7] npx cap open ios (firmar con Apple ID en Xcode)
-```
-
-### Verificación requerida (requiere Mac)
-
-| Item                             | Estado |
-| -------------------------------- | ------ |
-| Face ID en vivo                  | ⬜     |
-| OAuth Google vía deep link       | ⬜     |
-| Safe-area (notch/Dynamic Island) | ⬜     |
-| IndexedDB en WKWebView           | ⬜     |
-| Haptics                          | ⬜     |
-| Overlay biométrico al lanzar     | ⬜     |
-
----
-
 ## 6. 🟠 AUDITORÍA — Deuda técnica (AUDIT_REPORT_2026-07-11.md)
 
 ### Refactors pendientes (páginas gigantes)
@@ -241,6 +191,7 @@
 | Subir 2 reglas jsx-a11y de `warn` a `error`   | S3        | ✅ **HECHO**                 |
 | Arreglar `npm run analyze` en Windows         | S4        | ✅ **HECHO** (ya funcionaba) |
 | Borrar 4 archivos fuente muertos              | Dead code | ✅ **HECHO**                 |
+| Bug B1: normalizar timestamps en cardioStore  | B1        | ✅ **HECHO**                 |
 
 ### 📐 Correcciones (1-3h) ✅ **COMPLETADAS**
 
@@ -265,17 +216,6 @@
 | WorkoutPage 812→~400 líneas   | §6  | ~4h      |
 | UserStatsPage 757→~300 líneas | §6  | ~4h      |
 
-### 📱 iOS
-
-| Item                                           | Ref | Esfuerzo                  | Estado       |
-| ---------------------------------------------- | --- | ------------------------- | ------------ |
-| Camino A: CI + sideload                        | §5  | 0h (solo lanzar workflow) | ✅ **HECHO** |
-| Camino B: Xcode (requiere Mac)                 | §5  | ~2h setup                 | ⬜           |
-| Portar app icon dinámico                       | §5  | ~4h                       | ⬜           |
-| Portar widget racha                            | §5  | ~8h                       | ⬜           |
-| Portar recordatorio 2º plano                   | §5  | ~6h                       | ⬜           |
-| Bloqueo biométrico al arrancar (SceneDelegate) | §5  | ~2h                       | ⬜           |
-
 ---
 
 ## 9. CÓMO RETOMAR CADA TRABAJO
@@ -286,7 +226,6 @@
 | Bug B2            | "arregla el bug 4.2 de docs/audits/ANALISIS_LOGICA.md (ejercicio custom duplicable)" |
 | ExerciseDB 1.5    | "implementa validación Zod para ExerciseDB (item 1.5 de add-exercisedb-catalog)"     |
 | Lift Analysis     | "ya completado — ver tools/lift-analysis/analyze_lift.py"                            |
-| iOS               | "sigue el Camino A/B para iOS según IOS_MANUAL.md"                                   |
 | Refactor página   | "refactoriza src/features/stats/pages/HistoryPage.tsx (1316 líneas → ~300)"          |
 | Ejercicio media   | "sigue la guía de docs/exercise-media-and-ios.md para subir GIFs a Supabase"         |
 | Tests cobertura   | "añade tests para shared/lib/excelExport.ts (cobertura actual 42%)"                  |
