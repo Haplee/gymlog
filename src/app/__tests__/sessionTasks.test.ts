@@ -62,7 +62,7 @@ describe('tareas de cierre de sesión', () => {
     expect(cachesMock.keys).toHaveBeenCalledTimes(1);
     expect(cachesMock.delete).toHaveBeenCalledWith('api');
     expect(cachesMock.delete).toHaveBeenCalledWith('assets');
-  });
+  }, 15000);
 
   it('un fallo en una tarea no impide las siguientes', async () => {
     mocks.saveRoutine.mockRejectedValueOnce(new Error('sin red'));

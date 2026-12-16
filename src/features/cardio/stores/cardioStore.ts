@@ -58,6 +58,8 @@ export interface CardioSession {
   avgHr?: number;
   maxHr?: number;
   source?: string;
+  // Origen de la distancia: 'gps_app' (nativo), 'health_connect' (wearable), 'manual' (usuario), null (sin distancia)
+  distance_source?: 'gps_app' | 'health_connect' | 'manual' | null;
 }
 
 interface CardioState {
@@ -75,6 +77,11 @@ interface CardioState {
    */
   pendingDeletes: string[];
 
+  // GPS Tracking state
+  isGPSTracking: boolean;
+  gpsDistanceKm: number;
+  gpsStatus: 'active' | 'searching' | 'unavailable' | 'idle';
+
   startSession: (type: CardioType) => void;
   pauseSession: () => void;
   resumeSession: () => void;
@@ -84,6 +91,7 @@ interface CardioState {
       distance?: number;
       calories?: number;
       notes?: string;
+      distance_source?: 'gps_app' | 'health_connect' | 'manual' | null;
     },
   ) => Promise<CardioSession | null>;
   discardSession: () => void;
@@ -94,6 +102,11 @@ interface CardioState {
   getElapsed: () => number;
   /** Igual que getElapsed pero en ms, para el cronómetro con décimas. */
   getElapsedMs: () => number;
+  // GPS actions
+  setGPSTracking: (enabled: boolean) => void;
+  updateGPSDistance: (distanceKm: number) => void;
+  updateGPSStatus: (status: 'active' | 'searching' | 'unavailable' | 'idle') => void;
+  resetGPS: () => void;
 }
 
 /**
@@ -120,6 +133,10 @@ export const useCardioStore = create<CardioState>()(
       pausedDuration: 0,
       sessions: [],
       pendingDeletes: [],
+      // GPS state
+      isGPSTracking: false,
+      gpsDistanceKm: 0,
+      gpsStatus: 'idle',
 
       startSession: (type) => {
         set({
@@ -174,6 +191,7 @@ export const useCardioStore = create<CardioState>()(
                 distance: session.distance ?? null,
                 calories: session.calories ?? null,
                 notes: session.notes ?? null,
+                distance_source: session.distance_source ?? null,
               },
               { onConflict: 'user_id,started_at' },
             )
@@ -282,7 +300,7 @@ export const useCardioStore = create<CardioState>()(
           const { data, error } = await supabase
             .from('cardio_sessions')
             .select(
-              'id, type, started_at, duration, distance, calories, notes, avg_hr, max_hr, source',
+              'id, type, started_at, duration, distance, calories, notes, avg_hr, max_hr, source, distance_source',
             )
             .eq('user_id', userId)
             .order('started_at', { ascending: false })
@@ -302,6 +320,7 @@ export const useCardioStore = create<CardioState>()(
             avgHr: r.avg_hr ?? undefined,
             maxHr: r.max_hr ?? undefined,
             source: r.source ?? undefined,
+            distance_source: r.distance_source ?? undefined,
             pendingSync: false,
           }));
 
@@ -333,6 +352,7 @@ export const useCardioStore = create<CardioState>()(
                   distance: s.distance ?? null,
                   calories: s.calories ?? null,
                   notes: s.notes ?? null,
+                  distance_source: s.distance_source ?? null,
                 })),
                 { onConflict: 'user_id,started_at' },
               )
@@ -389,6 +409,26 @@ export const useCardioStore = create<CardioState>()(
         } finally {
           syncInFlight = false;
         }
+      },
+
+      // GPS Actions
+      setGPSTracking: (enabled: boolean) => {
+        set({ isGPSTracking: enabled });
+        if (!enabled) {
+          set({ gpsStatus: 'idle' });
+        }
+      },
+
+      updateGPSDistance: (distanceKm: number) => {
+        set({ gpsDistanceKm: distanceKm });
+      },
+
+      updateGPSStatus: (status: 'active' | 'searching' | 'unavailable' | 'idle') => {
+        set({ gpsStatus: status });
+      },
+
+      resetGPS: () => {
+        set({ isGPSTracking: false, gpsDistanceKm: 0, gpsStatus: 'idle' });
       },
 
       getElapsed: () => Math.floor(get().getElapsedMs() / 1000),

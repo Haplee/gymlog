@@ -31,6 +31,7 @@ export default defineConfig([
     ],
     plugins: {
       'jsx-a11y': jsxA11y,
+      i18next: i18nextPlugin,
     },
     rules: {
       // Accesibilidad
@@ -59,6 +60,33 @@ export default defineConfig([
   },
   {
     files: ['src/features/stats/**/*.{ts,tsx}'],
+    plugins: {
+      i18next: i18nextPlugin,
+    },
+    rules: {
+      'i18next/no-literal-string': 'error',
+    },
+  },
+  {
+    files: ['src/features/cardio/**/*.{ts,tsx}'],
+    plugins: {
+      i18next: i18nextPlugin,
+    },
+    rules: {
+      'i18next/no-literal-string': 'error',
+    },
+  },
+  {
+    files: ['src/features/workout/**/*.{ts,tsx}'],
+    plugins: {
+      i18next: i18nextPlugin,
+    },
+    rules: {
+      'i18next/no-literal-string': 'error',
+    },
+  },
+  {
+    files: ['src/features/wearables/**/*.{ts,tsx}'],
     plugins: {
       i18next: i18nextPlugin,
     },

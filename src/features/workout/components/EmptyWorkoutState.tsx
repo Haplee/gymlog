@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { useQuery } from '@tanstack/react-query';
 import { format, isToday } from 'date-fns';
-import { es } from 'date-fns/locale';
+import { useDateLocale } from '@shared/hooks/useDateLocale';
 import {
   Dumbbell,
   Calendar,
@@ -69,7 +69,7 @@ function RoutineExerciseItem({ exercise, index, onClick, hasHistory }: RoutineEx
       type="button"
       onClick={onClick}
       className="flex items-center justify-between gap-3 py-3 px-4 min-w-0 w-full text-left text-fg hover:bg-surface-2 active:bg-surface-3 transition-colors group"
-      aria-label={`Iniciar ${exercise.name}`}
+      aria-label={t('workout.start_exercise', { name: exercise.name })}
     >
       <div className="flex items-center gap-3 min-w-0 flex-1">
         <span className="text-fg-subtle text-sm font-mono tabular w-6 text-right shrink-0">
@@ -79,9 +79,9 @@ function RoutineExerciseItem({ exercise, index, onClick, hasHistory }: RoutineEx
         {hasHistory && (
           <span
             className="flex-shrink-0 px-1.5 py-0.5 rounded-xs bg-accent/15 text-accent border border-accent/30 text-[10px] font-semibold leading-none whitespace-nowrap"
-            aria-label={t('workout.history_available')}
+            aria-label={t('workout.home_history_available')}
           >
-            {t('workout.history_badge_short')}
+            {t('workout.home_history_badge_short')}
           </span>
         )}
       </div>
@@ -170,7 +170,7 @@ function HealthConnectStatusPill({
   const formatLastSync = (iso: string | null) => {
     if (!iso) return t('wearables.never_synced_label');
     const date = new Date(iso);
-    if (isToday(date)) return `Hoy ${format(date, 'HH:mm')}`;
+    if (isToday(date)) return `${t('common.today')} ${format(date, 'HH:mm')}`;
     return format(date, 'dd/MM HH:mm');
   };
 
@@ -228,6 +228,7 @@ export function EmptyWorkoutState({
   onChangeRoutine,
 }: EmptyWorkoutStateProps) {
   const { t } = useTranslation();
+  const dateLocale = useDateLocale();
   const navigate = useNavigate();
   const user = useAuthStore((s) => s.user);
 
@@ -391,7 +392,7 @@ export function EmptyWorkoutState({
         <div>
           <div className="text-lg font-display font-bold text-fg">{t('workout.home_greeting')}</div>
           <div className="text-sm text-fg-subtle mt-0.5">
-            {format(new Date(), 'EEEE, d MMMM', { locale: es })}
+            {format(new Date(), 'EEEE, d MMMM', { locale: dateLocale })}
           </div>
         </div>
         <HealthConnectStatusPill

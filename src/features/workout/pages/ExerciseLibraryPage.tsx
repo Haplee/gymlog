@@ -12,6 +12,7 @@ import { EquipmentIcon } from '@shared/components/icons/EquipmentIcons';
 import { LoadTypeBadge } from '@shared/components/LoadTypeBadge';
 import { ChevronRight, Search } from '@shared/components/icons';
 import { muscleGroupLabel } from '@shared/lib/muscleGroupLabel';
+import { canonicalMuscleGroup } from '@shared/lib/muscleGroup';
 import { equipmentLabel } from '@shared/lib/equipmentLabel';
 import { normalizeSearchText } from '@shared/lib/exerciseFilter';
 
@@ -118,7 +119,7 @@ export function ExerciseLibraryPage() {
     for (const e of uniqueExercises) {
       if (equipmentFilter && e.equipment !== equipmentFilter) continue;
       if (!coincideTexto(e, busqueda)) continue;
-      if (e.muscle_group) set.add(e.muscle_group);
+      if (e.muscle_group) set.add(canonicalMuscleGroup(e.muscle_group));
     }
     // El filtro activo se conserva aunque se quede sin resultados: quitarle el
     // chip de debajo al usuario deja la pantalla vacía sin nada que pulsar para
@@ -132,7 +133,7 @@ export function ExerciseLibraryPage() {
   const equipments = useMemo(() => {
     const set = new Set<string>();
     for (const e of uniqueExercises) {
-      if (muscleFilter && e.muscle_group !== muscleFilter) continue;
+      if (muscleFilter && canonicalMuscleGroup(e.muscle_group) !== muscleFilter) continue;
       if (!coincideTexto(e, busqueda)) continue;
       if (e.equipment) set.add(e.equipment);
     }
@@ -144,7 +145,7 @@ export function ExerciseLibraryPage() {
 
   const filtered = useMemo(() => {
     return uniqueExercises.filter((e) => {
-      if (muscleFilter && e.muscle_group !== muscleFilter) return false;
+      if (muscleFilter && canonicalMuscleGroup(e.muscle_group) !== muscleFilter) return false;
       if (equipmentFilter && e.equipment !== equipmentFilter) return false;
       return coincideTexto(e, busqueda);
     });
@@ -299,7 +300,7 @@ export function ExerciseLibraryPage() {
                           <div className="flex flex-wrap gap-1 mt-1">
                             {ex.muscle_group && (
                               <span className="label-caps inline-block px-1.5 py-0.5 rounded-sm bg-surface-2 text-fg-subtle">
-                                {muscleGroupLabel(ex.muscle_group, t)}
+                                {muscleGroupLabel(canonicalMuscleGroup(ex.muscle_group), t)}
                               </span>
                             )}
                             <LoadTypeBadge loadType={ex.load_type} />

@@ -12,7 +12,7 @@ import { useAuthStore } from '@features/auth/stores/authStore';
 import { useCardioStore, CARDIO_LABELS } from '@features/cardio/stores/cardioStore';
 import { Layout } from '@app/components/Layout';
 import { subWeeks, startOfWeek, eachWeekOfInterval, subDays, format } from 'date-fns';
-import { es } from 'date-fns/locale';
+import { useDateLocale } from '@shared/hooks/useDateLocale';
 import {
   fetchWorkoutsAndSets,
   fetchPersonalRecords,
@@ -92,6 +92,7 @@ function SectionLabel({ children }: { children: React.ReactNode }) {
 
 export function StatsPage() {
   const { t } = useTranslation();
+  const dateLocale = useDateLocale();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const user = useAuthStore((s) => s.user);
@@ -116,10 +117,10 @@ export function StatsPage() {
     sunday.setDate(monday.getDate() + 6);
     const sameMonth = monday.getMonth() === sunday.getMonth();
     const left = sameMonth
-      ? format(monday, 'd', { locale: es })
-      : format(monday, 'd MMM', { locale: es });
-    return `${left}–${format(sunday, 'd MMM yyyy', { locale: es })}`;
-  }, []);
+      ? format(monday, 'd', { locale: dateLocale })
+      : format(monday, 'd MMM', { locale: dateLocale });
+    return `${left}–${format(sunday, 'd MMM yyyy', { locale: dateLocale })}`;
+  }, [dateLocale]);
 
   const [selectedExercise, setSelectedExercise] = useState<string>('');
   const [periodFilter, setPeriodFilter] = useState<PeriodFilter>('4semanas');

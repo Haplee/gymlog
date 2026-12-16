@@ -1,5 +1,5 @@
 import { format, parseISO } from 'date-fns';
-import { es } from 'date-fns/locale';
+import { useDateLocale } from '@shared/hooks/useDateLocale';
 import { useTranslation } from 'react-i18next';
 import { useWeight } from '@shared/hooks/useWeight';
 import {
@@ -204,6 +204,7 @@ export function ExerciseComparisonChart({
   // `format` ya es el de date-fns en este fichero: alias para el de pesos.
   const { format: formatKg } = useWeight();
   const { t } = useTranslation();
+  const dateLocale = useDateLocale();
   if (data.length < 2) {
     return (
       <div className="text-center py-8 text-sm text-fg-subtle">
@@ -234,7 +235,9 @@ export function ExerciseComparisonChart({
                 fontSize: 12,
               }}
               labelStyle={{ color: 'var(--text-secondary)' }}
-              labelFormatter={(v) => format(parseISO(v as string), 'dd MMM', { locale: es })}
+              labelFormatter={(v) =>
+                format(parseISO(v as string), 'dd MMM', { locale: dateLocale })
+              }
               formatter={(value, key) => {
                 const numVal = typeof value === 'number' ? value : Number(value);
                 return [
@@ -288,6 +291,7 @@ export function ProgressionChart({
   // `format` ya es el de date-fns en este fichero: alias para el de pesos.
   const { format: formatKg } = useWeight();
   const { t } = useTranslation();
+  const dateLocale = useDateLocale();
   if (data.length < 2) {
     return (
       <div className="text-center py-8 text-sm text-fg-subtle">
@@ -330,7 +334,7 @@ export function ProgressionChart({
               fontSize: 12,
             }}
             labelStyle={{ color: 'var(--text-secondary)' }}
-            labelFormatter={(v) => format(parseISO(v as string), 'dd MMM', { locale: es })}
+            labelFormatter={(v) => format(parseISO(v as string), 'dd MMM', { locale: dateLocale })}
             formatter={(value) => {
               const numVal = typeof value === 'number' ? value : Number(value);
               return [!isNaN(numVal) ? formatKg(numVal) : `${value}`, metricLabel];

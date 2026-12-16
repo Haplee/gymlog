@@ -37,7 +37,7 @@ import { useTranslation } from 'react-i18next';
 import { computeAchievements } from '@shared/lib/achievements';
 import { toast } from 'sonner';
 import { format, subWeeks, startOfWeek, eachWeekOfInterval, subDays } from 'date-fns';
-import { es } from 'date-fns/locale';
+import { useDateLocale } from '@shared/hooks/useDateLocale';
 import { calcular1RM } from '@shared/lib/brzycki';
 import { onlyRepSets } from '@shared/lib/setShape';
 import { SectionLabel } from '../components/userStats/SectionLabel';
@@ -86,6 +86,7 @@ function ChartFallback() {
 export function UserStatsPage() {
   const navigate = useNavigate();
   const { t } = useTranslation();
+  const dateLocale = useDateLocale();
   const user = useAuthStore((s) => s.user);
   const cardioSessions = useCardioStore((s) => s.sessions);
   const syncCardio = useCardioStore((s) => s.syncFromRemote);
@@ -97,7 +98,10 @@ export function UserStatsPage() {
   const { data, isLoading } = useQuery({
     queryKey: ['workoutsAndSets', user?.id],
     queryFn: async () => {
-      if (!user?.id) throw new Error('No user');
+      // `enabled` ya impide ejecutar la query sin usuario; si aun así llegara
+      // sin `id` (logout a mitad), devolver vacío evita un throw que React
+      // Query reintentaría y mostraría como error.
+      if (!user?.id) return { workouts: [], sets: [] };
       const result = await fetchWorkoutsAndSets(user.id);
       return result ?? { workouts: [], sets: [] };
     },
@@ -207,9 +211,9 @@ export function UserStatsPage() {
           return d && d >= weekStart && d < weekEnd;
         })
         .reduce((sum, s) => sum + s.reps * s.weight, 0);
-      return { week: `S${i + 1}`, vol, label: format(weekStart, 'dd/MM', { locale: es }) };
+      return { week: `S${i + 1}`, vol, label: format(weekStart, 'dd/MM', { locale: dateLocale }) };
     });
-  }, [strengthSets]);
+  }, [strengthSets, dateLocale]);
 
   const volumeProjection = useMemo(
     () => projectNextVolume(weeklyVolumeData.map((w) => w.vol)),

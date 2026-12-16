@@ -1,5 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import type { WearableDaily, WearableSleep } from '../types';
+import { resolveDateLocaleTag } from '@shared/lib/dateLocale';
 import {
   ChevronRight,
   Flame,
@@ -43,7 +44,10 @@ export function HealthMetricsCard({ daily, sleep, onOpen }: HealthMetricsCardPro
   // El día mostrado no siempre es hoy: de madrugada, el día en curso aún no
   // tiene pulsaciones y se enseña el último con datos reales. Sin esta etiqueta
   // el usuario leería el dato de ayer como si fuera de hoy.
-  const dayLabel = daily?.date && !isToday(daily.date) ? formatDayLabel(daily.date) : null;
+  const dayLabel =
+    daily?.date && !isToday(daily.date)
+      ? formatDayLabel(daily.date, resolveDateLocaleTag(i18n.language))
+      : null;
 
   const tiles = [
     { icon: <Walk size={18} />, label: t('wearables.steps'), value: num(daily?.steps) },
@@ -116,7 +120,7 @@ function isToday(date: string): boolean {
   return date === local;
 }
 
-function formatDayLabel(date: string): string {
+function formatDayLabel(date: string, locale = 'es'): string {
   const [y, m, d] = date.split('-').map(Number);
-  return new Date(y, m - 1, d).toLocaleDateString('es', { day: 'numeric', month: 'short' });
+  return new Date(y, m - 1, d).toLocaleDateString(locale, { day: 'numeric', month: 'short' });
 }

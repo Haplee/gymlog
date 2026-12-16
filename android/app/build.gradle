@@ -72,7 +72,8 @@ android {
             // com.franvi.gymlog.fitbody y no actualizaba a nadie. Había que
             // quitarlo a mano en cada release y volver a ponerlo. El CI compila
             // assembleDebug, así que para él nada cambia.
-            applicationIdSuffix ".fitbody"
+            // applicationIdSuffix removed for single-package build (com.franvi.gymlog)
+            // previous: applicationIdSuffix ".fitbody"
         }
     }
 

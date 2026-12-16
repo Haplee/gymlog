@@ -7,7 +7,6 @@ import { useSettingsStore } from '@shared/stores/settingsStore';
 import { PermissionRequests } from '@app/components/PermissionRequests';
 import { GymLogLogo } from '@shared/components/ui';
 import { OnboardingModal } from '@features/auth/components/OnboardingModal';
-import { App as CapApp } from '@capacitor/app';
 import { supabase } from '@shared/lib/supabase';
 import { useQueryClient } from '@tanstack/react-query';
 import { flushWorkoutOutbox } from '@shared/lib/workoutOutbox';
@@ -23,10 +22,11 @@ import { useFatigueSuggestion } from '@features/stats/hooks/useFatigueSuggestion
 import { getRoutineReminderDays } from '@features/routine/lib/routineReminders';
 import { useBackgroundNotifications } from '@shared/hooks/useBackgroundNotifications';
 import { useCapacitorListener } from '@shared/hooks/useCapacitorListener';
+import { useDeepLinkListener } from '@app/hooks/useDeepLinkListener';
 import { Capacitor } from '@capacitor/core';
 import { initPredictiveBack, syncBackState } from '@shared/lib/backHandler';
 import { disableForceDark } from '@shared/lib/systemTheme';
-import { devLog, devError } from '@shared/lib/devtools';
+import { devError } from '@shared/lib/devtools';
 import { ErrorBoundary } from '@shared/components/ErrorBoundary';
 import { track } from '@vercel/analytics';
 
@@ -416,69 +416,9 @@ function AppRoutes() {
     syncBackState();
   }, [location.key]);
 
-  // Manejar Deep Links (OAuth Google, etc)
-  useEffect(() => {
-    if (!Capacitor.isNativePlatform()) return;
-
-    CapApp.addListener('appUrlOpen', (data) => {
-      if (import.meta.env.DEV) devLog('[DeepLink] Received:', data.url);
-      const url = new URL(data.url);
-
-      if (import.meta.env.DEV) {
-        devLog(
-          '[DeepLink] protocol:',
-          url.protocol,
-          'host:',
-          url.hostname,
-          'path:',
-          url.pathname,
-          'hash:',
-          url.hash.substring(0, 50),
-        );
-      }
-
-      // 1. Manejar Shortcuts (com.franvi.gymlog://...)
-      if (url.protocol === 'com.franvi.gymlog:') {
-        if (import.meta.env.DEV) devLog('[DeepLink] Custom protocol, host:', url.hostname);
-        if (url.hostname === 'workout' && url.pathname === '/new') {
-          navigate('/', { replace: true });
-          return;
-        }
-        if (url.hostname === 'history') {
-          navigate('/history', { replace: true });
-          return;
-        }
-      }
-
-      // 2. Manejar Auth Callback - puede venir como hostname 'auth' o path '/auth/callback'
-      const isAuthCallback = url.hostname === 'auth' || url.pathname.includes('/auth/callback');
-      if (isAuthCallback && url.hash) {
-        if (import.meta.env.DEV) devLog('[DeepLink] Auth callback detected, processing hash...');
-        const params = url.hash.replace('#', '?');
-        const urlParams = new URLSearchParams(params);
-        const accessToken = urlParams.get('access_token');
-        const refreshToken = urlParams.get('refresh_token');
-        if (import.meta.env.DEV)
-          devLog('[DeepLink] accessToken:', accessToken ? 'present' : 'MISSING');
-
-        if (accessToken && refreshToken) {
-          supabase.auth
-            .setSession({
-              access_token: accessToken,
-              refresh_token: refreshToken,
-            })
-            .then(({ error }) => {
-              if (!error && import.meta.env.DEV) devLog('[Auth] Sesión establecida vía Deep Link');
-              else if (error && import.meta.env.DEV) devError('[Auth] Error setSession:', error);
-            });
-        }
-      }
-    });
-
-    return () => {
-      CapApp.removeAllListeners();
-    };
-  }, [navigate]);
+  // Manejar Deep Links (OAuth Google, shortcuts propios). El listener se
+  // retira con su handle, sin tocar los de otros módulos.
+  useDeepLinkListener(navigate);
 
   useEffect(() => {
     if (!initialized) {

@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { resolveDateLocaleTag } from '@shared/lib/dateLocale';
 import { Button } from '@shared/components/ui/Button';
 import { Modal } from '@shared/components/ui/Modal';
 import { BilboBadge } from './BilboBadge';
@@ -25,7 +26,7 @@ export function BilboCycleCard({
   known1RM,
   onProposeNext,
 }: BilboCycleCardProps) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
 
   const {
     isLoading,
@@ -231,7 +232,9 @@ export function BilboCycleCard({
                   </span>
                   <span className="text-primary">≈ {r.estimated_1rm} kg 1RM</span>
                   <time className="text-fg-muted ml-auto" dateTime={r.achieved_at}>
-                    {new Date(r.achieved_at).toLocaleDateString()}
+                    {new Date(r.achieved_at).toLocaleDateString(
+                      resolveDateLocaleTag(i18n.language),
+                    )}
                   </time>
                 </li>
               ))}
@@ -313,7 +316,7 @@ function BilboGuideModal({ open, onClose }: { open: boolean; onClose: () => void
         ))}
         <div className="pt-2 text-center">
           <Button variant="primary" onClick={onClose} size="sm">
-            {t('common.got_it')}
+            {t('bilbo.got_it')}
           </Button>
         </div>
       </div>

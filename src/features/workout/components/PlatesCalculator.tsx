@@ -77,7 +77,7 @@ export function PlatesCalculator({
     <BottomSheet open={open} onClose={onClose} title={t('workout.plates_calc')} maxHeightVh={90}>
       <div className="min-h-0 overflow-y-auto">
         <label className="text-2xs uppercase font-semibold text-fg-subtle">
-          {t('workout.plates_target')} (kg)
+          {t('workout.plates_target')} ({t('workout.plates_kg')})
         </label>
         <input
           type="text"
@@ -96,7 +96,7 @@ export function PlatesCalculator({
         )}
 
         <div className="text-2xs uppercase font-semibold mb-1.5 text-fg-subtle">
-          {t('workout.plates_bar')} (kg)
+          {t('workout.plates_bar')} ({t('workout.plates_kg')})
         </div>
         <div className="flex gap-1.5 mb-4">
           {BAR_OPTIONS.map((b) => (
@@ -150,7 +150,7 @@ export function PlatesCalculator({
           )}
           {result && result.perSide.length > 0 && (
             <div className="text-2xs mt-2 text-center text-fg-subtle">
-              = {result.totalAchievable} kg
+              = {result.totalAchievable} {t('workout.plates_kg')}
             </div>
           )}
         </div>

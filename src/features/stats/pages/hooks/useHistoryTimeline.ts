@@ -1,4 +1,5 @@
 import { useMemo } from 'react';
+import { useDateLocale } from '@shared/hooks/useDateLocale';
 import type { CardioSession } from '@features/cardio/stores/cardioStore';
 import type { HealthSession } from '@features/wearables/types';
 import { formatDisplayDate } from '@shared/lib/formatDate';
@@ -6,6 +7,7 @@ import { onlyRepSets } from '@shared/lib/setShape';
 import type { WorkoutWithSets } from '@shared/lib/types';
 import { calculateSessionVolume } from '../../utils/progressionMetrics';
 import type { GroupedWorkout, TimelineGroup, TimelineItem } from '../history/types';
+import type { Locale } from 'date-fns';
 
 /**
  * Agrupa por fecha local comparando **solo con el último grupo acumulado**.
@@ -14,10 +16,14 @@ import type { GroupedWorkout, TimelineGroup, TimelineItem } from '../history/typ
  * mantiene el orden de entrada. Con un `Map` se fusionarían dos tramos del
  * mismo día separados por otra fecha, que no es lo que pinta la pantalla.
  */
-export function groupTimelineByDate(items: TimelineItem[]): TimelineGroup[] {
+export function groupTimelineByDate(
+  items: TimelineItem[],
+  locale: string | Locale = 'es',
+): TimelineGroup[] {
+  const localeTag = typeof locale === 'string' ? locale : ((locale as Locale).code ?? 'es');
   const groups: TimelineGroup[] = [];
   items.forEach((item) => {
-    const label = item.date.toLocaleDateString('es', {
+    const label = item.date.toLocaleDateString(localeTag, {
       weekday: 'long',
       day: 'numeric',
       month: 'long',
@@ -38,6 +44,7 @@ export function useHistoryTimeline(
   cardioSessions: CardioSession[],
   healthSessions: HealthSession[],
 ) {
+  const dateLocale = useDateLocale();
   const timelineItems = useMemo<TimelineItem[]>(
     () =>
       [
@@ -60,7 +67,10 @@ export function useHistoryTimeline(
     [workouts, cardioSessions, healthSessions],
   );
 
-  const timelineByDate = useMemo(() => groupTimelineByDate(timelineItems), [timelineItems]);
+  const timelineByDate = useMemo(
+    () => groupTimelineByDate(timelineItems, dateLocale),
+    [timelineItems, dateLocale],
+  );
 
   const groupedWorkouts = useMemo<GroupedWorkout[]>(
     () =>

@@ -33,7 +33,7 @@ const fetchWorkoutsWithSets = async (
   });
 
   if (error) {
-    console.error('[fetchWorkoutsWithSets] RPC error:', error);
+    devError('[fetchWorkoutsWithSets] RPC error:', error);
     devWarn('[fetchWorkoutsWithSets] RPC failed, falling back to legacy:', error.message);
     return legacyFetchWorkoutsWithSets(userId, limit, cursor);
   }
@@ -41,13 +41,6 @@ const fetchWorkoutsWithSets = async (
   // Log para diagnosticar: forma de la respuesta
   if (Array.isArray(data) && data.length > 0) {
     const first = data[0];
-    console.log('[fetchWorkoutsWithSets] RPC response sample:', {
-      keys: Object.keys(first),
-      hasSets: 'sets' in first,
-      hasWorkoutId: 'workout_id' in first,
-      hasSetId: 'set_id' in first,
-      sample: first,
-    });
     devWarn('[fetchWorkoutsWithSets] RPC response sample:', {
       keys: Object.keys(first),
       hasSets: 'sets' in first,
@@ -59,11 +52,10 @@ const fetchWorkoutsWithSets = async (
 
   try {
     const parsed = parseRemoteWorkouts(data);
-    console.log('[fetchWorkoutsWithSets] Parsed workouts:', parsed.length);
     devWarn('[fetchWorkoutsWithSets] Parsed workouts:', parsed.length);
     return parsed;
   } catch (parseError) {
-    console.error('[fetchWorkoutsWithSets] Parse error:', parseError);
+    devError('[fetchWorkoutsWithSets] Parse error:', parseError);
     throw parseError;
   }
 };
@@ -74,7 +66,7 @@ const legacyFetchWorkoutsWithSets = async (
   limit: number,
   cursor: string | null = null,
 ): Promise<WorkoutWithSets[]> => {
-  console.log('[legacyFetchWorkoutsWithSets] Using legacy fallback');
+  devWarn('[legacyFetchWorkoutsWithSets] Using legacy fallback');
   let query = supabase
     .from('workouts')
     .select('*')
@@ -86,7 +78,7 @@ const legacyFetchWorkoutsWithSets = async (
 
   const { data: workouts, error } = await query;
   if (error) {
-    console.error('[legacyFetchWorkoutsWithSets] Workouts query error:', error);
+    devError('[legacyFetchWorkoutsWithSets] Workouts query error:', error);
     throw error;
   }
   if (!workouts || workouts.length === 0) return [];
@@ -107,7 +99,7 @@ const legacyFetchWorkoutsWithSets = async (
     .order('created_at', { ascending: false });
 
   if (setsError) {
-    console.error('[legacyFetchWorkoutsWithSets] Sets query error:', setsError);
+    devError('[legacyFetchWorkoutsWithSets] Sets query error:', setsError);
     throw setsError;
   }
 

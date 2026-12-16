@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { format } from 'date-fns';
-import { es } from 'date-fns/locale';
+import { useDateLocale } from '@shared/hooks/useDateLocale';
 import { supabase } from '@shared/lib/supabase';
 import { useAuthStore } from '@features/auth/stores/authStore';
 import {
@@ -86,35 +86,36 @@ function getEventConfig(eventType: string, _errorCode: string | null, t: (key: s
 function getErrorMessage(errorCode: string | null, t: (key: string) => string): string {
   if (!errorCode) return t('wearables.audit_no_error');
   const errorMessages: Record<string, string> = {
-    NOT_AVAILABLE: 'Health Connect no disponible',
-    PROVIDER_UPDATE_REQUIRED: 'Actualización de Health Connect requerida',
-    PERMISSION_DENIED: 'Permisos denegados',
-    FEATURE_UNAVAILABLE: 'Función no disponible',
-    INVALID_TIME_RANGE: 'Rango de tiempo inválido',
-    SYNC_INTERRUPTED: 'Sincronización interrumpida',
-    READ_FAILED: 'Lectura fallida',
-    UNKNOWN_ERROR: 'Error desconocido',
+    NOT_AVAILABLE: t('wearables.audit_error_not_available'),
+    PROVIDER_UPDATE_REQUIRED: t('wearables.audit_error_provider_update'),
+    PERMISSION_DENIED: t('wearables.audit_error_permission_denied'),
+    FEATURE_UNAVAILABLE: t('wearables.audit_error_feature_unavailable'),
+    INVALID_TIME_RANGE: t('wearables.audit_error_invalid_time_range'),
+    SYNC_INTERRUPTED: t('wearables.audit_error_sync_interrupted'),
+    READ_FAILED: t('wearables.audit_error_read_failed'),
+    UNKNOWN_ERROR: t('wearables.audit_error_unknown'),
   };
   return errorMessages[errorCode] ?? errorCode;
 }
 
-function formatRecordTypes(types: string[]): string {
+function formatRecordTypes(types: string[], t: (key: string) => string): string {
   if (!types.length) return '—';
   const labels: Record<string, string> = {
-    resting_heart_rate: 'FC reposo',
-    steps: 'Pasos',
-    distance: 'Distancia',
-    calories: 'Calorías',
-    heart_rate: 'FC',
-    sleep: 'Sueño',
-    exercise: 'Ejercicio',
-    strength_session: 'Sesión fuerza',
+    resting_heart_rate: t('wearables.audit_record_resting_heart_rate'),
+    steps: t('wearables.audit_record_steps'),
+    distance: t('wearables.audit_record_distance'),
+    calories: t('wearables.audit_record_calories'),
+    heart_rate: t('wearables.audit_record_heart_rate'),
+    sleep: t('wearables.audit_record_sleep'),
+    exercise: t('wearables.audit_record_exercise'),
+    strength_session: t('wearables.audit_record_strength_session'),
   };
   return types.map((type) => labels[type] ?? type).join(', ');
 }
 
 export function HealthConnectAuditCard() {
   const { t } = useTranslation();
+  const dateLocale = useDateLocale();
   const user = useAuthStore((s) => s.user);
 
   const { data: auditLogs = [], isLoading } = useQuery({
@@ -173,8 +174,8 @@ export function HealthConnectAuditCard() {
           const eventDate = new Date(log.created_at);
           const isToday = eventDate.toDateString() === new Date().toDateString();
           const timeLabel = isToday
-            ? `Hoy ${format(eventDate, 'HH:mm')}`
-            : format(eventDate, 'dd/MM HH:mm', { locale: es });
+            ? `${t('common.today')} ${format(eventDate, 'HH:mm')}`
+            : format(eventDate, 'dd/MM HH:mm', { locale: dateLocale });
 
           return (
             <div key={log.id} className="px-4 py-3 hover:bg-surface-2/50 transition-colors">
@@ -192,7 +193,7 @@ export function HealthConnectAuditCard() {
                   <div className="flex items-center gap-2 mt-1 flex-wrap text-xs text-fg-subtle">
                     {log.record_types.length > 0 && (
                       <span className="bg-surface px-2 py-0.5 rounded text-fg-muted">
-                        {formatRecordTypes(log.record_types)}
+                        {formatRecordTypes(log.record_types, t)}
                       </span>
                     )}
                     {log.record_count > 0 && (

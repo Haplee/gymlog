@@ -14,7 +14,7 @@ import { pickDaily, pickSleepFor } from '../utils/pickDaily';
 import { useWearableDaily, useWearableSleep } from '../hooks/useWearableConnections';
 import { useWearableSync } from '../hooks/useWearableSync';
 import { useWearableStore } from '../stores/wearableStore';
-import { PageHeader } from '@shared/components/ui';
+import { PageHeader, Skeleton } from '@shared/components/ui';
 import {
   aggregatorHasPermission,
   isAggregatorAvailable,
@@ -31,8 +31,18 @@ export function WearablesPage() {
   const syncOnOpen = useSettingsStore((s) => s.wearablesSyncOnOpen);
   const setSyncOnOpen = useSettingsStore((s) => s.setWearablesSyncOnOpen);
 
-  const { data: dailyList } = useWearableDaily();
-  const { data: sleepList } = useWearableSleep();
+  const {
+    data: dailyList,
+    isLoading: dailyLoading,
+    isError: dailyError,
+    refetch: refetchDaily,
+  } = useWearableDaily();
+  const {
+    data: sleepList,
+    isLoading: sleepLoading,
+    isError: sleepError,
+    refetch: refetchSleep,
+  } = useWearableSleep();
   // De madrugada el día en curso aún no tiene pulsaciones: se muestra el último
   // con datos reales, con su fecha (ver pickDaily).
   const shownDay = pickDaily(dailyList);
@@ -51,9 +61,20 @@ export function WearablesPage() {
   }, [user, navigate]);
 
   useEffect(() => {
-    void isAggregatorAvailable().then(setAggregatorAvailable);
-    void aggregatorHasPermission().then(setAggregatorGranted);
+    void isAggregatorAvailable()
+      .then(setAggregatorAvailable)
+      .catch(() => setAggregatorAvailable(false));
+    void aggregatorHasPermission()
+      .then(setAggregatorGranted)
+      .catch(() => setAggregatorGranted(false));
   }, []);
+
+  const dataLoading = dailyLoading || sleepLoading;
+  const dataError = dailyError || sleepError;
+  const retryData = () => {
+    void refetchDaily();
+    void refetchSleep();
+  };
 
   const isNative = Capacitor.isNativePlatform();
   const aggregatorTarget =
@@ -121,7 +142,26 @@ export function WearablesPage() {
         ) : null}
 
         {/* Resumen de datos */}
-        {dailyList?.length || sleepList?.length ? (
+        {dataLoading ? (
+          <div
+            className="rounded-card p-4 bg-surface border border-line-strong"
+            aria-busy="true"
+            aria-label={t('common.loading')}
+          >
+            <Skeleton lines={3} />
+          </div>
+        ) : dataError ? (
+          <div className="rounded-card p-4 bg-surface border border-line-strong text-center space-y-2">
+            <p className="text-xs text-fg-subtle">{t('wearables.load_error')}</p>
+            <button
+              type="button"
+              onClick={retryData}
+              className="text-sm text-accent underline-offset-2 hover:underline"
+            >
+              {t('common.reload')}
+            </button>
+          </div>
+        ) : dailyList?.length || sleepList?.length ? (
           <>
             <HealthMetricsCard daily={shownDay} sleep={pickSleepFor(shownDay, sleepList)} />
             <RecoveryCard daily={dailyList} sleep={sleepList} />

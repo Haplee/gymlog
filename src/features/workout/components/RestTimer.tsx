@@ -146,15 +146,15 @@ export function RestTimer() {
       >
         <Timer className="h-16 w-16 text-accent animate-pulse" />
         <h2 className="font-display text-2xl font-bold text-fg text-center">
-          {t('workout.rest_complete')}
+          {t('workout.rest_over')}
         </h2>
         <button
           type="button"
           onClick={handleDismissAlarm}
-          className="min-h-[56px] min-w-[56px] rounded-full bg-accent text-accent-fg font-bold text-lg shadow-glow active:scale-95"
-          aria-label={t('common.dismiss')}
+          className="min-h-[56px] min-w-[56px] rounded-full bg-accent text-accent-fg font-bold text-lg shadow-glow active:scale-95 px-4"
+          aria-label={t('workout.stop_alarm')}
         >
-          {t('common.dismiss')}
+          {t('workout.stop_alarm')}
         </button>
       </m.div>
     );

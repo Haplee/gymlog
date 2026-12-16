@@ -13,6 +13,7 @@ import {
 import { MUSCLE_COLORS } from '@shared/constants/muscleColors';
 import { Chip } from '@shared/components/ui';
 import { muscleGroupLabel } from '@shared/lib/muscleGroupLabel';
+import { canonicalMuscleGroup } from '@shared/lib/muscleGroup';
 import { exerciseMatchesQuery, normalizeSearchText } from '@shared/lib/exerciseFilter';
 import { IconBook, IconDumbbell, IconSearch, IconStar, X } from '@shared/components/icons';
 
@@ -79,7 +80,13 @@ export function ExerciseSearchSheet({ onClose }: ExerciseSearchSheetProps) {
 
   const muscleGroups = useMemo(() => {
     const set = new Set<string>();
-    for (const e of exercises) if (e.muscle_group) set.add(e.muscle_group);
+    for (const e of exercises) {
+      if (!e.muscle_group) continue;
+      // Agrupamos por el grupo canónico, no por el valor crudo: los compuestos
+      // («Espalda / Potencia tracción») generaban un chip que parecía una
+      // categoría nueva en vez de pertenecer a Espalda.
+      set.add(canonicalMuscleGroup(e.muscle_group));
+    }
     return Array.from(set).toSorted((a, b) =>
       muscleGroupLabel(a, t).localeCompare(muscleGroupLabel(b, t)),
     );
@@ -90,7 +97,7 @@ export function ExerciseSearchSheet({ onClose }: ExerciseSearchSheetProps) {
     const normalizedQuery = normalizeSearchText(q);
     const matched = exercises.filter((e) => {
       if (onlyFavorites && !favorites.has(e.id)) return false;
-      if (muscle && e.muscle_group !== muscle) return false;
+      if (muscle && canonicalMuscleGroup(e.muscle_group) !== muscle) return false;
       return exerciseMatchesQuery(e, q);
     });
     if (!normalizedQuery) return matched.slice(0, 40);
@@ -173,7 +180,8 @@ export function ExerciseSearchSheet({ onClose }: ExerciseSearchSheetProps) {
           ) : (
             <ul className="space-y-2 z-[100] bg-surface-2 border border-line rounded-md p-2">
               {results.map((ex) => {
-                const color = MUSCLE_COLORS[ex.muscle_group] ?? MUSCLE_COLORS.Otro;
+                const group = canonicalMuscleGroup(ex.muscle_group);
+                const color = MUSCLE_COLORS[group] ?? MUSCLE_COLORS.Otro;
                 const isFav = favorites.has(ex.id);
                 return (
                   <li key={ex.id} className="relative">
@@ -193,7 +201,7 @@ export function ExerciseSearchSheet({ onClose }: ExerciseSearchSheetProps) {
                           {ex.name}
                         </span>
                         <span className="block truncate text-xs text-fg-muted">
-                          {ex.muscle_detail || muscleGroupLabel(ex.muscle_group, t)}
+                          {ex.muscle_detail || muscleGroupLabel(group, t)}
                         </span>
                       </span>
                       <span className="label-caps flex-shrink-0 rounded-pill bg-accent px-2.5 py-1 text-accent-fg">

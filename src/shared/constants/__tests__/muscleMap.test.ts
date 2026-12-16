@@ -66,7 +66,10 @@ describe('grupoDelMapa', () => {
     // El invariante que importa: si mañana alguien añade un grupo a
     // `MUSCLE_GROUPS` y no lo mapea, este test lo caza en vez de dejar un
     // músculo apagado para siempre.
-    const sinSitio = ['Cardio', DEFAULT_MUSCLE_GROUP];
+    // «Brazos» se descarta a propósito: es el agregado que usan los imports
+    // («upper arms»), y la silueta dibuja sus partes (Bíceps, Tríceps,
+    // Antebrazo), no el conjunto.
+    const sinSitio = ['Cardio', 'Brazos', DEFAULT_MUSCLE_GROUP];
     for (const g of MUSCLE_GROUPS) {
       if (sinSitio.includes(g)) {
         expect(grupoDelMapa(g), `${g} no debería mapearse`).toBeNull();

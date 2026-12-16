@@ -1,7 +1,10 @@
 /**
  * Fecha de display corta en español (p. ej. "10/7/2026").
  * Unifica los `new Date(x).toLocaleDateString()` dispersos por las páginas.
- * La app es solo en español (ver CLAUDE.md), por eso el locale es fijo 'es'.
+ *
+ * El formato corto se mantiene en `es` por compatibilidad con los textos y
+ * tests existentes. Para fechas con nombre de día/mes usa
+ * `resolveDateLocale`/`useDateLocale`, que sí siguen el idioma de la app.
  */
 export function formatDisplayDate(input: Date | string): string {
   const d = input instanceof Date ? input : new Date(input);

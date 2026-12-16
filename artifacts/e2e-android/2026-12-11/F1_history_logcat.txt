@@ -1,0 +1,17 @@
+
+12-11 15:41:16.214 I/Capacitor/Console( 2244): File:  - Line 350 - Msg: [object Object]
+12-11 15:41:16.225 I/Capacitor/Console( 2244): File:  - Line 350 - Msg: [object Object]
+12-11 15:41:16.227 I/Capacitor/Console( 2244): File:  - Line 334 - Msg: undefined
+12-11 15:41:16.252 I/Capacitor/Console( 2244): File:  - Line 334 - Msg: undefined
+12-11 15:41:16.393 I/Capacitor/Console( 2244): File:  - Line 350 - Msg: [object Object]
+12-11 15:41:16.398 I/Capacitor/Console( 2244): File:  - Line 350 - Msg: [object Object]
+12-11 15:41:16.400 I/Capacitor/Console( 2244): File:  - Line 350 - Msg: [object Object]
+12-11 15:41:16.402 I/Capacitor/Console( 2244): File:  - Line 350 - Msg: [object Object]
+12-11 15:41:16.405 I/Capacitor/Console( 2244): File:  - Line 350 - Msg: [object Object]
+12-11 15:41:16.464 I/Capacitor/Console( 2244): File:  - Line 334 - Msg: undefined
+12-11 15:41:16.469 I/Capacitor/Console( 2244): File:  - Line 334 - Msg: undefined
+12-11 15:41:17.047 I/Capacitor/Console( 2244): File:  - Line 350 - Msg: [object Object]
+12-11 15:41:17.067 I/Capacitor/Console( 2244): File:  - Line 334 - Msg: undefined
+12-11 15:41:17.070 I/Capacitor/Console( 2244): File:  - Line 350 - Msg: [object Object]
+12-11 15:41:17.090 I/Capacitor/Console( 2244): File:  - Line 334 - Msg: undefined
+

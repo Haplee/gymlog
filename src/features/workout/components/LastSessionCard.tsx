@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { formatDistanceToNow, parseISO } from 'date-fns';
-import { es } from 'date-fns/locale';
+import { useDateLocale } from '@shared/hooks/useDateLocale';
 import { m, AnimatePresence } from 'framer-motion';
 import { fetchLastExerciseSets } from '@shared/api/queries';
 import { useWeight } from '@shared/hooks/useWeight';
@@ -16,6 +16,7 @@ interface LastSessionCardProps {
 
 export function LastSessionCard({ userId, exerciseId, onCopySets }: LastSessionCardProps) {
   const { t } = useTranslation();
+  const dateLocale = useDateLocale();
   const { convert } = useWeight();
   const { data: lastSets = [] } = useQuery({
     queryKey: ['lastExerciseSets', userId, exerciseId],
@@ -45,7 +46,7 @@ export function LastSessionCard({ userId, exerciseId, onCopySets }: LastSessionC
                       {' · '}
                       {formatDistanceToNow(parseISO(lastSets[0].workout_started_at), {
                         addSuffix: true,
-                        locale: es,
+                        locale: dateLocale,
                       })}
                     </>
                   )}

@@ -1,7 +1,7 @@
 import type { WorkoutWithSets } from '@shared/lib/types';
 import { toLocalDateKey } from '@shared/lib/dateKeys';
 
-function workoutDateKeys(workouts: WorkoutWithSets[]): Set<string> {
+export function workoutDateKeys(workouts: WorkoutWithSets[]): Set<string> {
   const keys = new Set<string>();
   for (const w of workouts) {
     if (!w.started_at) continue;

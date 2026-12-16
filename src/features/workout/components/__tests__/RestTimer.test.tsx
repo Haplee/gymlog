@@ -103,4 +103,24 @@ describe('RestTimer', () => {
     expect(screen.getByRole('button', { name: 'Reanudar descanso' })).toBeInTheDocument();
     expect(screen.getByText('00:45')).toBeInTheDocument();
   });
+
+  it('el aviso de descanso terminado pinta textos traducidos, no las claves crudas', () => {
+    // El overlay de alarma usaba `workout.rest_complete` y `common.dismiss`,
+    // que no existen en los recursos: en el móvil salían las claves literales.
+    useRestTimerStore.setState({
+      endTime: Date.now(),
+      duration: 90,
+      isRunning: false,
+      alarmRinging: true,
+      pausedRemainingMs: null,
+    });
+
+    render(<RestTimer />);
+
+    expect(screen.getByRole('alert')).toBeInTheDocument();
+    expect(screen.getByText('¡Descanso terminado!')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Detener' })).toBeInTheDocument();
+    expect(screen.queryByText('workout.rest_complete')).not.toBeInTheDocument();
+    expect(screen.queryByText('common.dismiss')).not.toBeInTheDocument();
+  });
 });

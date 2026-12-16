@@ -35,7 +35,7 @@ test.describe('Visual verification at 390px', () => {
         const screenshotPath = `tests/screenshots/${page.name}-${theme}-390px.png`;
         await pwPage.screenshot({ path: screenshotPath, fullPage: true });
 
-        console.log(`Screenshot saved: ${screenshotPath}`);
+        console.warn(`Screenshot saved: ${screenshotPath}`);
       });
     }
   }

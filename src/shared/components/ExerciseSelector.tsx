@@ -16,6 +16,7 @@ import { ExerciseRow, type ExerciseOption } from './exerciseSelector/ExerciseRow
 import { CreateExerciseForm } from './exerciseSelector/CreateExerciseForm';
 import { Clock, Loader, Plus, Search, X } from '@shared/components/icons';
 import { muscleGroupLabel } from '@shared/lib/muscleGroupLabel';
+import { canonicalMuscleGroup } from '@shared/lib/muscleGroup';
 
 /**
  * Montón de "lo último usado", no un grupo del catálogo.
@@ -220,10 +221,14 @@ export function ExerciseSelector({
 
   const recentSet = useMemo(() => new Set(recentIds), [recentIds]);
 
-  // Active exercise muscle group — used to surface same-group exercises first
+  // Active exercise muscle group — used to surface same-group exercises first.
+  // Se compara por grupo canónico: `muscle_group` puede traer compuestos
+  // («Espalda / Potencia tracción») que si no parten la agrupación en cabeceras
+  // falsas que parecen categorías nuevas.
   const activeMuscleGroup = useMemo(() => {
     if (!activeExerciseId) return null;
-    return exercises.find((ex) => ex.id === activeExerciseId)?.muscle_group ?? null;
+    const exercise = exercises.find((ex) => ex.id === activeExerciseId);
+    return exercise ? canonicalMuscleGroup(exercise.muscle_group) : null;
   }, [activeExerciseId, exercises]);
 
   const groupedExercises = useMemo((): [string, ExerciseOption[]][] => {
@@ -234,7 +239,9 @@ export function ExerciseSelector({
 
     // Same muscle group first (if active exercise exists)
     if (activeMuscleGroup) {
-      const sameGroup = rest.filter((ex) => ex.muscle_group === activeMuscleGroup);
+      const sameGroup = rest.filter(
+        (ex) => canonicalMuscleGroup(ex.muscle_group) === activeMuscleGroup,
+      );
       if (sameGroup.length > 0) result.push([activeMuscleGroup, sameGroup]);
     }
 
@@ -244,9 +251,10 @@ export function ExerciseSelector({
     // Rest of groups
     const otherMap: Record<string, ExerciseOption[]> = {};
     rest.forEach((ex) => {
-      if (ex.muscle_group === activeMuscleGroup) return;
-      if (!otherMap[ex.muscle_group]) otherMap[ex.muscle_group] = [];
-      otherMap[ex.muscle_group].push(ex);
+      const group = canonicalMuscleGroup(ex.muscle_group);
+      if (group === activeMuscleGroup) return;
+      if (!otherMap[group]) otherMap[group] = [];
+      otherMap[group].push(ex);
     });
     Object.entries(otherMap).forEach(([group, exs]) => result.push([group, exs]));
 
@@ -489,7 +497,7 @@ export function ExerciseSelector({
           role="listbox"
           tabIndex={0}
           aria-label={t('workout.select_exercise')}
-          className="mt-2 min-h-0 flex-1 overflow-y-auto overscroll-contain bg-surface rounded-card pb-[calc(var(--bottom-nav-height,52px)+env(safe-area-inset-bottom)+1rem)]"
+          className="mt-2 min-h-0 flex-1 overflow-y-auto overscroll-contain bg-surface rounded-card pb-[calc(var(--bottom-nav-height,52px)+var(--inset-bottom,env(safe-area-inset-bottom))+1rem)]"
         >
           {listBody}
         </div>
@@ -502,7 +510,7 @@ export function ExerciseSelector({
                 role="listbox"
                 tabIndex={0}
                 aria-label={t('workout.select_exercise')}
-                className="relative z-50 mt-1.5 overflow-y-auto rounded-card bg-surface min-h-0 pb-[calc(var(--bottom-nav-height,52px)+env(safe-area-inset-bottom)+1rem)]"
+                className="relative z-50 mt-1.5 overflow-y-auto rounded-card bg-surface min-h-0 pb-[calc(var(--bottom-nav-height,52px)+var(--inset-bottom,env(safe-area-inset-bottom))+1rem)]"
                 style={{ maxHeight: DROPDOWN_MAX_HEIGHT }}
                 onMouseDown={(e) => {
                   const target = e.target as HTMLElement;

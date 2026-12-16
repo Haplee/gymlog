@@ -102,17 +102,6 @@ export {
   Lightbulb,
   Flash,
   Loader,
-  // Contenido
-  BookOpen,
-  Calendar,
-  History,
-  Stickynote,
-  FileContent,
-  DocumentCode,
-  Database,
-  Server,
-  Cpu,
-  Fingerprint,
   // Conectividad
   WifiOff,
   Cloud,
@@ -132,6 +121,19 @@ export {
   Filter,
   RotateLeft,
   Maximize,
+  // GPS / Ubicación
+  Satellite,
+  MapPoint,
+  User,
+  // Iconos adicionales usados en la app
+  Fingerprint,
+  Calendar,
+  FileContent,
+  Database,
+  BookOpen,
+  Stickynote,
+  History,
+  DocumentCode,
 } from 'reicon-react';
 
 // ── SVG propios de dominio ──────────────────────────

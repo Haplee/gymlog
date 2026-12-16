@@ -14,6 +14,7 @@ export const MUSCLE_GROUPS = [
   'Hombro',
   'Pierna',
   'Glúteo',
+  'Brazos',
   'Bíceps',
   'Tríceps',
   'Antebrazo',

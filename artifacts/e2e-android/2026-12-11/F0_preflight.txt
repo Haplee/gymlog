@@ -1,0 +1,22 @@
+== adb devices -l ==
+List of devices attached
+emulator-5554          device product:sdk_gphone16k_x86_64 model:sdk_gphone16k_x86_64 device:emu64xa16k transport_id:1
+
+
+== foreground ==
+
+    topResumedActivity=ActivityRecord{12967333 u0 com.franvi.gymlog/.IconAlias_yellow t102}
+
+
+== release version ==
+
+    versionName=6.3.8
+
+
+== debug version ==
+
+    versionName=6.3.9
+
+
+== debug CDP ==
+CDP debug ERR (en el momento de generar este archivo la app debug estaba en segundo plano; SI funciono al inicio: /json/version devolvio Browser Chrome/158.0.8127.46, Android-Package com.franvi.gymlog.fitbody, y Playwright connectOverCDP listo page https://localhost/)

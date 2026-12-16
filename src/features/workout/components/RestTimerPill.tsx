@@ -136,7 +136,7 @@ export function RestTimerPill() {
                   }}
                   className="min-h-11 flex-1 rounded-pill bg-accent px-2 text-xs font-bold text-accent-fg active:scale-95"
                 >
-                  +30s
+                  {t('workout.rest_add_30s')}
                 </button>
               )}
               <button

@@ -4,9 +4,20 @@ import { supabase } from '@shared/lib/supabase';
 import { devError } from '@shared/lib/devtools';
 import type { WearableProvider, WearableSyncResult } from '../types';
 
-// Timeout para la lectura nativa (60s). Health Connect puede tardar si hay muchos datos
-// y el usuario tiene histórico amplio (65 workouts, 189 sets = ~200+ registros).
-const READ_TIMEOUT_MS = 60_000;
+/** Workout object from Health Connect / HealthKit with optional distance */
+interface HealthWorkoutWithDistance {
+  distance?: number;
+  started_at?: string;
+  duration?: number;
+  external_id?: string;
+  type?: string;
+  source?: string;
+  [key: string]: unknown;
+}
+
+// Timeout para la lectura nativa (120s). Health Connect puede tardar si hay muchos datos
+// y el usuario tiene histórico amplio. 60s se quedaba corto en backfills grandes.
+const READ_TIMEOUT_MS = 120_000;
 
 function withTimeout<T>(promise: Promise<T>, ms: number, timeoutError: Error): Promise<T> {
   let timeoutId: ReturnType<typeof setTimeout>;
@@ -266,14 +277,91 @@ export async function syncAggregator(userId: string, days = 7): Promise<Wearable
       result.sleep = (data as number) ?? rows.length;
     }
 
+    // Deduplicación de distancia con Health Connect:
+    // Para cada workout con distancia > 0, buscar una cardio_session del mismo día
+    // con solapamiento temporal (±10 min), distance vacía y distance_source vacía,
+    // y actualizarla con la distancia, el external_id y distance_source: 'health_connect'.
+    // Esto evita duplicar kilómetros entre GPS nativo y wearables.
     if (workouts.length) {
-      const rows = workouts.map((w) => ({ ...w, source }));
-      const { data, error } = await supabase.rpc('import_wearable_workouts', {
-        p_user_id: userId,
-        p_rows: rows,
-      });
-      if (error) throw new Error(`import_workouts: ${error.message}`);
-      result.workouts = (data as number) ?? rows.length;
+      const matchedExternalIds = new Set<string>();
+
+      // Primero, intentar vincular distancias a sesiones existentes sin distancia
+      for (const w of workouts) {
+        const workout = w as HealthWorkoutWithDistance;
+        const workoutDistance = workout.distance;
+        const workoutStartedAt = workout.started_at;
+        const workoutDuration = workout.duration;
+        const workoutExternalId = workout.external_id;
+
+        if (workoutDistance && workoutDistance > 0 && workoutStartedAt && workoutDuration) {
+          const workoutStart = new Date(workoutStartedAt).getTime();
+          const workoutEnd = workoutStart + workoutDuration * 1000;
+          const overlapMs = 10 * 60 * 1000; // ±10 minutos
+
+          // Buscar sesión de cardio del mismo día sin distancia y sin source
+          const { data: existingSessions } = await supabase
+            .from('cardio_sessions')
+            .select('id, started_at, duration, distance, distance_source')
+            .eq('user_id', userId)
+            .gte('started_at', new Date(workoutStart - overlapMs).toISOString())
+            .lte('started_at', new Date(workoutEnd + overlapMs).toISOString())
+            .or('distance.is.null,distance.eq.0')
+            .is('distance_source', null)
+            .order('started_at', { ascending: true })
+            .limit(5);
+
+          if (existingSessions && existingSessions.length > 0) {
+            // Encontrar la que mejor coincida por solapamiento temporal
+            for (const session of existingSessions) {
+              const sessionStart = new Date(session.started_at).getTime();
+              const sessionEnd = sessionStart + session.duration * 1000;
+
+              // Verificar solapamiento
+              const overlap =
+                Math.min(workoutEnd, sessionEnd) - Math.max(workoutStart, sessionStart);
+              if (overlap > 0 && overlap <= overlapMs * 2) {
+                // Actualizar la sesión con la distancia, external_id y source del wearable
+                if (workoutExternalId) {
+                  await supabase
+                    .from('cardio_sessions')
+                    .update({
+                      distance: workoutDistance,
+                      distance_source: 'health_connect',
+                      external_id: workoutExternalId,
+                    })
+                    .eq('id', session.id);
+                  matchedExternalIds.add(workoutExternalId);
+                } else {
+                  await supabase
+                    .from('cardio_sessions')
+                    .update({ distance: workoutDistance, distance_source: 'health_connect' })
+                    .eq('id', session.id);
+                }
+                break; // Solo actualizar una sesión por workout
+              }
+            }
+          }
+        }
+      }
+
+      // Luego importar los workouts normalmente (dedupe por external_id),
+      // EXCLUYENDO los que ya se vincularon a sesiones existentes para evitar duplicados
+      const rows = workouts
+        .filter((w) => {
+          const workout = w as HealthWorkoutWithDistance;
+          const extId = workout.external_id;
+          return extId === undefined || !matchedExternalIds.has(extId);
+        })
+        .map((w) => ({ ...w, source }));
+
+      if (rows.length > 0) {
+        const { data, error } = await supabase.rpc('import_wearable_workouts', {
+          p_user_id: userId,
+          p_rows: rows,
+        });
+        if (error) throw new Error(`import_workouts: ${error.message}`);
+        result.workouts = (data as number) ?? rows.length;
+      }
     }
 
     // Sesiones de gimnasio: tabla propia. No son cardio (ensuciaban las stats

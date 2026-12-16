@@ -31,7 +31,11 @@ const mocks = vi.hoisted(() => ({
 }));
 
 vi.mock('react-i18next', () => ({
-  useTranslation: () => ({ t: (k: string) => k }),
+  // `defaultValue` es lo que usa `muscleGroupLabel` para devolver el grupo
+  // canónico («Espalda»); sin respetarlo el header saldría como clave i18n.
+  useTranslation: () => ({
+    t: (k: string, opts?: { defaultValue?: string }) => opts?.defaultValue ?? k,
+  }),
 }));
 
 vi.mock('@shared/lib/supabase', () => ({ supabase: { from: vi.fn() } }));
@@ -90,6 +94,9 @@ describe('ExerciseSelector — el desplegable no se sale de la pantalla', () => 
     // Sin esto el alto máximo no serviría de nada: recortaría el contenido en
     // vez de dejar llegar al final.
     expect(lista.className).toMatch(/overflow-y-auto/);
+    // El hueco inferior suma el inset real de Android (`--inset-bottom`) y cae
+    // a `env(...)` solo cuando la variable no está definida.
+    expect(lista.className).toContain('var(--inset-bottom,env(safe-area-inset-bottom))');
   });
 
   it('el colgante acota el alto contra el viewport, no con un número fijo', async () => {
@@ -108,7 +115,10 @@ describe('ExerciseSelector — el desplegable no se sale de la pantalla', () => 
     // gestos: las dos cosas que un valor fijo en `rem` no puede saber.
     expect(alto).toContain('100dvh');
     expect(alto).toContain('env(safe-area-inset-bottom)');
+    expect(alto).toContain('var(--inset-bottom');
     expect(alto).not.toMatch(/^\s*\d+(\.\d+)?rem\s*$/);
+    // El padding inferior del colgante también usa el inset real de Android.
+    expect(lista.className).toContain('var(--inset-bottom,env(safe-area-inset-bottom))');
   });
 
   it('descuenta la barra inferior, que va fija encima del contenido', async () => {
@@ -120,6 +130,45 @@ describe('ExerciseSelector — el desplegable no se sale de la pantalla', () => 
     // Sin este término la última fila («crear ejercicio propio») quedaba tapada
     // por la barra: se vio así en la APK antes de corregirlo.
     await waitFor(() => expect(lista.style.maxHeight).toContain('--bottom-nav-height'));
+  });
+});
+
+describe('ExerciseSelector — los grupos musculares sucios no se pisan con el buscador', () => {
+  it('agrupa los compuestos bajo su grupo canónico y no como cabeceras falsas', async () => {
+    mocks.fetchExercises.mockResolvedValue([
+      {
+        id: 'r1',
+        name: 'Remo con barra',
+        muscle_group: 'Espalda / Potencia tracción',
+        is_public: true,
+        user_id: null,
+      },
+      {
+        id: 'r2',
+        name: 'Remo con barra o jalón / dominadas',
+        muscle_group: 'Espalda (Dorsal / Romboides)',
+        is_public: true,
+        user_id: null,
+      },
+    ]);
+    montar('modal');
+
+    fireEvent.change(screen.getByLabelText('search.placeholder'), { target: { value: 'remo' } });
+
+    await waitFor(
+      () => {
+        expect(screen.getByText('Espalda')).toBeInTheDocument();
+        expect(screen.getByRole('option', { name: 'Remo con barra' })).toBeInTheDocument();
+        expect(
+          screen.getByRole('option', { name: 'Remo con barra o jalón / dominadas' }),
+        ).toBeInTheDocument();
+      },
+      { timeout: 2000 },
+    );
+
+    // El valor crudo de la BD ya no se pinta como si fuera una categoría.
+    expect(screen.queryByText('Espalda / Potencia tracción')).not.toBeInTheDocument();
+    expect(screen.queryByText('Espalda (Dorsal / Romboides)')).not.toBeInTheDocument();
   });
 });
 

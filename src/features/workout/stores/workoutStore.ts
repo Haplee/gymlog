@@ -306,10 +306,12 @@ export const useWorkoutStore = create<WorkoutState>()(
 
       updateSet: (index: number, data: Partial<SetData>) => {
         const newSets = [...get().sets];
-        // Cualquier edición hace suya la fila heredada. Incluye `completed`:
-        // marcar el ✓ es confirmar que la serie se hizo, así que deja de ser
-        // un relleno autogenerado y debe guardarse.
-        const tocada = TOUCH_FIELDS.some((k) => k in data);
+        // Si se desmarca completed (a false), no convierte la fila en "tocada":
+        // la deja con autofilled preservado (no la convierte en intencionada).
+        // Cualquier otro campo tocado sí la convierte en suya.
+        const tocada = TOUCH_FIELDS.some(
+          (k) => k in data && !(k === 'completed' && data.completed === false),
+        );
         newSets[index] = { ...newSets[index], ...data, ...(tocada ? { autofilled: false } : {}) };
         set({ sets: newSets });
       },

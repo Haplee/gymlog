@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import { formatDistanceToNow, parseISO } from 'date-fns';
-import { es } from 'date-fns/locale';
+import { useDateLocale } from '@shared/hooks/useDateLocale';
 import { CARDIO_LABELS, type CardioSession } from '@features/cardio/stores/cardioStore';
 import { CardioTypeIcon } from '@shared/components/CardioIcons';
 import { Trash2 } from '@shared/components/icons';
@@ -16,6 +16,7 @@ interface HistoryCardioViewProps {
 /** Vista «Cardio»: sesiones sueltas del store local, con deslizamiento para borrar. */
 export function HistoryCardioView({ sessions, onDelete, sentinelRef }: HistoryCardioViewProps) {
   const { t } = useTranslation();
+  const dateLocale = useDateLocale();
 
   return (
     <>
@@ -47,7 +48,7 @@ export function HistoryCardioView({ sessions, onDelete, sentinelRef }: HistoryCa
                       <span>
                         {formatDistanceToNow(parseISO(session.startedAt), {
                           addSuffix: true,
-                          locale: es,
+                          locale: dateLocale,
                         })}
                       </span>
                       {session.distance && (

@@ -4,7 +4,7 @@ import { useQuery, useQueryClient, useMutation } from '@tanstack/react-query';
 import { m } from 'framer-motion';
 import { LineChart, Line, XAxis, YAxis, Tooltip, ResponsiveContainer } from 'recharts';
 import { format, parseISO } from 'date-fns';
-import { es } from 'date-fns/locale';
+import { useDateLocale } from '@shared/hooks/useDateLocale';
 import { toast } from 'sonner';
 import { useWeight } from '@shared/hooks/useWeight';
 import {
@@ -22,6 +22,7 @@ const MEASUREMENTS_KEY = (userId: string) => ['bodyMeasurements', userId];
 
 export function BodyMeasurements({ userId }: { userId: string }) {
   const { t } = useTranslation();
+  const dateLocale = useDateLocale();
   const queryClient = useQueryClient();
   const { unit, convert, convertFromDisplay } = useWeight();
   // Peso y grasa corporal son datos de salud (art. 9 RGPD): antes de guardarlos
@@ -151,7 +152,9 @@ export function BodyMeasurements({ userId }: { userId: string }) {
                     fontSize: 12,
                   }}
                   labelStyle={{ color: 'var(--text-secondary)' }}
-                  labelFormatter={(v) => format(parseISO(v as string), 'dd MMM', { locale: es })}
+                  labelFormatter={(v) =>
+                    format(parseISO(v as string), 'dd MMM', { locale: dateLocale })
+                  }
                   formatter={(value) => [`${value} ${unit}`, t('measurements.weight')]}
                 />
                 <Line
@@ -178,7 +181,9 @@ export function BodyMeasurements({ userId }: { userId: string }) {
                 className="flex items-center justify-between px-3 py-2.5 rounded-md bg-surface-2 border border-line"
               >
                 <div className="text-xs text-fg-subtle">
-                  {entry.date ? format(parseISO(entry.date), 'dd MMM yyyy', { locale: es }) : '—'}
+                  {entry.date
+                    ? format(parseISO(entry.date), 'dd MMM yyyy', { locale: dateLocale })
+                    : '—'}
                 </div>
                 <div className="flex items-center gap-3">
                   {entry.weight_kg != null && (

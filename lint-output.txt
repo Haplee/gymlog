@@ -1,0 +1,102 @@
+
+C:\Users\franc\proyectos\apps\gymlog\src\features\auth\pages\SettingsPage.tsx
+  210:6  warning  React Hook useEffect has a missing dependency: 'setTrainingPhase'. Either include it or remove the dependency array  react-hooks/exhaustive-deps
+
+C:\Users\franc\proyectos\apps\gymlog\src\features\cardio\pages\CardioPage.tsx
+  45:5  error  Error: Calling setState synchronously within an effect can trigger cascading renders
+
+Effects are intended to synchronize state between React and external systems such as manually updating the DOM, state management libraries, or other platform APIs. In general, the body of an effect should do one or both of the following:
+* Update external systems with the latest state from React.
+* Subscribe for updates from some external system, calling setState in a callback function when external state changes.
+
+Calling setState synchronously within an effect body causes cascading renders that can hurt performance, and is not recommended. (https://react.dev/learn/you-might-not-need-an-effect).
+
+C:\Users\franc\proyectos\apps\gymlog\src\features\cardio\pages\CardioPage.tsx:45:5
+  43 |     }
+  44 |     let cancelled = false;
+> 45 |     setIsLoading(true);
+     |     ^^^^^^^^^^^^ Avoid calling setState() directly within an effect
+  46 |     void syncFromRemote(user.id)
+  47 |       .catch((error: unknown) => {
+  48 |         devError('[CardioPage] sync error:', error);  react-hooks/set-state-in-effect
+
+C:\Users\franc\proyectos\apps\gymlog\src\features\progress-photos\hooks\useProgressPhotos.ts
+  51:40  warning  Forbidden non-null assertion  @typescript-eslint/no-non-null-assertion
+  70:47  warning  Forbidden non-null assertion  @typescript-eslint/no-non-null-assertion
+  91:40  warning  Forbidden non-null assertion  @typescript-eslint/no-non-null-assertion
+
+C:\Users\franc\proyectos\apps\gymlog\src\features\wearables\api\healthAggregator.ts
+  16:77  warning  Forbidden non-null assertion  @typescript-eslint/no-non-null-assertion
+
+C:\Users\franc\proyectos\apps\gymlog\src\features\workout\components\EmptyWorkoutState.tsx
+  261:9  warning  The 'workouts' logical expression could make the dependencies of useMemo Hook (at line 386) change on every render. To fix this, wrap the initialization of 'workouts' in its own useMemo() Hook  react-hooks/exhaustive-deps
+
+C:\Users\franc\proyectos\apps\gymlog\src\features\workout\components\__tests__\HybridBlockTimer.test.tsx
+  67:19  warning  Forbidden non-null assertion  @typescript-eslint/no-non-null-assertion
+  85:19  warning  Forbidden non-null assertion  @typescript-eslint/no-non-null-assertion
+  94:19  warning  Forbidden non-null assertion  @typescript-eslint/no-non-null-assertion
+
+C:\Users\franc\proyectos\apps\gymlog\src\features\workout\lib\__tests__\hybridBlocks.test.ts
+  300:17  warning  Forbidden non-null assertion  @typescript-eslint/no-non-null-assertion
+
+C:\Users\franc\proyectos\apps\gymlog\src\features\workout\lib\__tests__\hybridNotificationSync.test.ts
+  101:5  warning  Forbidden non-null assertion  @typescript-eslint/no-non-null-assertion
+  125:5  warning  Forbidden non-null assertion  @typescript-eslint/no-non-null-assertion
+
+C:\Users\franc\proyectos\apps\gymlog\src\features\workout\lib\hybridBlocks.ts
+  277:25  warning  Forbidden non-null assertion  @typescript-eslint/no-non-null-assertion
+  399:18  warning  Forbidden non-null assertion  @typescript-eslint/no-non-null-assertion
+  438:18  warning  Forbidden non-null assertion  @typescript-eslint/no-non-null-assertion
+  663:16  warning  Forbidden non-null assertion  @typescript-eslint/no-non-null-assertion
+  737:28  warning  Forbidden non-null assertion  @typescript-eslint/no-non-null-assertion
+  738:27  warning  Forbidden non-null assertion  @typescript-eslint/no-non-null-assertion
+  860:19  warning  Forbidden non-null assertion  @typescript-eslint/no-non-null-assertion
+  948:18  warning  Forbidden non-null assertion  @typescript-eslint/no-non-null-assertion
+
+C:\Users\franc\proyectos\apps\gymlog\src\features\workout\stores\__tests__\hybridTimerStore.test.ts
+  117:19  warning  Forbidden non-null assertion  @typescript-eslint/no-non-null-assertion
+  128:19  warning  Forbidden non-null assertion  @typescript-eslint/no-non-null-assertion
+  153:20  warning  Forbidden non-null assertion  @typescript-eslint/no-non-null-assertion
+  158:21  warning  Forbidden non-null assertion  @typescript-eslint/no-non-null-assertion
+  169:19  warning  Forbidden non-null assertion  @typescript-eslint/no-non-null-assertion
+  225:19  warning  Forbidden non-null assertion  @typescript-eslint/no-non-null-assertion
+  251:21  warning  Forbidden non-null assertion  @typescript-eslint/no-non-null-assertion
+
+C:\Users\franc\proyectos\apps\gymlog\src\shared\hooks\useBilboCycle.ts
+  37:40  warning  Forbidden non-null assertion  @typescript-eslint/no-non-null-assertion
+  37:49  warning  Forbidden non-null assertion  @typescript-eslint/no-non-null-assertion
+  46:30  warning  Forbidden non-null assertion  @typescript-eslint/no-non-null-assertion
+  46:39  warning  Forbidden non-null assertion  @typescript-eslint/no-non-null-assertion
+  57:63  warning  Forbidden non-null assertion  @typescript-eslint/no-non-null-assertion
+  57:72  warning  Forbidden non-null assertion  @typescript-eslint/no-non-null-assertion
+  65:39  warning  Forbidden non-null assertion  @typescript-eslint/no-non-null-assertion
+  65:48  warning  Forbidden non-null assertion  @typescript-eslint/no-non-null-assertion
+  83:30  warning  Forbidden non-null assertion  @typescript-eslint/no-non-null-assertion
+  83:39  warning  Forbidden non-null assertion  @typescript-eslint/no-non-null-assertion
+
+C:\Users\franc\proyectos\apps\gymlog\src\shared\lib\__tests__\hybridNotifications.test.ts
+  36:3  warning  Forbidden non-null assertion  @typescript-eslint/no-non-null-assertion
+
+C:\Users\franc\proyectos\apps\gymlog\src\utils\hybridLoad.test.ts
+   60:12  warning  Forbidden non-null assertion  @typescript-eslint/no-non-null-assertion
+   61:12  warning  Forbidden non-null assertion  @typescript-eslint/no-non-null-assertion
+   91:12  warning  Forbidden non-null assertion  @typescript-eslint/no-non-null-assertion
+  117:12  warning  Forbidden non-null assertion  @typescript-eslint/no-non-null-assertion
+  142:12  warning  Forbidden non-null assertion  @typescript-eslint/no-non-null-assertion
+  165:12  warning  Forbidden non-null assertion  @typescript-eslint/no-non-null-assertion
+  206:12  warning  Forbidden non-null assertion  @typescript-eslint/no-non-null-assertion
+  238:12  warning  Forbidden non-null assertion  @typescript-eslint/no-non-null-assertion
+  291:12  warning  Forbidden non-null assertion  @typescript-eslint/no-non-null-assertion
+  341:12  warning  Forbidden non-null assertion  @typescript-eslint/no-non-null-assertion
+  366:12  warning  Forbidden non-null assertion  @typescript-eslint/no-non-null-assertion
+  367:12  warning  Forbidden non-null assertion  @typescript-eslint/no-non-null-assertion
+  369:12  warning  Forbidden non-null assertion  @typescript-eslint/no-non-null-assertion
+  370:7   warning  Forbidden non-null assertion  @typescript-eslint/no-non-null-assertion
+  370:38  warning  Forbidden non-null assertion  @typescript-eslint/no-non-null-assertion
+  390:12  warning  Forbidden non-null assertion  @typescript-eslint/no-non-null-assertion
+  391:12  warning  Forbidden non-null assertion  @typescript-eslint/no-non-null-assertion
+  392:12  warning  Forbidden non-null assertion  @typescript-eslint/no-non-null-assertion
+  414:12  warning  Forbidden non-null assertion  @typescript-eslint/no-non-null-assertion
+
+Ô£û 58 problems (1 error, 57 warnings)
+

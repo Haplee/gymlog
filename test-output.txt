@@ -1,0 +1,13 @@
+
+> gymlog-v2@6.3.10 test
+> vitest run
+
+
+ RUN  v4.1.12 C:/Users/franc/proyectos/apps/gymlog
+
+
+ Test Files  166 passed (166)
+      Tests  1874 passed (1874)
+   Start at  19:38:21
+   Duration  28.95s (transform 11.41s, setup 4.81s, import 146.05s, tests 26.75s, environment 166.47s)
+
