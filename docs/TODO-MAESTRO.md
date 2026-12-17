@@ -5,6 +5,30 @@
 
 ---
 
+## 📦 Release v6.3.10 — **VALIDADA, CERRADA Y PUBLICADA** (2026-12-16)
+
+| Ítem                  | Detalle                                                          |
+| --------------------- | ---------------------------------------------------------------- |
+| **Tag**               | `v6.3.10`                                                        |
+| **Commit**            | `bededbf` (main)                                                 |
+| **APK Release**       | `GymLog-v6.3.10.apk` (firmado, `assembleRelease`)                |
+| **GitHub Release**    | [v6.3.10](https://github.com/Haplee/gymlog/releases/tag/v6.3.10) |
+| **Tests**             | 166 archivos / 1875 tests ✅                                     |
+| **Validación física** | Pixel 9a — reinstalación limpia, E2E OK                          |
+| **Calidad**           | `type-check` ✅ · `lint` 0 errors ✅ · `build` ✅                |
+
+### Cambios incluidos en v6.3.10
+
+- **Bilbo opcional**: toggle `⚡ Bilbo` en lugar de auto-despliegue para "press banca"; persistido en localStorage por ejercicio.
+- **Fix PR detection**: `checkIsNewPR` devuelve `true` en primer PR (sin historial previo).
+- **Fix 1RM fórmula**: migración Brzycki → Epley (`weight * (1 + reps/30)`), estable para reps altas (ej. 120kg×80reps = 440kg, no 4444kg).
+- **Cardio GPS B4**: `isGPSTracking` removido de `useEffect` deps → toggle GPS funciona sin sesión activa.
+- **Padding botones**: `px-4` en Pausar/Terminar (ActiveSessionCard).
+
+> **Estado del ciclo**: ✅ Cerrado. No hay tareas pendientes de este release.
+
+---
+
 ## 1. 🔴 CORRECCIONES Y BUGS
 
 ### 1.1 Bugs documentados (ANALISIS_LOGICA.md)
@@ -80,11 +104,11 @@
 
 ### Fase 5 — Verificación ✅ **COMPLETADA**
 
-| Item                                                 | Estado                |
-| ---------------------------------------------------- | --------------------- |
-| `npm run lint && npm run type-check && npm run test` | ✅                    |
-| Revisión en ambos temas a ~390 px (Playwright)       | ✅                    |
-| Verificación en dispositivo Android                  | ⬜ (pendiente manual) |
+| Item                                                 | Estado         |
+| ---------------------------------------------------- | -------------- |
+| `npm run lint && npm run type-check && npm run test` | ✅             |
+| Revisión en ambos temas a ~390 px (Playwright)       | ✅             |
+| Verificación en dispositivo Android (Pixel 9a)       | ✅ **v6.3.10** |
 
 ---
 

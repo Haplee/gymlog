@@ -198,7 +198,7 @@ export function ExerciseSearchSheet({ onClose }: ExerciseSearchSheetProps) {
                       </span>
                       <span className="min-w-0 flex-1">
                         <span className="block truncate text-sm font-semibold text-fg">
-                          {ex.name}
+                          {ex.name && ex.name.trim() ? ex.name : t('workout.exercise_fallback')}
                         </span>
                         <span className="block truncate text-xs text-fg-muted">
                           {ex.muscle_detail || muscleGroupLabel(group, t)}

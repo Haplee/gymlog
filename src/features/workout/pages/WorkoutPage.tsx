@@ -310,13 +310,17 @@ export function WorkoutPage() {
 
   // Helper para obtener 1RM de un PR (soporta esquema nuevo y legacy)
   const getPROneRM = (pr: PersonalRecord): number => {
-    // Esquema nuevo: record_type='max_weight' con value_num = peso
+    // Prioridad 1: one_rm (calculado por BD con fórmula Brzycki, más preciso para PRs)
+    if (pr.one_rm != null && pr.one_rm > 0) return pr.one_rm;
+    // Prioridad 2: Esquema legacy con weight/reps - calcular con Epley
+    if (pr.weight != null && pr.reps != null && pr.weight > 0 && pr.reps > 0) {
+      return calcular1RM(pr.weight, pr.reps);
+    }
+    // Prioridad 3: Esquema nuevo record_type='max_weight' - value_num es el peso, no 1RM
+    // No podemos calcular 1RM sin reps, devolvemos el peso como fallback
     if (pr.record_type === 'max_weight' && pr.value_num != null) {
       return pr.value_num;
     }
-    // Esquema legacy: one_rm directo o calcular desde weight/reps
-    if (pr.one_rm != null && pr.one_rm > 0) return pr.one_rm;
-    if (pr.weight != null && pr.reps != null) return calcular1RM(pr.weight, pr.reps);
     return 0;
   };
 

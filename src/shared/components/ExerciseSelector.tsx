@@ -44,6 +44,10 @@ interface ExerciseSelectorProps {
   variant?: 'inline' | 'modal';
   /** Callback al cerrar (solo tiene sentido dentro de una hoja modal). */
   onClose?: () => void;
+  /** Filtro opcional para limitar los ejercicios mostrados (ej. solo press banca para Bilbo). */
+  filter?: (exercise: ExerciseOption) => boolean;
+  /** Título personalizado para el buscador cuando se usa un filtro. */
+  filterTitle?: string;
 }
 
 /**
@@ -64,6 +68,8 @@ export function ExerciseSelector({
   excludeIds,
   variant = 'inline',
   onClose,
+  filter,
+  filterTitle,
 }: ExerciseSelectorProps) {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
@@ -93,13 +99,17 @@ export function ExerciseSelector({
   const isModal = variant === 'modal';
 
   const excludeSet = useMemo(() => new Set(excludeIds ?? []), [excludeIds]);
-  const exercises = useMemo(
-    () =>
+  const exercises = useMemo(() => {
+    let filtered =
       excludeSet.size === 0
         ? searchExercises
-        : searchExercises.filter((ex) => !excludeSet.has(ex.id)),
-    [searchExercises, excludeSet],
-  );
+        : searchExercises.filter((ex) => !excludeSet.has(ex.id));
+    // Aplicar filtro personalizado si se proporciona (ej. solo press banca para Bilbo)
+    if (filter) {
+      filtered = filtered.filter(filter);
+    }
+    return filtered;
+  }, [searchExercises, excludeSet, filter]);
 
   const createMutation = useMutation({
     mutationFn: (data: CreateCustomExerciseInput) => createCustomExercise(userId, data),
@@ -388,8 +398,8 @@ export function ExerciseSelector({
         onChange={(e) => setQuery(e.target.value)}
         onFocus={onFocus}
         onBlur={onBlur}
-        placeholder={t('search.placeholder')}
-        aria-label={t('search.placeholder')}
+        placeholder={filterTitle ? t(filterTitle) : t('search.placeholder')}
+        aria-label={filterTitle ? t(filterTitle) : t('search.placeholder')}
         aria-expanded={isListOpen}
         aria-controls={listId}
         className={`w-full rounded-card outline-none transition-colors bg-surface-2 border border-line-strong text-fg ${

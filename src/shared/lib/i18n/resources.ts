@@ -1345,6 +1345,8 @@ export const resources = {
         toggle_on: 'Activar Bilbo',
         toggle_off: 'Desactivar Bilbo',
         toggle_aria: 'Activar/desactivar modo Ciclo Bilbo',
+        start_title: 'Iniciar Método Bilbo',
+        start_filter_title: 'Buscar press banca…',
       },
       progressPhotos: {
         gallery: {
@@ -3134,6 +3136,8 @@ export const resources = {
         toggle_on: 'Enable Bilbo',
         toggle_off: 'Disable Bilbo',
         toggle_aria: 'Toggle Bilbo Cycle mode',
+        start_title: 'Start Bilbo Method',
+        start_filter_title: 'Search bench press…',
       },
       progressPhotos: {
         gallery: {

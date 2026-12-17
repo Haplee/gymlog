@@ -50,7 +50,9 @@ export function ExerciseRow({
           role="option"
           aria-selected={isActive}
         >
-          <span className="text-base font-medium text-fg">{exercise.name}</span>
+          <span className="text-base font-medium text-fg">
+            {exercise.name && exercise.name.trim() ? exercise.name : t('workout.exercise_fallback')}
+          </span>
           {isOwn && (
             <span className="text-2xs px-1.5 py-0.5 rounded-sm font-medium ml-2 flex-shrink-0 bg-accent/10 text-accent">
               {t('workout.custom_badge')}
@@ -67,8 +69,12 @@ export function ExerciseRow({
             }}
             className="px-2 py-2 transition-colors relative z-10 text-fg-subtle"
             style={{ color: isEditing ? 'var(--interactive-primary)' : '' }}
-            aria-label={t('library.edit_muscle_group', { name: exercise.name })}
-            title={t('library.edit_muscle_group', { name: exercise.name })}
+            aria-label={t('library.edit_muscle_group', {
+              name: exercise.name || t('workout.exercise_fallback'),
+            })}
+            title={t('library.edit_muscle_group', {
+              name: exercise.name || t('workout.exercise_fallback'),
+            })}
           >
             <Edit className="w-3.5 h-3.5" />
           </button>
@@ -79,8 +85,12 @@ export function ExerciseRow({
             onClick={onDelete}
             disabled={deletePending}
             className="px-2 py-2 transition-colors text-fg-subtle relative z-10"
-            aria-label={t('library.delete_exercise', { name: exercise.name })}
-            title={t('library.delete_exercise', { name: exercise.name })}
+            aria-label={t('library.delete_exercise', {
+              name: exercise.name || t('workout.exercise_fallback'),
+            })}
+            title={t('library.delete_exercise', {
+              name: exercise.name || t('workout.exercise_fallback'),
+            })}
           >
             <Trash2 className="w-3.5 h-3.5" />
           </button>

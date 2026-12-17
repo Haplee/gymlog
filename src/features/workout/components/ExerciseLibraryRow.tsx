@@ -127,7 +127,9 @@ export function ExerciseLibraryDetail({ exercise }: { exercise: LibraryExercise 
       {exercise.media_url && (
         <img
           src={exercise.media_url}
-          alt={exercise.name}
+          alt={
+            exercise.name && exercise.name.trim() ? exercise.name : t('workout.exercise_fallback')
+          }
           loading="lazy"
           className="max-h-56 w-full rounded-md bg-surface-2 object-contain"
         />
@@ -184,6 +186,7 @@ export const ExerciseLibraryRow = memo(function ExerciseLibraryRow({
   expanded,
   onToggle,
 }: ExerciseLibraryRowProps) {
+  const { t } = useTranslation();
   return (
     <div className={expanded ? 'border-l-2 border-l-accent' : ''}>
       <button
@@ -194,7 +197,9 @@ export const ExerciseLibraryRow = memo(function ExerciseLibraryRow({
       >
         <ExerciseThumb exercise={exercise} />
         <div className="min-w-0 flex-1">
-          <div className="truncate text-base font-medium text-fg">{exercise.name}</div>
+          <div className="truncate text-base font-medium text-fg">
+            {exercise.name && exercise.name.trim() ? exercise.name : t('workout.exercise_fallback')}
+          </div>
           <ExerciseTags exercise={exercise} />
         </div>
         <ChevronRight

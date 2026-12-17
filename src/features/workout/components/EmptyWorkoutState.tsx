@@ -17,6 +17,7 @@ import {
   Search,
   X,
   ChevronRight,
+  Flash,
 } from '@shared/components/icons';
 import { useAuthStore } from '@features/auth/stores/authStore';
 import {
@@ -28,6 +29,9 @@ import { useWearableSync } from '@features/wearables/hooks/useWearableSync';
 import { useWearableStore } from '@features/wearables/stores/wearableStore';
 import { fetchWorkoutsAndSets } from '@shared/api/queries';
 import { fetchExercises } from '@shared/api/queries';
+import { Modal } from '@shared/components/ui/Modal';
+import { ExerciseSelector } from '@shared/components/ExerciseSelector';
+import { canonicalMuscleGroup } from '@shared/lib/muscleGroup';
 import {
   calculateWeeklyVolume,
   calculateCurrentStreak,
@@ -340,6 +344,26 @@ export function EmptyWorkoutState({
     setSearchQuery(e.target.value);
   };
 
+  // Bilbo modal state
+  const [showBilboModal, setShowBilboModal] = useState(false);
+
+  // Filtro para ejercicios de press banca (incluye variantes: barra, mancuernas, inclinado, declinado, etc.)
+  const isBenchPressExercise = (ex: { name: string; muscle_group?: string | null }) => {
+    const name = ex.name.toLowerCase();
+    const muscleGroup = canonicalMuscleGroup(ex.muscle_group ?? '');
+    // Filtrar por nombre: press banca, banca, bench press, etc.
+    const isBenchPressByName = /press\s*banca|banca\s*press|bench\s*press|press\s*banco/.test(name);
+    // También incluir si está en grupo muscular Pecho y el nombre sugiere press
+    const isChestPress = muscleGroup === 'Pecho' && /press|empuje|push/.test(name);
+    return isBenchPressByName || isChestPress;
+  };
+
+  const handleBilboExerciseSelect = (exerciseId: string) => {
+    navigate(`/?exercise=${encodeURIComponent(exerciseId)}`, { replace: true });
+    onAddSet();
+    setShowBilboModal(false);
+  };
+
   const clearSearch = () => {
     setSearchQuery('');
     setSearchResults([]);
@@ -452,7 +476,11 @@ export function EmptyWorkoutState({
                 aria-selected="false"
               >
                 <Dumbbell className="h-5 w-5 text-accent flex-shrink-0" aria-hidden="true" />
-                <span className="text-fg font-medium truncate flex-1">{exercise.name}</span>
+                <span className="text-fg font-medium truncate flex-1">
+                  {exercise.name && exercise.name.trim()
+                    ? exercise.name
+                    : t('workout.exercise_fallback')}
+                </span>
                 <span className="label-caps text-xs px-2 py-0.5 rounded bg-surface-2 text-fg-subtle">
                   {exercise.muscle_group}
                 </span>
@@ -521,6 +549,15 @@ export function EmptyWorkoutState({
               >
                 <Fire size={16} aria-hidden="true" />
                 <span>{t('workout.home_free_workout')}</span>
+              </button>
+              {/* Botón Iniciar Método Bilbo - solo press banca */}
+              <button
+                type="button"
+                onClick={() => setShowBilboModal(true)}
+                className="w-full py-3 rounded-xl bg-accent/10 border border-accent/30 text-accent font-medium text-sm inline-flex items-center justify-center gap-2 whitespace-nowrap active:bg-accent/20 transition-colors"
+              >
+                <Flash size={16} aria-hidden="true" />
+                <span>{t('bilbo.start_title')}</span>
               </button>
             </div>
           </div>
@@ -638,6 +675,24 @@ export function EmptyWorkoutState({
           </button>
         </div>
       )}
+
+      {/* Modal Iniciar Método Bilbo - selector filtrado a press banca */}
+      <Modal
+        open={showBilboModal}
+        onClose={() => setShowBilboModal(false)}
+        title={t('bilbo.start_title')}
+        size="lg"
+        showCloseButton
+      >
+        <ExerciseSelector
+          userId={userId}
+          onSelect={handleBilboExerciseSelect}
+          variant="modal"
+          onClose={() => setShowBilboModal(false)}
+          filter={isBenchPressExercise}
+          filterTitle="bilbo.start_filter_title"
+        />
+      </Modal>
     </div>
   );
 }
