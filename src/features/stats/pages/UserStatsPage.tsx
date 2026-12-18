@@ -5,7 +5,7 @@ import { NextSessionCard } from '@features/stats/components/NextSessionCard';
 import { DeloadCard } from '../components/userStats/DeloadCard';
 import { celebrate } from '@shared/lib/celebration';
 import { useMemo, useEffect, lazy, Suspense } from 'react';
-import { useNavigate } from 'react-router';
+import { useNavigate, Navigate } from 'react-router';
 import { useQuery } from '@tanstack/react-query';
 import { m } from 'framer-motion';
 import { useAuthStore } from '@features/auth/stores/authStore';
@@ -379,8 +379,7 @@ export function UserStatsPage() {
   );
 
   if (!user) {
-    navigate('/login');
-    return null;
+    return <Navigate replace to="/login" />;
   }
 
   if (isLoading) {

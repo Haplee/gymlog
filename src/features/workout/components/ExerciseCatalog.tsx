@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useCallback } from 'react';
 import { useNavigate } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
@@ -68,11 +68,11 @@ function CatalogDetail({ id, name }: { id: string; name: string }) {
   const locEquip = (v: string) => (isEs ? translateEquipment(v) : v);
   const insMap = useTranslatedTexts(detail?.instructions ?? [], i18n.language);
 
-  const useInWorkout = () => {
+  const useInWorkout = useCallback(() => {
     setActiveExercise(null);
     setCustomExerciseName(name);
     navigate('/');
-  };
+  }, [navigate, setActiveExercise, setCustomExerciseName, name]);
 
   const saveAsOwn = useMutation({
     mutationFn: () => {

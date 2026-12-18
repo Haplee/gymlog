@@ -46,7 +46,12 @@ export function LegalPage() {
           {t(entry.titleKey)}
         </h1>
       </header>
-      <iframe src={src} title={t(entry.titleKey)} className="w-full flex-1 border-0 bg-canvas" />
+      <iframe
+        src={src}
+        title={t(entry.titleKey)}
+        className="w-full flex-1 border-0 bg-canvas"
+        sandbox="allow-same-origin allow-forms allow-popups allow-top-navigation-by-user-activation"
+      />
     </div>
   );
 }

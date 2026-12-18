@@ -157,6 +157,33 @@ describe('transformSetForRpc — alias', () => {
   });
 });
 
+describe('transformSetForRpc — reps', () => {
+  it('conserva reps positivo', () => {
+    expect(transformSetForRpc({ reps: 5 })).toEqual({ reps: 5 });
+    expect(transformSetForRpc({ reps: '8' })).toEqual({ reps: '8' });
+    expect(transformSetForRpc({ reps: 1 })).toEqual({ reps: 1 });
+  });
+
+  it('elimina reps = 0 (se guarda como NULL = serie por tiempo)', () => {
+    expect(transformSetForRpc({ reps: 0 })).toEqual({});
+    expect(transformSetForRpc({ reps: '0' })).toEqual({});
+    expect(transformSetForRpc({ reps: -5 })).toEqual({});
+    expect(transformSetForRpc({ reps: '-3' })).toEqual({});
+  });
+
+  it('permite null/undefined/string vacío (serie por tiempo)', () => {
+    expect(transformSetForRpc({ reps: null })).toEqual({ reps: null });
+    expect(transformSetForRpc({ reps: undefined })).toEqual({});
+    expect(transformSetForRpc({ reps: '' })).toEqual({ reps: '' });
+  });
+
+  it('rechaza decimales y no numéricos', () => {
+    expect(transformSetForRpc({ reps: 5.5 })).toEqual({});
+    expect(transformSetForRpc({ reps: '5.5' })).toEqual({});
+    expect(transformSetForRpc({ reps: 'ocho' })).toEqual({});
+  });
+});
+
 describe('transformSetForRpc — validación numérica', () => {
   it('conserva 0 donde es un valor válido', () => {
     const serie = {

@@ -1,4 +1,4 @@
-import { useState, useCallback, useRef } from 'react';
+import { useState, useCallback, useRef, useEffect } from 'react';
 
 const MAX_ATTEMPTS = 5;
 const WINDOW_MS = 5 * 60 * 1000; // 5 minutos
@@ -37,6 +37,14 @@ export function useRateLimit(): RateLimitState {
     }
   };
 
+  // Cleanup when cooldown reaches 0 - moved out of state updater to avoid impure updater
+  useEffect(() => {
+    if (cooldownSeconds === 0) {
+      clearTimer();
+      attempts.current = [];
+    }
+  }, [cooldownSeconds]);
+
   const startCooldown = useCallback((remainingMs: number) => {
     clearTimer();
     setCooldownSeconds(Math.ceil(remainingMs / 1000));
@@ -44,8 +52,6 @@ export function useRateLimit(): RateLimitState {
     timerRef.current = setInterval(() => {
       setCooldownSeconds((prev) => {
         if (prev <= 1) {
-          clearTimer();
-          attempts.current = [];
           return 0;
         }
         return prev - 1;

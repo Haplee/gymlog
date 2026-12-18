@@ -80,6 +80,19 @@ const POSITIVE_INT_FIELDS = ['target_duration_seconds', 'target_distance_meters'
 /** Legacy ya soportado: el rango lo filtra la RPC, aquí solo el formato. */
 const LEGACY_NUMERIC_FIELDS = ['rpe', 'rir', 'duration_seconds'] as const;
 
+/** reps: debe ser entero positivo (>0) o null/ausente. Un 0 se trata como «no medido en reps». */
+function validateReps(value: unknown): boolean {
+  if (value === null || value === undefined) return true; // null/ausente = serie por tiempo
+  if (typeof value === 'number') return Number.isInteger(value) && value > 0;
+  if (typeof value === 'string') {
+    const text = value.trim();
+    if (text === '') return true; // string vacío = ausente
+    if (!ENTERO.test(text)) return false;
+    return Number(text) > 0;
+  }
+  return false;
+}
+
 function isNumericLike(value: unknown): boolean {
   if (typeof value === 'number') return Number.isFinite(value);
   if (typeof value === 'string') {
@@ -203,6 +216,10 @@ export function transformSetForRpc<T extends object>(set: T): T {
   for (const field of POSITIVE_INT_FIELDS) applyRule(field, (v) => isIntInRange(v, 1));
   applyRule('rpe_smallint', (v) => isIntInRange(v, 5, 10));
   for (const field of LEGACY_NUMERIC_FIELDS) applyRule(field, isNumericLike);
+
+  // reps: solo entero positivo (>0) o null/ausente. 0 o negativo → se elimina la clave
+  // (la RPC lo interpretará como NULL = serie por tiempo).
+  applyRule('reps', validateReps);
 
   return result;
 }

@@ -5,7 +5,7 @@ import {
   type PeriodFilter,
 } from '@features/stats/utils/statsData';
 import { useState, useMemo, useEffect, useCallback, lazy, Suspense } from 'react';
-import { useNavigate, useSearchParams } from 'react-router';
+import { useNavigate, useSearchParams, Navigate } from 'react-router';
 import { AnimatePresence } from 'framer-motion';
 import { useQuery } from '@tanstack/react-query';
 import { useAuthStore } from '@features/auth/stores/authStore';
@@ -466,8 +466,7 @@ export function StatsPage() {
   }, [cardioSessions]);
 
   if (!user) {
-    navigate('/login');
-    return null;
+    return <Navigate replace to="/login" />;
   }
 
   const periodButtons: PeriodFilter[] = ['4semanas', '3meses', '6meses', '1año'];
