@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 220" width="100%" height="220">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#10B981" />
+      <stop offset="100%" stop-color="#34D399" />
+    </linearGradient>
+  </defs>
+  <path fill="url(#bg)" d="M0,0 L1200,0 L1200,165 Q900,220 600,170 T0,180 Z" />
+  <text x="50%" y="92" text-anchor="middle" font-family="system-ui, -apple-system, Segoe UI, Roboto, sans-serif" font-size="74" font-weight="800" fill="#0D1012" letter-spacing="-1">GymLog</text>
+  <text x="50%" y="138" text-anchor="middle" font-family="system-ui, -apple-system, Segoe UI, Roboto, sans-serif" font-size="22" font-weight="600" fill="#0D1012" opacity="0.88">v7.0.0 · Android Nativo en Kotlin &amp; Jetpack Compose</text>
+</svg>
