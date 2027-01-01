@@ -1,0 +1,69 @@
+flowchart TB
+    subgraph UI["🖥️ INTERFAZ USUARIO"]
+        SET["/settings"] --> PRIV_SEC["PrivacySection"]
+        PRIV_SEC -->|Navega| PC["/settings/privacy → PrivacyCenterPage"]
+        PRIV_SEC -->|Iframe| LEGAL["/legal/:doc → LegalPage"]
+        
+        PC --> SUMMARY["📊 Resumen Cuenta"]
+        PC --> SYNC["☁️ Sync & Cola Offline"]
+        PC --> EXPORT["📥 Exportar Datos"]
+        PC --> DELETE_CAT["🗑️ Borrar Categoría"]
+        PC --> LOCAL["💾 Datos Locales + Consentimiento"]
+        PC --> CONSENT["📋 Consentimientos Activos"]
+        PC --> DOCS["📄 Documentos Legales"]
+        PC --> DELETE_ACC["⚠️ Eliminar Cuenta"]
+    end
+
+    subgraph BACKEND["☁️ BACKEND (Supabase)"]
+        DB[("PostgreSQL + RLS")]
+        AUTH[("Supabase Auth")]
+        EF["Edge Function: delete-account"]
+        STORAGE[("Storage: avatars")]
+    end
+
+    subgraph LOCAL_STORE["💾 ALMACENAMIENTO LOCAL (Dispositivo)"]
+        IDB[("IndexedDB: workoutOutbox")]
+        LS["localStorage"]
+        ZUSTAND["Zustand Persist"]
+    end
+
+    subgraph WEARABLES["⌚ WEARABLES / SALUD"]
+        HC["Health Connect / HealthKit"]
+        BLE["BLE Heart Rate"]
+        WATCH["WatchOS / Wear OS Apps"]
+    end
+
+    %% Conexiones principales
+    PC -->|fetchAccountCounts| DB
+    PC -->|deleteDataCategory| DB
+    PC -->|fetchAccountSnapshot → buildAccountExport| DB
+    PC -->|requestAccountDeletion| EF
+    EF -->|service_role| DB
+    EF -->|service_role| AUTH
+    
+    SYNC -->|flushWorkoutOutbox| IDB
+    SYNC -->|flushWorkoutOutbox| DB
+    
+    LOCAL -->|Borrar datos locales| LS
+    LOCAL -->|Borrar datos locales| ZUSTAND
+    
+    CONSENT -->|readHealthConsent / revokeHealthConsent| LS
+    CONSENT -.->|Permiso SO| HC
+    
+    WEARABLES -->|Sync automático| DB
+    HC -->|health_sessions, wearable_daily, wearable_sleep| DB
+    
+    EXPORT -.->|JSON/CSV| USER["👤 Usuario descarga"]
+    
+    %% Estilos
+    classDef ui fill:#1d74e9,color:#fff,stroke:#333,stroke-width:2px
+    classDef backend fill:#121212,color:#bcf295,stroke:#ffb900,stroke-width:2px
+    classDef local fill:#ffb900,color:#121212,stroke:#333,stroke-width:2px
+    classDef wearable fill:#bcf295,color:#121212,stroke:#333,stroke-width:2px
+    classDef user fill:#fff,color:#121212,stroke:#1d74e9,stroke-width:2px,stroke-dasharray: 5 5
+    
+    class UI ui
+    class BACKEND backend
+    class LOCAL_STORE local
+    class WEARABLES wearable
+    class USER user

@@ -1,12 +1,12 @@
 package com.franvi.gymlog.wear
 
 import android.app.Application
+import androidx.lifecycle.DefaultLifecycleObserver
+import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.ProcessLifecycleOwner
-import androidx.datastore.preferences.preferencesDataStore
 import com.franvi.gymlog.wear.data.StopwatchRepository
 
 class WearApplication : Application() {
-    val dataStore = preferencesDataStore(name = "gymlog_wear_prefs")
     lateinit var stopwatchRepository: StopwatchRepository
 
     override fun onCreate() {
@@ -16,7 +16,7 @@ class WearApplication : Application() {
     }
 }
 
-class AppLifecycleObserver : androidx.lifecycle.DefaultLifecycleObserver {
-    override fun onStart(owner: androidx.lifecycle.LifecycleOwner) { }
-    override fun onStop(owner: androidx.lifecycle.LifecycleOwner) { }
+class AppLifecycleObserver : DefaultLifecycleObserver {
+    override fun onStart(owner: LifecycleOwner) = Unit
+    override fun onStop(owner: LifecycleOwner) = Unit
 }

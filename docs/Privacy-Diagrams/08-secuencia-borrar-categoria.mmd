@@ -1,0 +1,20 @@
+sequenceDiagram
+    actor U as Usuario
+    participant PC as PrivacyCenterPage
+    participant CD as ConfirmDialog
+    participant DD as deleteDataCategory
+    participant DB as Supabase (RLS)
+
+    U->>PC: Click "Borrar" en categoria "Entrenamientos"
+    PC->>CD: setConfirmAction({kind: 'category', category: 'workouts'})
+    CD->>U: Modal: "Borrar Entrenamientos de fuerza\nSe eliminaran 48 registros de 2 tablas. Confirmas?"
+    U->>CD: Checkbox "Confirmo" + Click "Borrar"
+    CD->>PC: onConfirm()
+    PC->>DD: deleteDataCategory('workouts', userId)
+    DD->>DB: DELETE FROM personal_records WHERE user_id = auth.uid()
+    DB-->>DD: count: 12
+    DD->>DB: DELETE FROM workouts WHERE user_id = auth.uid()
+    DB-->>DD: count: 36
+    DD-->>PC: { deleted: {personal_records:12, workouts:36}, errors: {} }
+    PC->>PC: refreshCounts() / invalidateQueries
+    PC->>U: Toast "Categoria borrada correctamente"

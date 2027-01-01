@@ -86,7 +86,7 @@ export function PermissionRequests() {
 
         <div className="space-y-4 mb-6">
           {PERMISSIONS.map((p) => (
-            <div key={p.key} className="flex items-center gap-3 p-3 bg-surface-2 rounded-card">
+            <div key={p.key} className="flex items-center gap-3 p-3 glass-2 rounded-card">
               <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-accent/12">
                 <p.Icon size={20} className="text-accent" />
               </span>

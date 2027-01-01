@@ -533,7 +533,7 @@ export function SettingsPage({ privacySection }: { privacySection?: ReactNode })
                     type="button"
                     onClick={() => setIsEditingName(false)}
                     aria-label={t('common.cancel')}
-                    className="w-10 h-10 flex-shrink-0 flex items-center justify-center text-fg-subtle hover:bg-surface-2 rounded-lg transition-colors"
+                    className="w-10 h-10 flex-shrink-0 flex items-center justify-center text-fg-subtle glass-2 rounded-lg hover:text-accent-fg transition-colors"
                   >
                     <X className="w-5 h-5" />
                   </button>
@@ -563,7 +563,7 @@ export function SettingsPage({ privacySection }: { privacySection?: ReactNode })
           {/* Menú del kit: cada fila con su icono en un círculo de acento. */}
           <div className="p-4">
             {isGoogle && (
-              <span className="label-caps inline-block mb-3 px-2.5 py-1 rounded-pill bg-surface-2 text-fg-muted">
+              <span className="label-caps inline-block mb-3 px-2.5 py-1 glass-2 rounded-pill text-fg-muted">
                 {t('settings.google_account')}
               </span>
             )}
@@ -584,7 +584,7 @@ export function SettingsPage({ privacySection }: { privacySection?: ReactNode })
           <a
             href={APK_DOWNLOAD_URL}
             download
-            className="flex items-center justify-center gap-2 rounded-sm p-3.5 border text-center bg-surface border-line-accent text-accent transition-transform active:scale-[0.99]"
+            className="flex items-center justify-center gap-2 glass-2 rounded-sm p-3.5 border text-center border-line-accent text-accent transition-transform active:scale-[0.99]"
           >
             <Download className="w-4 h-4" />
             <span className="label-caps">{t('settings.download_apk_title')}</span>
@@ -675,7 +675,7 @@ export function SettingsPage({ privacySection }: { privacySection?: ReactNode })
                     className={`flex-1 min-h-11 rounded-sm px-2 text-2xs font-medium leading-tight cursor-pointer border transition-colors ${
                       saveScope === value
                         ? 'bg-accent text-accent-fg border-accent'
-                        : 'bg-surface-2 text-fg-muted border-line'
+                        : 'glass-2 text-fg-muted border-line'
                     }`}
                   >
                     {label}

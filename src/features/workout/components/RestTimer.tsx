@@ -134,27 +134,38 @@ export function RestTimer() {
     void impact(ImpactStyle.Medium);
   }, [skip]);
 
+  /**
+   * Aviso de fin de descanso a pantalla entera.
+   *
+   * Va en el color de aviso y no sobre el lienzo: con el gimnasio ruidoso y el
+   * móvil en el bolsillo, un aviso discreto no basta. Toda la superficie cierra
+   * la alarma con un solo toque, y si nadie lo toca la alarma se apaga sola
+   * (ver `ALARM_AUTO_STOP_MS`).
+   */
   if (alarmRinging) {
     return (
       <m.div
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
         exit={{ opacity: 0 }}
-        className="fixed inset-0 z-50 flex flex-col items-center justify-center gap-6 bg-canvas/95 backdrop-blur-sm p-4"
+        className="fixed inset-0 z-50 bg-warning"
         role="alert"
         aria-live="assertive"
       >
-        <Timer className="h-16 w-16 text-accent animate-pulse" />
-        <h2 className="font-display text-2xl font-bold text-fg text-center">
-          {t('workout.rest_over')}
-        </h2>
+        {/* Toda la pantalla es el botón: un toque la cierra. */}
         <button
           type="button"
           onClick={handleDismissAlarm}
-          className="min-h-[56px] min-w-[56px] rounded-full bg-accent text-accent-fg font-bold text-lg shadow-glow active:scale-95 px-4"
           aria-label={t('workout.stop_alarm')}
+          className="flex h-full w-full flex-col items-center justify-center gap-6 bg-warning px-4 text-warning-fg"
         >
-          {t('workout.stop_alarm')}
+          <Timer className="h-20 w-20 animate-pulse" aria-hidden="true" />
+          <span className="font-display text-4xl font-black uppercase leading-tight tracking-tight text-center">
+            {t('workout.rest_over')}
+          </span>
+          <span className="label-caps rounded-pill border-2 border-current px-5 py-3 text-sm font-bold">
+            {t('workout.stop_alarm')}
+          </span>
         </button>
       </m.div>
     );

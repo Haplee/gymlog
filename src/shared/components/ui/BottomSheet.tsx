@@ -36,6 +36,7 @@ export function BottomSheet({
 }: BottomSheetProps) {
   const { t } = useTranslation();
   const sheetRef = useRef<HTMLDivElement>(null);
+  const previouslyFocused = useRef<HTMLElement | null>(null);
   const titleId = useId();
   const backId = useId();
 
@@ -62,10 +63,12 @@ export function BottomSheet({
 
   useEffect(() => {
     if (open) {
+      previouslyFocused.current = document.activeElement as HTMLElement | null;
       document.body.style.overflow = 'hidden';
       requestAnimationFrame(() => sheetRef.current?.focus());
     } else {
       document.body.style.overflow = '';
+      previouslyFocused.current?.focus();
     }
     return () => {
       document.body.style.overflow = '';

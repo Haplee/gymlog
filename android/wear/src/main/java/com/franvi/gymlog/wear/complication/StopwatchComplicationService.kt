@@ -1,35 +1,43 @@
 package com.franvi.gymlog.wear.complication
 
+import android.content.ComponentName
 import android.content.Context
 import androidx.wear.watchface.complications.data.ComplicationData
-import androidx.wear.watchface.complications.data.ComplicationText
-import androidx.wear.watchface.complications.datasource.ComplicationDataSourceService
-import androidx.wear.watchface.complications.data.ComplicationDataSourceUpdateRequester
+import androidx.wear.watchface.complications.data.ComplicationType
+import androidx.wear.watchface.complications.data.PlainComplicationText
+import androidx.wear.watchface.complications.data.ShortTextComplicationData
+import androidx.wear.watchface.complications.datasource.ComplicationDataSourceUpdateRequester
+import androidx.wear.watchface.complications.datasource.ComplicationRequest
+import androidx.wear.watchface.complications.datasource.SuspendingComplicationDataSourceService
 
-class StopwatchComplicationService : ComplicationDataSourceService() {
+class StopwatchComplicationService : SuspendingComplicationDataSourceService() {
 
-    override suspend fun onComplicationRequest(request: androidx.wear.watchface.complications.datasource.ComplicationRequest): ComplicationData {
-        // Return a simple text complication showing "GymLog"
-        return ComplicationData.Builder(ComplicationData.TYPE_SHORT_TEXT)
-            .setShortText(ComplicationText.plainText("GymLog"))
-            .build()
+    override fun getPreviewData(type: ComplicationType): ComplicationData? {
+        if (type != ComplicationType.SHORT_TEXT) return null
+        return buildShortText("GymLog")
     }
 
-    override fun onComplicationActivated(complicationId: Int, complicationType: Int) {
-        super.onComplicationActivated(complicationId, complicationType)
-        // Request updates every second when active
-        ComplicationDataSourceUpdateRequester.requestUpdateAll(
-            applicationContext,
-            this::class.java
-        )
+    override suspend fun onComplicationRequest(request: ComplicationRequest): ComplicationData? {
+        if (request.complicationType != ComplicationType.SHORT_TEXT) return null
+        return buildShortText("GymLog")
+    }
+
+    private fun buildShortText(label: String): ShortTextComplicationData {
+        return ShortTextComplicationData.Builder(
+            text = PlainComplicationText.Builder(label).build(),
+            contentDescription = PlainComplicationText.Builder("GymLog").build()
+        ).build()
     }
 
     companion object {
         fun requestUpdate(context: Context) {
-            ComplicationDataSourceUpdateRequester.requestUpdateAll(
-                context,
-                StopwatchComplicationService::class.java
-            )
+            ComplicationDataSourceUpdateRequester.create(
+                context = context,
+                complicationDataSourceComponent = ComponentName(
+                    context,
+                    StopwatchComplicationService::class.java
+                )
+            ).requestUpdateAll()
         }
     }
 }

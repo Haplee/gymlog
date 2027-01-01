@@ -10,6 +10,7 @@ import {
   dayLabels,
   localDay,
   splitRoutinesByHidden,
+  PREDEFINED_ROUTINES,
 } from '@features/routine/stores/routineStore';
 import { useRoutineSessionStore } from '@features/routine/stores/routineSessionStore';
 import { useProgressionStore } from '@features/routine/stores/progressionStore';
@@ -30,7 +31,7 @@ import type { Exercise } from '@shared/lib/types';
 import { SortableExerciseList } from '@features/routine/components/SortableExerciseList';
 import { RoutineExerciseEditor } from '@features/routine/components/RoutineExerciseEditor';
 import { RoutineSession } from '@features/routine/components/RoutineSession';
-import { Chip, SectionHeader, BottomSheet, ConfirmDialog } from '@shared/components/ui';
+import { SectionHeader, BottomSheet, ConfirmDialog } from '@shared/components/ui';
 import { EmptyState } from '@shared/components/EmptyStates';
 import { ExerciseSelector } from '@shared/components/ExerciseSelector';
 import { useRoutineTransfer } from '@features/routine/hooks/useRoutineTransfer';
@@ -151,6 +152,32 @@ export function RoutinePage() {
   const { shareRoutineFile, printRoutine, importRoutineFile } = useRoutineTransfer();
   const todayRoutine = getTodayRoutine();
 
+  /**
+   * Obtiene todos los días de la rutina activa que tienen ejercicios.
+   * Devuelve un array de tuplas [dayKey, dayName, dayRoutine] ordenado por DAY_ORDER.
+   */
+  const routineDaysWithExercises = useMemo(() => {
+    if (!activeRoutine) return [];
+    return DAYS.map((day) => {
+      const dr = activeRoutine.days[day];
+      return dr?.exercises?.length
+        ? ([day, dr.name ?? t(`routine.days.${day}`), dr] as const)
+        : null;
+    }).filter((x): x is [DayOfWeek, string, DayRoutine] => x !== null);
+  }, [activeRoutine, t]);
+
+  /**
+   * Días que tienen ejercicios en la rutina (claves: 'monday', 'tuesday', etc.)
+   * para mostrar en el indicador superior: "L · M · X · J · V"
+   */
+  const activeDayKeys = routineDaysWithExercises.map(([day]) => day);
+
+  /**
+   * Formatea las claves de día como "L · M · X · J · V" para el indicador.
+   */
+  const formatActiveDays = (keys: DayOfWeek[]) =>
+    keys.map((d) => t(`routine.days.${d}`).slice(0, 1)).join(' · ');
+
   // Suscribirse al plan (y no solo leerlo con el getter) es lo que hace que la
   // pantalla se repinte al mover un dia.
   const weekPlan = useRoutineStore((s) => s.weekPlan);
@@ -174,7 +201,6 @@ export function RoutinePage() {
    * escribir sobre el que haya caído en esa posición.
    */
   const editingExercise = editingIndex != null ? (dayExercises[editingIndex] ?? null) : null;
-  const movedFrom = sourceDay !== null && sourceDay !== selectedDay ? sourceDay : null;
 
   /**
    * Siguiente cambio del calendario: la fecha futura mas cercana que no sea la
@@ -193,10 +219,11 @@ export function RoutinePage() {
 
   // El guardado remoto fallaba en silencio: la rutina quedaba solo en local y
   // desaparecía en la siguiente carga. Ahora se avisa al usuario.
-  const persistRoutines = useCallback(async () => {
-    if (!user) return;
+  const persistRoutines = useCallback(async (): Promise<boolean> => {
+    if (!user) return false;
     const ok = await useRoutineStore.getState().saveToDb(user.id);
     if (!ok) toast.error(t('routine.save_failed'));
+    return ok;
   }, [user, t]);
 
   /**
@@ -256,6 +283,58 @@ export function RoutinePage() {
     toast.success(t('routine.cloned'));
   };
 
+  /**
+   * Restablece una rutina a su plantilla predefinida original.
+   * Busca la plantilla por ID base (p.ej. 'franvi' para 'Pivote — 5 días'),
+   * elimina copias custom con nombre similar y clona la plantilla limpia.
+   */
+  const handleResetToTemplate = async (e: React.MouseEvent, routineId: string) => {
+    e.stopPropagation();
+    const store = useRoutineStore.getState();
+    const routine = store.routines.find((r) => r.id === routineId);
+    if (!routine) return;
+
+    // Buscar plantilla predefinida que coincida (por nombre base o ID conocido)
+    const predefined = PREDEFINED_ROUTINES.find((pr) => {
+      const baseName = pr.name.replace(/\s*[—-]\s*\d+\s*d[íi]as?.*$/, '').trim();
+      const routineBaseName = routine.name
+        .replace(/\s*\(copia\)$/, '')
+        .replace(/\s*[—-]\s*\d+\s*d[íi]as?.*$/, '')
+        .trim();
+      return baseName === routineBaseName || pr.id === routineId.replace(/^custom-\d+$/, '');
+    });
+
+    if (!predefined) {
+      toast.error(t('routine.template_not_found'));
+      return;
+    }
+
+    // Eliminar todas las copias custom con nombre similar
+    const baseName = predefined.name.replace(/\s*[—-]\s*\d+\s*d[íi]as?.*$/, '').trim();
+    const copiesToDelete = store.routines.filter(
+      (r) =>
+        r.isCustom &&
+        r.name
+          .replace(/\s*\(copia\)$/, '')
+          .replace(/\s*[—-]\s*\d+\s*d[íi]as?.*$/, '')
+          .trim() === baseName,
+    );
+    for (const copy of copiesToDelete) {
+      store.deleteRoutine(copy.id);
+    }
+
+    // Clonar la plantilla predefinida limpia
+    const newId = store.cloneRoutine(predefined.id, predefined.name);
+    if (!newId) {
+      toast.error(t('routine.clone_failed'));
+      return;
+    }
+
+    store.setActiveRoutine(newId);
+    await persistRoutines();
+    toast.success(t('routine.reset_to_template'));
+  };
+
   const handleCreateRoutine = () => {
     if (!newRoutineName.trim()) return;
 
@@ -285,10 +364,22 @@ export function RoutinePage() {
     void persistRoutines();
   };
 
-  const handleDeleteRoutine = (id: string) => {
+  const handleDeleteRoutine = async (id: string) => {
+    // Guardar copia local por si falla el borrado remoto
+    const store = useRoutineStore.getState();
+    const routineToDelete = store.routines.find((r) => r.id === id);
+
     deleteRoutine(id);
     setRoutineToDelete(null);
-    void persistRoutines();
+
+    const ok = await persistRoutines();
+    if (!ok && routineToDelete) {
+      // Si falló el guardado en Supabase, restaurar localmente y avisar
+      store.addRoutine(routineToDelete);
+      toast.error(t('routine.delete_failed'));
+    } else {
+      toast.success(t('routine.deleted'));
+    }
   };
 
   // Las plantillas no se pueden guardar en la nube tal cual: editar una la
@@ -688,6 +779,15 @@ export function RoutinePage() {
             <div className="min-w-0">
               <div className="text-data font-display font-bold text-fg">{activeRoutine?.name}</div>
               <div className="text-xs text-fg-subtle">{activeRoutine?.description}</div>
+              {/* Indicador de días activos: "L · M · X · J · V" */}
+              {activeDayKeys.length > 1 && (
+                <div className="mt-1.5 flex items-center gap-1.5 flex-wrap">
+                  <span className="text-xs text-fg-subtle">{t('routine.days_active')}</span>
+                  <span className="label-caps text-fg font-mono tracking-wide bg-surface-2 px-2 py-0.5 rounded-pill">
+                    {formatActiveDays(activeDayKeys)}
+                  </span>
+                </div>
+              )}
             </div>
             <div className="flex flex-shrink-0 items-center gap-1.5">
               {/* Compartir manda solo el plan: ni entrenamientos, ni pesos, ni
@@ -763,108 +863,152 @@ export function RoutinePage() {
             </div>
           )}
 
-          <div className="flex gap-1.5 mb-4 overflow-x-auto pb-1">
-            {DAYS.map((day) => {
-              // Un punto marca los dias que esta semana no llevan lo suyo: sin
-              // el, la barra L-D se ve igual con la semana movida y sin mover.
-              const shifted = planMap != null && planMap[day] !== day;
-              return (
-                <Chip
-                  key={day}
-                  variant="day"
-                  selected={selectedDay === day}
-                  onClick={() => setSelectedDay(day)}
-                  className="relative"
-                >
-                  {t(`routine.days.${day}`).slice(0, 3)}
-                  {shifted && (
-                    <span
-                      aria-hidden
-                      className={`absolute top-1.5 right-1.5 w-1.5 h-1.5 rounded-pill ${
-                        selectedDay === day ? 'bg-accent-fg' : 'bg-accent'
-                      }`}
-                    />
-                  )}
-                </Chip>
-              );
-            })}
-          </div>
+          {/* Vista semanal: todos los días con ejercicios agrupados */}
+          {routineDaysWithExercises.length > 0 ? (
+            <div className="space-y-6">
+              {routineDaysWithExercises.map(([dayKey, dayName, dayRoutineData]) => {
+                const exercises = dayRoutineData.exercises ?? [];
+                const isToday = dayKey === getDayName();
+                const shifted = planMap != null && planMap[dayKey] !== dayKey;
+                const sourceDayForDay = getSourceDay(dayKey);
+                const isSourceDifferent = sourceDayForDay !== null && sourceDayForDay !== dayKey;
 
-          <div className="rounded-card p-3 bg-surface border border-line">
-            <div className="hairline-separator flex justify-between items-center gap-2 pb-2 mb-3">
-              <div className="min-w-0">
-                <div className="label-caps text-fg-subtle">{t(`routine.days.${selectedDay}`)}</div>
-                {movedFrom && (
-                  <div className="text-xs mt-0.5 text-accent">
-                    {t('routine.moved_from', { day: t(`routine.days.${movedFrom}`) })}
+                return (
+                  <div key={dayKey} className="rounded-card p-3 bg-surface border border-line">
+                    {/* Cabecera del día */}
+                    <div className="hairline-separator flex flex-wrap items-center justify-between gap-2 pb-2 mb-3">
+                      <div className="min-w-0 flex items-center gap-2">
+                        <div className="flex items-center gap-1.5">
+                          <span className={`label-caps ${isToday ? 'text-accent' : 'text-fg'}`}>
+                            {dayName}
+                          </span>
+                          {isToday && (
+                            <span className="label-caps text-xs text-accent bg-accent/10 px-1.5 py-0.5 rounded-pill">
+                              {t('routine.today')}
+                            </span>
+                          )}
+                          {shifted && (
+                            <span
+                              className="w-1.5 h-1.5 rounded-pill bg-accent"
+                              aria-label={t('routine.day_shifted')}
+                            />
+                          )}
+                          {isSourceDifferent && (
+                            <span
+                              className="text-xs text-accent"
+                              aria-label={t('routine.day_moved_from', {
+                                day: t(`routine.days.${sourceDayForDay}`),
+                              })}
+                            >
+                              ← {t(`routine.days.${sourceDayForDay}`).slice(0, 3)}
+                            </span>
+                          )}
+                        </div>
+                      </div>
+                      <div className="flex flex-shrink-0 items-center gap-1.5">
+                        {exercises.length > 0 && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setSelectedDay(dayKey);
+                              setShowMovePicker(true);
+                            }}
+                            className="flex-shrink-0 min-h-11 text-xs px-2.5 py-1.5 rounded-pill bg-surface-2 text-fg-muted"
+                          >
+                            {t('routine.move_day')}
+                          </button>
+                        )}
+                        {activeRoutine && exercises.length > 0 && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setSelectedDay(dayKey);
+                              setShowExercisePicker(true);
+                            }}
+                            className="min-h-11 text-xs px-2.5 py-1.5 rounded-pill bg-surface-2 text-fg-muted"
+                          >
+                            {t('routine.add_exercise')}
+                          </button>
+                        )}
+                      </div>
+                    </div>
+
+                    {/* Lista de ejercicios del día */}
+                    {exercises.length === 0 ? (
+                      activeRoutine?.isCustom ? (
+                        <EmptyState
+                          type="workout"
+                          title={t('routine.empty_custom_day')}
+                          description={t('routine.empty_custom_day_desc')}
+                          action={{
+                            label: t('routine.add_exercise_full'),
+                            onClick: () => {
+                              setSelectedDay(dayKey);
+                              setShowExercisePicker(true);
+                            },
+                          }}
+                        />
+                      ) : (
+                        <EmptyState
+                          type="routine"
+                          title={t('routine.rest_day')}
+                          description={t('routine.rest_day_desc')}
+                        />
+                      )
+                    ) : (
+                      <SortableExerciseList
+                        exercises={exercises}
+                        onReorder={(next) => sourceDayForDay && reorderDay(sourceDayForDay, next)}
+                        onRemove={(i) =>
+                          sourceDayForDay && removeExerciseFromDay(sourceDayForDay, i)
+                        }
+                        onEdit={(i) => {
+                          setSelectedDay(dayKey);
+                          setEditingIndex(i);
+                        }}
+                      />
+                    )}
                   </div>
-                )}
-              </div>
-              {dayExercises.length > 0 && (
-                <button
-                  type="button"
-                  onClick={() => setShowMovePicker(true)}
-                  className="flex-shrink-0 min-h-11 text-xs px-2.5 py-1.5 rounded-pill bg-surface-2 text-fg-muted"
-                >
-                  {t('routine.move_day')}
-                </button>
-              )}
-              {/* Con el día vacío la acción ya la ofrece el estado vacío, en
-                  grande y en el centro: repetirla aquí solo añade ruido. */}
-              {activeRoutine && dayExercises.length > 0 && (
-                <button
-                  type="button"
-                  onClick={() => setShowExercisePicker(true)}
-                  className="min-h-11 text-xs px-2.5 py-1.5 rounded-pill bg-surface-2 text-fg-muted"
-                >
-                  {t('routine.add_exercise')}
-                </button>
-              )}
+                );
+              })}
             </div>
+          ) : (
+            // Rutina sin ejercicios en ningún día
+            <EmptyState
+              type="routine"
+              title={
+                activeRoutine?.isCustom ? t('routine.empty_custom') : t('routine.empty_template')
+              }
+              description={
+                activeRoutine?.isCustom
+                  ? t('routine.empty_custom_desc')
+                  : t('routine.empty_template_desc')
+              }
+              action={
+                activeRoutine?.isCustom
+                  ? {
+                      label: t('routine.add_exercise_full'),
+                      onClick: () => setShowExercisePicker(true),
+                    }
+                  : undefined
+              }
+            />
+          )}
 
-            {sourceDay === null ? (
-              <EmptyState
-                type="routine"
-                title={t('routine.day_freed')}
-                description={t('routine.day_freed_desc')}
-                action={{ label: t('routine.week_restore'), onClick: handleRestoreWeek }}
-              />
-            ) : dayExercises.length === 0 ? (
-              // Antes era una línea de texto de 12 px en medio de una pantalla
-              // medio vacía, y en las rutinas propias remataba mandando al
-              // usuario a «el selector de arriba»: describía la acción en vez de
-              // ofrecerla. Ahora el vacío se explica y trae su botón.
-              activeRoutine?.isCustom ? (
-                <EmptyState
-                  type="workout"
-                  title={t('routine.empty_custom_day')}
-                  description={t('routine.empty_custom_day_desc')}
-                  action={{
-                    label: t('routine.add_exercise_full'),
-                    onClick: () => setShowExercisePicker(true),
-                  }}
-                />
-              ) : (
-                <EmptyState
-                  type="routine"
-                  title={t('routine.rest_day')}
-                  description={t('routine.rest_day_desc')}
-                />
-              )
-            ) : activeRoutine ? (
-              <SortableExerciseList
-                exercises={dayExercises}
-                onReorder={(next) => sourceDay && reorderDay(sourceDay, next)}
-                onRemove={(i) => sourceDay && removeExerciseFromDay(sourceDay, i)}
-                onEdit={(i) => setEditingIndex(i)}
-              />
-            ) : null}
-          </div>
-
-          {activeRoutine && dayRoutine && dayExercises.length > 0 && (
+          {/* Botón "Lanzar" - para rutinas multidía abre selector de día */}
+          {activeRoutine && routineDaysWithExercises.length > 0 && (
             <button
               type="button"
-              onClick={() => handleStartSession(activeRoutine, selectedDay, dayRoutine)}
+              onClick={() => {
+                // Rutina de varios días: se lanza la de hoy si tiene ejercicios
+                // y, si no, la primera del plan. Antes esto abría un selector de
+                // día cuyo estado nunca se pintaba: el botón no hacía nada.
+                const hoy = getDayName();
+                const [dayKey, , dayRoutineData] =
+                  routineDaysWithExercises.find(([day]) => day === hoy) ??
+                  routineDaysWithExercises[0];
+                handleStartSession(activeRoutine, dayKey, dayRoutineData);
+              }}
               className="w-full mt-4 min-h-12 rounded-pill text-sm font-display font-bold uppercase tracking-[0.12em] bg-accent text-accent-fg shadow-btn-accent active:scale-[0.98] transition-transform"
             >
               {t('routine.start_session')}
@@ -890,13 +1034,22 @@ export function RoutinePage() {
           {activeRoutine?.isCustom && (
             <>
               <div className="hairline-separator mt-10" />
-              <button
-                type="button"
-                onClick={() => setRoutineToDelete(activeRoutine.id)}
-                className="mt-3 min-h-11 label-caps text-error"
-              >
-                {t('routine.delete_routine')}
-              </button>
+              <div className="flex flex-col gap-2 mt-3">
+                <button
+                  type="button"
+                  onClick={(e) => handleResetToTemplate(e, activeRoutine.id)}
+                  className="min-h-11 label-caps px-3 py-1.5 rounded-pill bg-surface-2 text-accent active:scale-[0.98] transition-transform"
+                >
+                  {t('routine.reset_to_template')}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setRoutineToDelete(activeRoutine.id)}
+                  className="min-h-11 label-caps text-error"
+                >
+                  {t('routine.delete_routine')}
+                </button>
+              </div>
             </>
           )}
         </>

@@ -45,8 +45,8 @@ export type EquipmentFamilyKey = 'dumbbell' | 'machine';
 
 /** Color de chrome (status bar / theme-color) por tema; coincide con --bg-canvas. */
 const THEME_CHROME: Record<'dark' | 'light', string> = {
-  dark: '#0a0a0b',
-  light: '#e9ebe8',
+  dark: '#09090b',
+  light: '#f4f5f7',
 };
 
 /** Evita registrar la escucha del modo del sistema más de una vez por sesión. */
@@ -302,6 +302,12 @@ export const useSettingsStore = create<SettingsState>()(
         root.classList.add(resolved);
 
         const accent = getAccentPreset(accentColor)[resolved];
+        root.style.setProperty('--accent', accent.primary);
+        root.style.setProperty('--accent-strong', accent.dim);
+        root.style.setProperty('--accent-dim', accent.dim);
+        root.style.setProperty('--accent-subtle', `rgb(${accent.rgb} / 0.12)`);
+        root.style.setProperty('--accent-border', `rgb(${accent.rgb} / 0.4)`);
+        root.style.setProperty('--accent-on', accent.fg);
         root.style.setProperty('--interactive-primary', accent.primary);
         root.style.setProperty('--interactive-primary-dim', accent.dim);
         root.style.setProperty('--interactive-primary-fg', accent.fg);

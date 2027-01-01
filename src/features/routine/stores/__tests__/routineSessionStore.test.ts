@@ -765,6 +765,74 @@ describe('idempotencia y prefill de la sesión', () => {
     expect(result.savedExerciseNames).toEqual(['Press banca', 'Press militar']);
   });
 
+  describe('guardar un ejercicio suelto', () => {
+    it('envía solo ese ejercicio y deja la sesión abierta', async () => {
+      const store = useRoutineSessionStore.getState();
+      store.start(routine, 'monday', dayRoutine);
+      fillExercise(0, '8', '80');
+      fillExercise(1, '10', '40');
+
+      const result = await useRoutineSessionStore
+        .getState()
+        .saveExercise('user-1', 0, () => 'catalog-id', identity);
+
+      expect(result.success).toBe(true);
+      // Un solo entreno: el del ejercicio guardado, no la rutina entera.
+      expect(mockRpc).toHaveBeenCalledTimes(1);
+      // La sesión sigue abierta con los dos ejercicios.
+      expect(useRoutineSessionStore.getState().exercises).toHaveLength(2);
+      expect(useRoutineSessionStore.getState().exercises[0].savedAt).toBeTruthy();
+      expect(useRoutineSessionStore.getState().exercises[1].savedAt).toBeUndefined();
+    });
+
+    it('un segundo guardado del mismo ejercicio no lo repite', async () => {
+      useRoutineSessionStore.getState().start(routine, 'monday', dayRoutine);
+      fillExercise(0, '8', '80');
+
+      await useRoutineSessionStore
+        .getState()
+        .saveExercise('user-1', 0, () => 'catalog-id', identity);
+      mockRpc.mockClear();
+      const otro = await useRoutineSessionStore
+        .getState()
+        .saveExercise('user-1', 0, () => 'catalog-id', identity);
+
+      expect(otro.alreadySaved).toBe(true);
+      expect(mockRpc).not.toHaveBeenCalled();
+    });
+
+    it('terminar la sesión después no reenvía el ejercicio ya guardado', async () => {
+      useRoutineSessionStore.getState().start(routine, 'monday', dayRoutine);
+      fillExercise(0, '8', '80');
+      fillExercise(1, '10', '40');
+
+      await useRoutineSessionStore
+        .getState()
+        .saveExercise('user-1', 0, () => 'catalog-id', identity);
+      mockRpc.mockClear();
+
+      const result = await useRoutineSessionStore
+        .getState()
+        .finish('user-1', () => 'catalog-id', identity);
+
+      expect(result.success).toBe(true);
+      expect(mockRpc).toHaveBeenCalledTimes(1);
+      expect(result.savedExerciseNames).toEqual(['Press militar']);
+    });
+
+    it('sin series registradas no envía nada y lo dice', async () => {
+      useRoutineSessionStore.getState().start(routine, 'monday', dayRoutine);
+
+      const result = await useRoutineSessionStore
+        .getState()
+        .saveExercise('user-1', 0, () => 'catalog-id', identity);
+
+      expect(result.success).toBe(false);
+      expect(result.error?.message).toBe('routine.errors.exercise_no_sets');
+      expect(mockRpc).not.toHaveBeenCalled();
+    });
+  });
+
   it('el prefill no recrea el ejercicio que no cambia por otro que sí', () => {
     useRoutineSessionStore.getState().start(rutinaConRepetido, 'monday', dayConRepetido);
     // El segundo ya está en el peso recomendado; solo el primero tiene que cambiar.

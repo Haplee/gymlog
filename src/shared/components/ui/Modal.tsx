@@ -26,6 +26,7 @@ export function Modal({
   showCloseButton = true,
   icon,
   variant = 'default',
+  size = 'md',
 }: ModalProps) {
   const { t } = useTranslation();
   const panelRef = useRef<HTMLDivElement>(null);
@@ -52,9 +53,43 @@ export function Modal({
     return registerBackAction(`modal-${backId}`, onClose);
   }, [open, onClose, backId]);
 
+  const sizeClasses: Record<NonNullable<ModalProps['size']>, string> = {
+    sm: 'max-w-sm',
+    md: 'max-w-md',
+    lg: 'max-w-lg',
+    xl: 'max-w-xl',
+    full: 'max-w-[calc(100vw-2rem)]',
+  };
+
   useEffect(() => {
     const handler = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && open) onClose();
+      if (!open) return;
+      if (e.key === 'Escape') {
+        onClose();
+        return;
+      }
+      if (e.key === 'Tab' && panelRef.current) {
+        const focusables = panelRef.current.querySelectorAll<HTMLElement>(
+          'a[href], button:not([disabled]), textarea:not([disabled]), input:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])',
+        );
+        if (focusables.length === 0) {
+          e.preventDefault();
+          panelRef.current.focus();
+          return;
+        }
+        const first = focusables[0];
+        const last = focusables[focusables.length - 1];
+        if (
+          e.shiftKey &&
+          (document.activeElement === first || document.activeElement === panelRef.current)
+        ) {
+          e.preventDefault();
+          last.focus();
+        } else if (!e.shiftKey && document.activeElement === last) {
+          e.preventDefault();
+          first.focus();
+        }
+      }
     };
     document.addEventListener('keydown', handler);
     return () => document.removeEventListener('keydown', handler);
@@ -98,7 +133,7 @@ export function Modal({
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.9, y: 20 }}
             transition={{ type: 'spring', damping: 25, stiffness: 300 }}
-            className="glass-3 relative z-10 w-full max-w-md rounded-card flex flex-col overflow-hidden"
+            className={`glass-3 relative z-10 w-full ${sizeClasses[size]} rounded-card flex flex-col overflow-hidden`}
             style={{
               maxHeight:
                 'calc(100dvh - max(1rem, var(--inset-top, env(safe-area-inset-top, 0px))) - max(1rem, var(--inset-bottom, env(safe-area-inset-bottom, 0px))))',

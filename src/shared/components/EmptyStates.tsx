@@ -58,13 +58,9 @@ export function EmptyState({
         <div className="w-24 h-24 rounded-full flex items-center justify-center bg-surface-2">
           <Icon className="w-12 h-12 text-accent" />
         </div>
-        <m.div
-          animate={{ scale: [1, 1.1, 1] }}
-          transition={{ repeat: Infinity, duration: 2, ease: 'easeInOut' }}
-          className="absolute -top-1 -right-1"
-        >
+        <div className="absolute -top-1 -right-1">
           <Sparkles className="w-6 h-6 text-accent" />
-        </m.div>
+        </div>
       </m.div>
 
       <m.h3 variants={itemVariants} className="text-xl font-bold mb-2 text-fg">

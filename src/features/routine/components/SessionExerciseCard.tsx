@@ -20,6 +20,7 @@ import { LoadTypeBadge } from '@shared/components/LoadTypeBadge';
 import {
   AlertTriangle,
   BookOpen,
+  Check,
   ChevronDown,
   Minus,
   Plus,
@@ -55,6 +56,18 @@ interface Props {
    * pasa para los ejercicios en modo tiempo.
    */
   onDuration?: (exerciseName: string, seconds: number) => void;
+  /**
+   * Guarda **solo este ejercicio** y deja la sesión abierta.
+   *
+   * «Guardar» no puede significar «terminar la rutina»: quien anota a media
+   * sesión quiere asegurar lo hecho y seguir. Si no se pasa, la tarjeta no
+   * ofrece el botón.
+   */
+  onSave?: () => void;
+  /** Este ejercicio ya está escrito en el servidor (o en la cola). */
+  isSaved?: boolean;
+  /** Hay un guardado de este ejercicio en curso. */
+  isSaving?: boolean;
 }
 
 /**
@@ -84,6 +97,9 @@ export function SessionExerciseCard({
   weightUnit,
   onAdvice,
   onDuration,
+  onSave,
+  isSaved = false,
+  isSaving = false,
 }: Props) {
   const { t, i18n } = useTranslation();
   const [showForm, setShowForm] = useState(false);
@@ -529,6 +545,28 @@ export function SessionExerciseCard({
             </div>
           </div>
         </div>
+      )}
+
+      {/* Guardar solo este ejercicio: la sesión sigue abierta. */}
+      {onSave && (
+        <button
+          type="button"
+          onClick={onSave}
+          disabled={isSaved || isSaving}
+          aria-live="polite"
+          className={`label-caps mt-3 flex min-h-11 w-full items-center justify-center gap-1.5 rounded-pill border text-sm font-semibold transition-colors ${
+            isSaved
+              ? 'border-success/40 bg-success/10 text-success'
+              : 'border-accent bg-accent text-accent-fg disabled:opacity-60'
+          }`}
+        >
+          <Check className="h-4 w-4" strokeWidth={3} aria-hidden="true" />
+          {isSaved
+            ? t('routine.exercise_saved_badge')
+            : isSaving
+              ? t('routine.session_saving')
+              : t('routine.exercise_save')}
+        </button>
       )}
 
       {description && (

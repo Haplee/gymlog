@@ -7,6 +7,10 @@
 // a estado propio de cada fila. Ahí hay dos invariantes que ningún tipo protege:
 // lo que se teclea se muestra tal cual (no reformateado desde kg) y el valor que
 // llega al store va SIEMPRE en kg, aunque el usuario vea libras.
+//
+// Desde el rediseño de series progresivas solo hay UNA fila editable a la vez:
+// las confirmadas se recogen en un resumen compacto. Los tests comprueban
+// también ese reparto y la estimación de repeticiones.
 import '@testing-library/jest-dom/vitest';
 import { render, screen, cleanup, type RenderOptions } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -20,7 +24,9 @@ import { WorkoutSetList } from '../WorkoutSetList';
 // teniendo sentido.
 const I18N_TEMPLATES: Record<string, string> = {
   'workout.session_remove_set': 'workout.session_remove_set {{n}}',
-  'workout.uncomplete_set': 'workout.uncomplete_set',
+  'workout.set_n': 'Serie {{n}}',
+  'workout.edit_set': 'workout.edit_set {{n}}',
+  'workout.approx_reps': '≈ {{reps}} reps con este peso',
 };
 
 vi.mock('react-i18next', () => ({
@@ -74,6 +80,7 @@ interface Overrides {
   convert?: (kg: number) => number;
   convertToKg?: (local: number) => number;
   setErrors?: Record<number, string>;
+  reference1RM?: number | null;
 }
 
 function setup(overrides: Overrides = {}) {
@@ -97,6 +104,7 @@ function setup(overrides: Overrides = {}) {
       weightUnit={overrides.weightUnit ?? 'kg'}
       convert={overrides.convert ?? ((kg) => kg)}
       convertToKg={overrides.convertToKg ?? ((local) => local)}
+      reference1RM={overrides.reference1RM ?? null}
       userId="test-user"
       exerciseId="test-exercise"
     />,
@@ -118,7 +126,7 @@ const weightInput = (unit = 'kg', n = 1) =>
   screen.getByRole('textbox', { name: `${unit} ${n}` }) as HTMLInputElement;
 const secondsInput = (n = 1) =>
   screen.getByRole('textbox', { name: `workout.seconds ${n}` }) as HTMLInputElement;
-// El botón ✓ tiene aria-label "workout.complete_set" (activo) o "workout.set_completed" (hecha)
+// El botón ✓ tiene aria-label "workout.complete_set" (activo) o "workout.uncomplete_set" (hecha)
 const completeButton = () => screen.getByRole('button', { name: 'workout.complete_set' });
 
 describe('WorkoutSetList', () => {
@@ -169,8 +177,6 @@ describe('WorkoutSetList', () => {
     await user.type(weightInput(), '82.');
 
     // Lo importante: NO reformatea a '82.0' durante la escritura.
-    // Con mocks, las llamadas intermedias son ['8', '2', ''] por cómo interactúa
-    // el controlled component con el mock, pero nunca aparece '82.0'.
     const calls = updateSet.mock.calls.map((c) => c[1].weight);
     expect(calls).not.toContain('82.0');
   });
@@ -186,9 +192,6 @@ describe('WorkoutSetList', () => {
 
     await user.type(weightInput('lb'), '220');
 
-    // Verificamos que updateSet se llama y al menos una llamada tiene un peso
-    // convertido razonable (el mock no actualiza props, así que la conversión
-    // completa '220' -> ~99.79 kg puede no reflejarse en la última llamada).
     expect(updateSet).toHaveBeenCalled();
     const weights = updateSet.mock.calls
       .map((c) => Number(c[1].weight))
@@ -223,27 +226,6 @@ describe('WorkoutSetList', () => {
     expect(updater({ 0: 'Inválido', 1: 'Otro' })).toEqual({ 1: 'Otro' });
   });
 
-  it('señala la serie con error aunque no sea la que se está editando', () => {
-    setup({
-      sets: [
-        { id: 'a', reps: '', weight: '', completed: false },
-        { id: 'b', reps: '8', weight: '100', completed: true },
-      ],
-      setErrors: { 0: 'Inválido' },
-    });
-
-    // La primera fila (activa) tiene inputs con border-error
-    expect(repsInput(1)).toHaveClass('border-error');
-
-    // La segunda fila (completada) muestra los inputs deshabilitados con valores guardados
-    expect(weightInput('kg', 2)).toHaveValue('100');
-    expect(repsInput(2)).toHaveValue('8');
-    // Y el botón ✓ verde (completada - ahora con aria-label 'uncomplete_set' para permitir desmarcar)
-    const completeBtn = screen.getByRole('button', { name: 'workout.uncomplete_set' });
-    // Con framer-motion, el color verde se aplica vía animate; la clase visible incluye ring-success/30
-    expect(completeBtn).toHaveClass('ring-success/30');
-  });
-
   it('no marca como hecha una serie sin repeticiones ni segundos', async () => {
     const user = userEvent.setup();
     const { updateSet, setSetErrors } = setup({
@@ -269,7 +251,7 @@ describe('WorkoutSetList', () => {
     expect(updateSet).toHaveBeenCalledWith(0, { completed: true });
   });
 
-  it('borra la serie activa con el botón de borrar en la fila principal', async () => {
+  it('borra la serie activa con el botón × de su fila', async () => {
     const user = userEvent.setup();
     const { removeSet } = setup({
       sets: [
@@ -278,63 +260,28 @@ describe('WorkoutSetList', () => {
       ],
     });
 
-    // El botón de borrar está ahora en la fila principal (icono ×)
     await user.click(screen.getByRole('button', { name: /workout\.session_remove_set 1/i }));
     expect(removeSet).toHaveBeenCalledWith(0);
   });
 
-  it('abre los detalles de la serie desde el número con el teclado', async () => {
+  it('abre los detalles de la serie con el botón de nota', async () => {
     const user = userEvent.setup();
-    setup({
-      sets: [
-        { id: 'a', reps: '8', weight: '100' },
-        { id: 'b', reps: '6', weight: '110' },
-      ],
-    });
+    setup();
 
-    const editarSerie2 = screen.getByRole('button', { name: 'workout.edit_set 2' });
-    editarSerie2.focus();
-    expect(editarSerie2).toHaveFocus();
+    await user.click(screen.getByRole('button', { name: 'workout.set_note' }));
 
-    await user.keyboard('{Enter}');
-
-    // Los detalles muestran el botón de nota (se expande con animación)
-    expect(screen.getByRole('button', { name: 'workout.set_note' })).toBeInTheDocument();
-    // El botón de borrar ya no está en los detalles (está en la fila principal)
-  });
-
-  it('al cambiar de serie descarta el texto a medio escribir', async () => {
-    const user = userEvent.setup();
-    setup({
-      sets: [
-        { id: 'a', reps: '8', weight: '100' },
-        { id: 'b', reps: '6', weight: '110' },
-      ],
-    });
-
-    const weightInput2 = weightInput('kg', 2);
-    await user.clear(weightInput2);
-    await user.type(weightInput2, '82.5');
-
-    // En el nuevo UI, la primera fila está completada y muestra el valor guardado
-    expect(weightInput('kg', 1)).toHaveValue('100');
+    expect(screen.getByPlaceholderText('workout.set_note_placeholder')).toBeInTheDocument();
   });
 
   it('la serie ya anotada muestra los valores en los inputs deshabilitados', () => {
     setup({
-      sets: [
-        { id: 'a', reps: '12', weight: '60', completed: true },
-        { id: 'b', reps: '8', weight: '80', completed: true },
-      ],
+      sets: [{ id: 'a', reps: '12', weight: '60', completed: true }],
     });
 
-    // Verificar que los valores se muestran en los inputs (deshabilitados)
+    // Sin serie pendiente, la última confirmada se muestra editable en su fila.
     expect(weightInput('kg', 1)).toHaveValue('60');
     expect(repsInput(1)).toHaveValue('12');
-    expect(weightInput('kg', 2)).toHaveValue('80');
-    expect(repsInput(2)).toHaveValue('8');
-    // Y los botones ✓ verdes (ahora con aria-label 'uncomplete_set' para permitir desmarcar)
-    expect(screen.getAllByRole('button', { name: 'workout.uncomplete_set' })).toHaveLength(2);
+    expect(screen.getByRole('button', { name: 'workout.uncomplete_set' })).toBeInTheDocument();
   });
 
   it('fila de serie no usa overflow-x-auto en layout móvil (una sola línea compacta)', () => {
@@ -342,7 +289,6 @@ describe('WorkoutSetList', () => {
     const row = screen.getByTestId('set-row-0');
     expect(row.className).not.toMatch(/overflow-x-auto/);
     expect(row.querySelector('[class*="overflow-x-auto"]')).toBeNull();
-    // La fila es una sola línea: Nº, kg, Reps, badges, ✓
     expect(row.querySelectorAll('button, input').length).toBeGreaterThan(0);
   });
 
@@ -362,7 +308,7 @@ describe('WorkoutSetList', () => {
   it('muestra el valor de la serie anterior cuando la activa está vacía', () => {
     setup({
       sets: [
-        { id: 'a', reps: '8', weight: '100' },
+        { id: 'a', reps: '8', weight: '100', completed: true },
         { id: 'b', reps: '', weight: '' },
       ],
     });
@@ -379,6 +325,95 @@ describe('WorkoutSetList', () => {
     });
 
     expect(screen.queryByText('workout.previous_set: 100 kg × 8')).not.toBeInTheDocument();
+  });
+});
+
+describe('WorkoutSetList — series progresivas', () => {
+  afterEach(cleanup);
+
+  it('muestra en orden natural y solo una fila editable', () => {
+    setup({
+      sets: [
+        { id: 'a', reps: '8', weight: '100', completed: true },
+        { id: 'b', reps: '8', weight: '100', completed: true },
+        { id: 'c', reps: '', weight: '' },
+      ],
+    });
+
+    // La única fila con inputs es la pendiente (serie 3).
+    expect(screen.getByTestId('set-row-2')).toBeInTheDocument();
+    expect(screen.queryByTestId('set-row-0')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('set-row-1')).not.toBeInTheDocument();
+
+    // Las dos confirmadas están en el resumen, con su valor y sus acciones.
+    const resumen = screen.getByRole('list', { name: 'workout.sets_done_summary' });
+    expect(resumen.querySelectorAll('li')).toHaveLength(2);
+    expect(screen.getByRole('button', { name: 'workout.edit_set 1' })).toBeInTheDocument();
+  });
+
+  it('la serie pendiente es la primera sin confirmar aunque haya una abierta', () => {
+    setup({
+      sets: [
+        { id: 'a', reps: '8', weight: '100', completed: true },
+        { id: 'b', reps: '', weight: '' },
+        { id: 'c', reps: '', weight: '' },
+      ],
+    });
+
+    expect(screen.getByTestId('set-row-1')).toBeInTheDocument();
+    expect(screen.queryByTestId('set-row-2')).not.toBeInTheDocument();
+  });
+
+  it('se puede quitar una serie confirmada desde el resumen', async () => {
+    const user = userEvent.setup();
+    const { removeSet } = setup({
+      sets: [
+        { id: 'a', reps: '8', weight: '100', completed: true },
+        { id: 'b', reps: '', weight: '' },
+      ],
+    });
+
+    // El × de la serie confirmada (resumen) y el de la fila activa comparten
+    // etiqueta; el del resumen es el primero del documento.
+    const [primero] = screen.getAllByRole('button', {
+      name: /workout\.session_remove_set 1/i,
+    });
+    await user.click(primero);
+    expect(removeSet).toHaveBeenCalledWith(0);
+  });
+});
+
+describe('WorkoutSetList — repeticiones aproximadas', () => {
+  afterEach(cleanup);
+
+  it('estima las reps del peso anotado', () => {
+    // 1RM de referencia: 100 × 8 ⇒ 126,7 kg.
+    setup({
+      sets: [{ id: 'a', reps: '', weight: '100' }],
+      reference1RM: 126.7,
+    });
+
+    expect(screen.getByText('≈ 8 reps con este peso')).toBeInTheDocument();
+  });
+
+  it('recalcula las reps cuando cambia el peso', () => {
+    // 110 kg con la misma referencia ⇒ ≈ 5 reps (30 × (126,7/110 − 1)).
+    setup({
+      sets: [{ id: 'a', reps: '', weight: '110' }],
+      reference1RM: 126.7,
+    });
+
+    expect(screen.getByText('≈ 5 reps con este peso')).toBeInTheDocument();
+  });
+
+  it('sin referencia fiable lo dice en vez de inventar un número', () => {
+    setup({ sets: [{ id: 'a', reps: '', weight: '100' }], reference1RM: null });
+    expect(screen.getByText('workout.approx_reps_no_data')).toBeInTheDocument();
+  });
+
+  it('avisa cuando el peso queda fuera del rango fiable', () => {
+    setup({ sets: [{ id: 'a', reps: '', weight: '140' }], reference1RM: 120 });
+    expect(screen.getByText('workout.approx_reps_out_of_range')).toBeInTheDocument();
   });
 });
 
@@ -418,7 +453,6 @@ describe('WorkoutSetList — el modo lo manda el dato', () => {
       loggingMode: 'reps',
     });
 
-    // El toggle es un botón, no un select
     const modeToggle = screen.getByRole('button', { name: 'workout.mode_reps/workout.mode_time' });
     await user.click(modeToggle);
 
@@ -432,7 +466,6 @@ describe('WorkoutSetList — el modo lo manda el dato', () => {
       loggingMode: 'time',
     });
 
-    // El toggle es un botón, no un select
     const modeToggle = screen.getByRole('button', { name: 'workout.mode_reps/workout.mode_time' });
     await user.click(modeToggle);
 
@@ -449,7 +482,6 @@ describe('WorkoutSetList — cronómetro en modo TIME', () => {
       loggingMode: 'time',
     });
 
-    // El timer debería renderizarse (los botones tienen estos nombres en WorkTimer)
     expect(screen.getByRole('button', { name: 'workout.timer_start' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'workout.timer_reset' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'workout.timer_accept' })).toBeInTheDocument();
@@ -462,34 +494,5 @@ describe('WorkoutSetList — cronómetro en modo TIME', () => {
     });
 
     expect(screen.queryByRole('button', { name: 'workout.timer_start' })).not.toBeInTheDocument();
-  });
-});
-
-describe('WorkoutSetList — entrada rápida consecutiva', () => {
-  afterEach(cleanup);
-
-  it('pulsar ✓ en fila con datos marca completada sin añadir serie', async () => {
-    const user = userEvent.setup();
-    const { updateSet } = setup({
-      sets: [{ id: 'a', reps: '8', weight: '100' }],
-    });
-
-    await user.click(completeButton());
-
-    expect(updateSet).toHaveBeenCalledTimes(1);
-    expect(updateSet).toHaveBeenCalledWith(0, { completed: true });
-  });
-
-  it('pulsar ✓ en fila vacía no hace nada (requiere datos)', async () => {
-    const user = userEvent.setup();
-    const { updateSet, setSetErrors } = setup({
-      sets: [{ id: 'a', reps: '', weight: '' }],
-    });
-
-    await user.click(completeButton());
-
-    // No debe marcar como completada
-    expect(updateSet).not.toHaveBeenCalled();
-    expect(setSetErrors).toHaveBeenCalled();
   });
 });

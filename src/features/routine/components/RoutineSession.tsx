@@ -7,6 +7,7 @@ import { toast } from 'sonner';
 import {
   useRoutineSessionStore,
   registraLaSerie,
+  type SessionExercise,
 } from '@features/routine/stores/routineSessionStore';
 import { useProgressionStore } from '@features/routine/stores/progressionStore';
 import { useWeight } from '@shared/hooks/useWeight';
@@ -20,6 +21,7 @@ import { isBodyweightLoad, pideCargaExterna } from '@shared/lib/loadType';
 import type { Exercise } from '@shared/lib/types';
 import type { ExerciseAdvice } from '@features/stats/hooks/useAutoregulation';
 import { SessionExerciseCard } from './SessionExerciseCard';
+import { SupersetRoundControl } from './SupersetRoundControl';
 import { groupPlanExercises } from '@features/routine/utils/planTarget';
 
 interface Props {
@@ -43,15 +45,18 @@ export function RoutineSession({ userId, exercises }: Props) {
   const dayName = useRoutineSessionStore((s) => s.dayName);
   const sessionExercises = useRoutineSessionStore((s) => s.exercises);
   const saving = useRoutineSessionStore((s) => s.saving);
-  const { discard, finish, prefillAdvisedWeight } = useRoutineSessionStore(
+  const { discard, finish, prefillAdvisedWeight, saveExercise } = useRoutineSessionStore(
     useShallow((s) => ({
       discard: s.discard,
       finish: s.finish,
       prefillAdvisedWeight: s.prefillAdvisedWeight,
+      saveExercise: s.saveExercise,
     })),
   );
 
   const [confirmDiscard, setConfirmDiscard] = useState(false);
+  /** Índice del ejercicio con un guardado suelto en curso. */
+  const [guardandoIndice, setGuardandoIndice] = useState<number | null>(null);
 
   /**
    * El cronómetro entrega los segundos de **una** serie, y se escriben en la
@@ -137,6 +142,118 @@ export function RoutineSession({ userId, exercises }: Props) {
     [catalogByName],
   );
 
+  /**
+   * Ejercicios de la sesión con su contexto de progresión (músculo y nº de
+   * series registradas). Es lo que consume el motor para el volumen semanal.
+   */
+  const progresionDeSesion = useCallback(
+    (lista: SessionExercise[]) =>
+      lista.map((ex) => {
+        const catalog = catalogByName.get(normalizeName(ex.name));
+        const bodyweight = isBodyweightLoad(catalog?.load_type);
+        const muscleGroup =
+          catalog?.muscle_group ??
+          libraryByName.get(normalizeName(ex.name))?.muscle_group ??
+          undefined;
+        const sets = ex.sets.filter((s) =>
+          registraLaSerie(s, ex.mode === 'time' || bodyweight),
+        ).length;
+        return { name: ex.name, muscleGroup, sets };
+      }),
+    [catalogByName, libraryByName],
+  );
+
+  /**
+   * Avanza el ciclo de **un** ejercicio con su mejor serie.
+   *
+   * Se usa tanto al terminar la rutina como al guardar un ejercicio suelto: si
+   * solo avanzara al cerrar, quien guarda a media sesión se perdería la
+   * progresión de lo que ya hizo.
+   */
+  const registrarProgresion = useCallback(
+    (ex: SessionExercise, exerciseIndex: number, lista: SessionExercise[]) => {
+      const catalog = catalogByName.get(normalizeName(ex.name));
+      const bodyweight = isBodyweightLoad(catalog?.load_type);
+      const valid = ex.sets
+        // Las filas del plan que no se enviaron tampoco progresan: en carga
+        // externa hacen falta peso o edición, igual que al guardar.
+        .filter((s) => registraLaSerie(s, ex.mode === 'time' || bodyweight))
+        .map((s) => ({ reps: Number(s.reps), weight: toKg(Number(s.weight)) }))
+        .filter((s) => Number.isFinite(s.weight) && Number.isFinite(s.reps) && s.reps > 0)
+        // Un 0 kg en un ejercicio con carga externa es una fila vacía, no una
+        // serie de 0 kg: proponer 0 la próxima vez sería peor que no proponer.
+        .filter((s) => bodyweight || s.weight > 0);
+      if (valid.length === 0) return;
+
+      const top = valid.reduce((a, b) =>
+        b.weight > a.weight || (b.weight === a.weight && b.reps > a.reps) ? b : a,
+      );
+      const { repMin, repMax } = parseRepRange(ex.targetReps);
+      // `sessionReps` va con todas las series, no solo la mejor: subir el peso
+      // porque la primera serie llegó al techo es lo que hacía que la carga
+      // creciera cada semana sin haber completado el esquema.
+      useProgressionStore.getState().recordSession(
+        ex.name,
+        { ...top, sessionReps: valid.map((s) => s.reps) },
+        {
+          repMin,
+          repMax,
+          bodyweight,
+          // El escalón es del ejercicio, no de la sesión: la sentadilla salta lo
+          // que den los discos y la polea lo que salte su columna de placas.
+          incrementKg: loadStepFromSettings(catalog?.equipment),
+          // Copiado del plan: en un ejercicio por lado el objetivo de reps sube
+          // de dos en dos (16 → 18), igual que en el resto del motor.
+          perSide: ex.perSide === true,
+        },
+        progresionDeSesion(lista),
+        exerciseIndex + 1,
+      );
+      void useProgressionStore.getState().saveToDb(userId);
+    },
+    [catalogByName, progresionDeSesion, toKg, userId],
+  );
+
+  /**
+   * Guarda un ejercicio sin cerrar la sesión.
+   *
+   * Es lo que pide «Guardar» dentro de un ejercicio: solo ese, con confirmación
+   * clara, y la sesión sigue abierta para el resto.
+   */
+  const handleSaveExercise = async (exerciseIndex: number) => {
+    const ex = sessionExercises[exerciseIndex];
+    if (!ex) return;
+    setGuardandoIndice(exerciseIndex);
+    try {
+      const result = await saveExercise(userId, exerciseIndex, resolveExerciseId, toKg, sinCargaDe);
+      if (result.error) {
+        void notificationHaptic(NotificationType.Error);
+        toast.error(t(result.error.message));
+        return;
+      }
+      if (!result.success) return;
+
+      void notificationHaptic(NotificationType.Success);
+      if (result.alreadySaved) {
+        toast.info(t('routine.exercise_already_saved', { name: ex.name }));
+      } else {
+        toast.success(
+          t(result.queued ? 'routine.exercise_saved_offline' : 'routine.exercise_saved', {
+            name: ex.name,
+          }),
+        );
+        registrarProgresion(ex, exerciseIndex, sessionExercises);
+      }
+      if (result.droppedSets > 0) {
+        toast.warning(t('routine.session_dropped_sets', { count: result.droppedSets }));
+      }
+      queryClient.invalidateQueries({ queryKey: ['workouts', userId] });
+      queryClient.invalidateQueries({ queryKey: ['workoutsAndSets', userId] });
+    } finally {
+      setGuardandoIndice(null);
+    }
+  };
+
   const handleFinish = async () => {
     // Lo que se guarda es lo que hay en las filas: ya vienen precargadas con el
     // objetivo del plan y el peso recomendado, y con lo que el usuario haya
@@ -171,60 +288,11 @@ export function RoutineSession({ userId, exercises }: Props) {
     // Progresión automática: con la sesión ya guardada, avanza el ciclo de cada
     // ejercicio con su mejor serie. Solo los guardados en este intento: los que
     // ya estaban de un intento anterior no pueden avanzar el ciclo otra vez.
-    const progression = useProgressionStore.getState();
     const savedNames = new Set(result.savedExerciseNames);
-    const progressionSessionExercises = withWeights.map((ex) => {
-      const catalog = catalogByName.get(normalizeName(ex.name));
-      const bodyweight = isBodyweightLoad(catalog?.load_type);
-      const muscleGroup =
-        catalog?.muscle_group ??
-        libraryByName.get(normalizeName(ex.name))?.muscle_group ??
-        undefined;
-      const sets = ex.sets.filter((s) =>
-        registraLaSerie(s, ex.mode === 'time' || bodyweight),
-      ).length;
-      return { name: ex.name, muscleGroup, sets };
-    });
     for (const [exerciseIndex, ex] of withWeights.entries()) {
       if (!savedNames.has(ex.name)) continue;
-      const catalog = catalogByName.get(normalizeName(ex.name));
-      const bodyweight = isBodyweightLoad(catalog?.load_type);
-      const valid = ex.sets
-        // Las filas del plan que no se enviaron tampoco progresan: en carga
-        // externa hacen falta peso o edición, igual que al guardar.
-        .filter((s) => registraLaSerie(s, ex.mode === 'time' || bodyweight))
-        .map((s) => ({ reps: Number(s.reps), weight: toKg(Number(s.weight)) }))
-        .filter((s) => Number.isFinite(s.weight) && Number.isFinite(s.reps) && s.reps > 0)
-        // Un 0 kg en un ejercicio con carga externa es una fila vacía, no una
-        // serie de 0 kg: proponer 0 la próxima vez sería peor que no proponer.
-        .filter((s) => bodyweight || s.weight > 0);
-      if (valid.length === 0) continue;
-      const top = valid.reduce((a, b) =>
-        b.weight > a.weight || (b.weight === a.weight && b.reps > a.reps) ? b : a,
-      );
-      const { repMin, repMax } = parseRepRange(ex.targetReps);
-      // `sessionReps` va con todas las series, no solo la mejor: subir el peso
-      // porque la primera serie llegó al techo es lo que hacía que la carga
-      // creciera cada semana sin haber completado el esquema.
-      progression.recordSession(
-        ex.name,
-        { ...top, sessionReps: valid.map((s) => s.reps) },
-        {
-          repMin,
-          repMax,
-          bodyweight,
-          // El escalón es del ejercicio, no de la sesión: la sentadilla salta lo
-          // que den los discos y la polea lo que salte su columna de placas.
-          incrementKg: loadStepFromSettings(catalog?.equipment),
-          // Copiado del plan: en un ejercicio por lado el objetivo de reps sube
-          // de dos en dos (16 → 18), igual que en el resto del motor.
-          perSide: ex.perSide === true,
-        },
-        progressionSessionExercises,
-        exerciseIndex + 1,
-      );
+      registrarProgresion(ex, exerciseIndex, withWeights);
     }
-    void progression.saveToDb(userId);
 
     // refetchType: 'all' — HistoryPage/StatsPage pueden no estar montadas y el
     // cliente global usa refetchOnMount: false.
@@ -290,6 +358,9 @@ export function RoutineSession({ userId, exercises }: Props) {
               weightUnit={weightUnit}
               onAdvice={registerAdvice}
               onDuration={registerDuration}
+              onSave={() => void handleSaveExercise(grupo.indices[i])}
+              isSaved={!!ex.savedAt}
+              isSaving={guardandoIndice === grupo.indices[i]}
             />
           ));
 
@@ -307,6 +378,15 @@ export function RoutineSession({ userId, exercises }: Props) {
                   dice «esto va seguido», que es la única diferencia real entre
                   una superserie y dos ejercicios uno detrás de otro. */}
               <div className="space-y-2">{tarjetas}</div>
+              {/* La ronda se marca en el orden en que se hacen y el descanso
+                  empieza al cerrarla, no entre los dos ejercicios. */}
+              <SupersetRoundControl
+                members={grupo.exercises.map((ex, i) => ({
+                  exerciseIndex: grupo.indices[i],
+                  name: ex.name,
+                  targetSets: ex.targetSets,
+                }))}
+              />
             </div>
           );
         })}

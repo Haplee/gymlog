@@ -263,7 +263,7 @@ export function Layout({ children }: LayoutProps) {
           </div>
 
           <Link to="/settings" className="p-2 -mr-1" aria-label={t('nav.profile')}>
-            <span className="flex h-6 w-6 items-center justify-center rounded-full bg-accent text-accent-fg font-display font-bold text-xs uppercase">
+            <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-accent text-accent-fg font-display font-bold text-xs uppercase shadow-accent-sm">
               {displayName?.slice(0, 1) || '?'}
             </span>
           </Link>
@@ -342,7 +342,7 @@ export function Layout({ children }: LayoutProps) {
           superior, icono + rótulo por pestaña y una barrita de acento sobre la
           activa. Se mantiene la altura y el safe-area de siempre. */}
       <nav
-        className="bg-canvas border-t border-line-strong flex flex-shrink-0 relative z-10"
+        className="glass-3 glass-flush glass-flush-t border-t border-line-strong flex flex-shrink-0 relative z-10"
         style={{
           height:
             'calc(var(--bottom-nav-height) + var(--inset-bottom, env(safe-area-inset-bottom)))',

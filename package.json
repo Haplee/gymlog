@@ -1,7 +1,7 @@
 {
   "name": "gymlog-v2",
   "private": true,
-  "version": "6.3.13",
+  "version": "7.0.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -31,8 +31,9 @@
     "build:ios": "npm run build && npx cap sync ios",
     "open:android": "npx cap open android",
     "open:ios": "npx cap open ios",
-    "icons": "node scripts/generate-icons.js",
-    "doctor": "npx react-doctor@latest"
+    "icons": "node scripts/generate-logo-assets.mjs && node scripts/generate-android-icon.mjs && node scripts/generate-icons.js",
+    "doctor": "npx react-doctor@latest",
+    "eas-build-pre-build": "npm run build:android"
   },
   "dependencies": {
     "@astryxdesign/cli": "^0.7.17",
@@ -110,6 +111,7 @@
     "eslint-plugin-jsx-a11y": "^6.10.2",
     "eslint-plugin-react-hooks": "^7.0.1",
     "eslint-plugin-react-refresh": "^0.5.2",
+    "expo": "^58.1.4",
     "fake-indexeddb": "^6.2.5",
     "globals": "^17.4.0",
     "husky": "^9.1.7",

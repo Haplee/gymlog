@@ -57,10 +57,22 @@ async function syncExerciseMuscles(
   if (error) throw error;
 }
 
+/**
+ * Crea un ejercicio propio y devuelve lo justo para que quien lo creó pueda
+ * usarlo sin esperar un refetch: id, nombre y los campos que deciden cómo se
+ * registra (músculo, material, modalidad de carga).
+ */
 export async function createCustomExercise(
   userId: string,
   input: CreateCustomExerciseInput,
-): Promise<{ id: string; name: string }> {
+): Promise<{
+  id: string;
+  name: string;
+  muscle_group: string;
+  equipment: string | null;
+  load_type: LoadType;
+  is_bodyweight: boolean;
+}> {
   const parsed = CreateCustomExerciseSchema.parse(input);
   const loadType = resolveLoadType(parsed);
   const { data, error } = await supabase
@@ -85,7 +97,14 @@ export async function createCustomExercise(
     parsed.primary_weight,
     parsed.secondaries,
   );
-  return { id: data.id, name: data.name };
+  return {
+    id: data.id,
+    name: data.name,
+    muscle_group: parsed.muscle_group,
+    equipment: parsed.equipment ?? null,
+    load_type: loadType,
+    is_bodyweight: loadType !== 'external',
+  };
 }
 
 /**

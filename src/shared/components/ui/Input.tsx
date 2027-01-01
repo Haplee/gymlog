@@ -1,4 +1,5 @@
 import { forwardRef, type InputHTMLAttributes, type ReactNode } from 'react';
+import { TextInput } from '@astryxdesign/core/TextInput';
 
 interface InputProps extends InputHTMLAttributes<HTMLInputElement> {
   label?: string;
@@ -8,6 +9,30 @@ interface InputProps extends InputHTMLAttributes<HTMLInputElement> {
   iconRight?: ReactNode;
   /** 'boxed' (defecto): caja con borde. 'underline': solo border-b estilo Stitch (search, formularios inline). */
   variant?: 'boxed' | 'underline';
+}
+
+type AstryxAutoCapitalize = 'off' | 'none' | 'on' | 'sentences' | 'words' | 'characters';
+
+const AUTO_CAPITALIZE_VALUES: readonly AstryxAutoCapitalize[] = [
+  'off',
+  'none',
+  'on',
+  'sentences',
+  'words',
+  'characters',
+];
+
+function normalizeAutoCapitalize(value: string | undefined): AstryxAutoCapitalize | undefined {
+  return value && (AUTO_CAPITALIZE_VALUES as readonly string[]).includes(value)
+    ? (value as AstryxAutoCapitalize)
+    : undefined;
+}
+
+function normalizeSpellCheck(value: InputHTMLAttributes<HTMLInputElement>['spellCheck']) {
+  if (typeof value === 'boolean') return value;
+  if (value === 'true') return true;
+  if (value === 'false') return false;
+  return undefined;
 }
 
 export const Input = forwardRef<HTMLInputElement, InputProps>(function Input(
@@ -20,12 +45,66 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(function Input(
     id,
     className = '',
     variant = 'boxed',
+    value,
+    onChange,
+    type = 'text',
+    disabled = false,
+    readOnly = false,
+    placeholder,
+    autoComplete,
+    inputMode,
+    onKeyDown,
+    name,
+    autoFocus,
+    spellCheck,
+    autoCapitalize,
+    size,
     ...props
   },
   ref,
 ) {
   const inputId = id ?? label?.toLowerCase().replace(/\s+/g, '-');
   const hasError = Boolean(error);
+
+  if (
+    typeof value === 'string' &&
+    variant === 'boxed' &&
+    !iconRight &&
+    (type === 'text' ||
+      type === 'password' ||
+      type === 'email' ||
+      type === 'search' ||
+      type === 'tel' ||
+      type === 'url')
+  ) {
+    const astryxType = type as 'text' | 'password' | 'email' | 'search' | 'tel' | 'url';
+    return (
+      <TextInput
+        ref={ref}
+        id={inputId}
+        htmlName={name}
+        type={astryxType}
+        label={label ?? placeholder ?? 'Input'}
+        isLabelHidden={!label}
+        value={value}
+        onChange={(_, e) => onChange?.(e)}
+        description={helperText}
+        status={error ? { type: 'error', message: error } : undefined}
+        startIcon={iconLeft}
+        isDisabled={disabled}
+        isReadOnly={readOnly}
+        placeholder={placeholder}
+        autoComplete={autoComplete}
+        inputMode={inputMode}
+        autoCapitalize={normalizeAutoCapitalize(autoCapitalize)}
+        hasSpellCheck={normalizeSpellCheck(spellCheck)}
+        hasAutoFocus={Boolean(autoFocus)}
+        onKeyDown={onKeyDown}
+        controlClassName={className}
+        {...props}
+      />
+    );
+  }
 
   return (
     <div className="relative flex flex-col gap-1.5">
@@ -47,6 +126,20 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(function Input(
         <input
           ref={ref}
           id={inputId}
+          name={name}
+          type={type}
+          value={value}
+          onChange={onChange}
+          disabled={disabled}
+          readOnly={readOnly}
+          placeholder={placeholder}
+          autoComplete={autoComplete}
+          inputMode={inputMode}
+          autoFocus={autoFocus}
+          spellCheck={spellCheck}
+          autoCapitalize={autoCapitalize}
+          size={size}
+          onKeyDown={onKeyDown}
           aria-describedby={
             error ? `${inputId}-error` : helperText ? `${inputId}-helper` : undefined
           }

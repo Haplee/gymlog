@@ -21,8 +21,14 @@ import { devError } from '@shared/lib/devtools';
 
 /** Duración de un ciclo: 3 pitidos + silencio. */
 const CYCLE_MS = 1500;
-/** Corte de seguridad: si nadie la para, deja de sonar tras 5 minutos. */
-const MAX_RINGING_MS = 5 * 60 * 1000;
+/**
+ * Corte automático: si nadie toca la alerta, deja de sonar sola a los 15 s.
+ *
+ * Antes eran 5 minutos, que en el gimnasio es una alarma que sigue sonando
+ * cuando ya has empezado la siguiente serie. Suficiente para que nadie se la
+ * pierda, corto para no castigar a quien se distrae un momento.
+ */
+export const ALARM_AUTO_STOP_MS = 15_000;
 
 interface ChimeNote {
   freq: number;
@@ -108,9 +114,16 @@ function playCycle(): void {
   });
 }
 
-/** Arranca la alarma en bucle. Idempotente: llamarla dos veces no la duplica. */
-export function startAlarm(options: { sound?: boolean; haptics?: boolean } = {}): void {
-  const { sound = true, haptics = true } = options;
+/**
+ * Arranca la alarma en bucle. Idempotente: llamarla dos veces no la duplica.
+ *
+ * `onAutoStop` avisa a quien armó la alarma de que se ha apagado sola, para
+ * que la pantalla de aviso no se quede esperando una acción que ya no sonará.
+ */
+export function startAlarm(
+  options: { sound?: boolean; haptics?: boolean; onAutoStop?: () => void } = {},
+): void {
+  const { sound = true, haptics = true, onAutoStop } = options;
   if (ringing) return;
   ringing = true;
 
@@ -131,7 +144,10 @@ export function startAlarm(options: { sound?: boolean; haptics?: boolean } = {})
     hapticTimer = setInterval(buzz, CYCLE_MS);
   }
 
-  safetyTimer = setTimeout(stopAlarm, MAX_RINGING_MS);
+  safetyTimer = setTimeout(() => {
+    stopAlarm();
+    onAutoStop?.();
+  }, ALARM_AUTO_STOP_MS);
 }
 
 /** Silencia la alarma y libera todos los recursos de audio. */

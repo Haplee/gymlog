@@ -193,7 +193,7 @@ export function AuthPage() {
           animate="show"
           onSubmit={handleSubmit}
           key={animKey}
-          className="glass-2 flex flex-col gap-4 rounded-card p-5"
+          className="glass-2 flex flex-col gap-4 p-5"
         >
           {isSignUp && (
             <m.div variants={rise}>

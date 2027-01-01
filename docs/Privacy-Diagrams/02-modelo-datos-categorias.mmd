@@ -1,0 +1,77 @@
+erDiagram
+    %% Usuario central
+    USER ||--o{ PROFILES : "1:1"
+    USER ||--o{ WORKOUTS : "1:N"
+    USER ||--o{ BODY_MEASUREMENTS : "1:N"
+    USER ||--o{ CARDIO_SESSIONS : "1:N"
+    USER ||--o{ HEALTH_SESSIONS : "1:N"
+    USER ||--o{ WEARABLE_DAILY : "1:N"
+    USER ||--o{ WEARABLE_SLEEP : "1:N"
+    USER ||--o{ WEARABLE_CONNECTIONS : "1:N"
+    USER ||--o{ USER_ROUTINES : "1:1"
+    USER ||--o{ EXERCISE_FAVORITES : "1:N"
+    USER ||--o{ EXERCISE_GOALS : "1:N"
+    USER ||--o{ EXERCISE_NOTES : "1:N"
+    USER ||--o{ EXERCISE_PROGRESSION : "1:N"
+    USER ||--o{ PROGRESSION_LOG : "1:N"
+    USER ||--o{ PERSONAL_RECORDS : "1:N"
+    USER ||--o{ LIFT_ANALYSES : "1:N"
+    USER ||--o{ PUSH_TOKENS : "1:N"
+    USER ||--o{ BILBO_CYCLES : "1:N"
+
+    %% Categorías de privacidad (DATA_CATEGORY_TABLES)
+    CATEGORY_WORKOUTS {
+        string category_id "workouts"
+        string tables[] "['personal_records','workouts']"
+    }
+    CATEGORY_MEASUREMENTS {
+        string category_id "measurements"
+        string tables[] "['body_measurements']"
+    }
+    CATEGORY_CARDIO {
+        string category_id "cardio"
+        string tables[] "['cardio_sessions']"
+    }
+    CATEGORY_HEALTH {
+        string category_id "health"
+        string tables[] "['health_sessions','wearable_daily','wearable_sleep','wearable_connections']"
+    }
+    CATEGORY_ROUTINES {
+        string category_id "routines"
+        string tables[] "['user_routines']"
+    }
+    CATEGORY_EXERCISE_META {
+        string category_id "exerciseMeta"
+        string tables[] "['exercise_favorites','exercise_goals','exercise_notes','exercise_progression','progression_log']"
+    }
+    CATEGORY_ANALYSIS {
+        string category_id "analysis"
+        string tables[] "['lift_analyses']"
+    }
+    CATEGORY_DEVICES {
+        string category_id "devices"
+        string tables[] "['push_tokens']"
+    }
+
+    %% Relaciones categoría-tabla
+    CATEGORY_WORKOUTS ||--o{ PERSONAL_RECORDS : "contiene"
+    CATEGORY_WORKOUTS ||--o{ WORKOUTS : "contiene"
+    CATEGORY_MEASUREMENTS ||--o{ BODY_MEASUREMENTS : "contiene"
+    CATEGORY_CARDIO ||--o{ CARDIO_SESSIONS : "contiene"
+    CATEGORY_HEALTH ||--o{ HEALTH_SESSIONS : "contiene"
+    CATEGORY_HEALTH ||--o{ WEARABLE_DAILY : "contiene"
+    CATEGORY_HEALTH ||--o{ WEARABLE_SLEEP : "contiene"
+    CATEGORY_HEALTH ||--o{ WEARABLE_CONNECTIONS : "contiene"
+    CATEGORY_ROUTINES ||--o{ USER_ROUTINES : "contiene"
+    CATEGORY_EXERCISE_META ||--o{ EXERCISE_FAVORITES : "contiene"
+    CATEGORY_EXERCISE_META ||--o{ EXERCISE_GOALS : "contiene"
+    CATEGORY_EXERCISE_META ||--o{ EXERCISE_NOTES : "contiene"
+    CATEGORY_EXERCISE_META ||--o{ EXERCISE_PROGRESSION : "contiene"
+    CATEGORY_EXERCISE_META ||--o{ PROGRESSION_LOG : "contiene"
+    CATEGORY_ANALYSIS ||--o{ LIFT_ANALYSES : "contiene"
+    CATEGORY_DEVICES ||--o{ PUSH_TOKENS : "contiene"
+
+    %% Export Order (EXPORT_TABLE_ORDER)
+    EXPORT_ORDER {
+        string order[] "profiles,body_measurements,workouts,workout_sets,personal_records,exercises,exercise_muscles,exercise_favorites,exercise_goals,exercise_notes,exercise_progression,progression_log,user_routines,cardio_sessions,health_sessions,lift_analyses,wearable_connections,wearable_daily,wearable_sleep,push_tokens"
+    }

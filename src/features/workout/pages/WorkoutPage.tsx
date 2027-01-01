@@ -15,7 +15,7 @@ import { useSettingsStore } from '@shared/stores/settingsStore';
 import { useWeight } from '@shared/hooks/useWeight';
 import { formatWeightInput } from '@shared/lib/weight';
 import { toLocalDateKey } from '@shared/lib/dateKeys';
-import { calcular1RM } from '@shared/lib/brzycki';
+import { calcular1RM, es1RMFiable } from '@shared/lib/brzycki';
 import { loadStepFromSettings } from '@shared/hooks/useLoadStep';
 import { useRoutineStore } from '@features/routine/stores/routineStore';
 import { useRestTimerStore } from '@features/workout/stores/restTimerStore';
@@ -75,6 +75,7 @@ import {
 } from '@features/workout/components/WorkoutSavedCard';
 import type { ExerciseNote, PersonalRecord } from '@shared/lib/types';
 import { isSetRowIntended, selectSetsForSave } from '@features/workout/lib/setValidation';
+import { normalizeExerciseName } from '@shared/lib/progressionCycle';
 import { toast } from 'sonner';
 import { impact, notificationHaptic, ImpactStyle, NotificationType } from '@shared/lib/haptics';
 import { celebrate } from '@shared/lib/celebration';
@@ -211,16 +212,6 @@ export function WorkoutPage() {
     if (!saveDialog) return;
     return registerBackAction('workout-save-dialog', () => setSaveDialog(null));
   }, [saveDialog]);
-
-  // Auto-añadir nueva serie al completar la última (hereda peso/reps, autofilled=true)
-  useEffect(() => {
-    if (sets.length === 0) return;
-    const last = sets[sets.length - 1];
-    if (last.completed && last.autofilled === false) {
-      // Solo si la última serie se acaba de completar y no es ya una heredada
-      addSet();
-    }
-  }, [sets, addSet]);
 
   const { data: exercises = [] } = useQuery({
     queryKey: ['exercises', user?.id],
@@ -423,6 +414,33 @@ export function WorkoutPage() {
     [dateLocale],
   );
 
+  /**
+   * Series que el plan tiene previstas para el ejercicio activo, o `null` si no
+   * las hay (entreno libre). Es lo que evita abrir una fila vacía de más al
+   * confirmar la última: en entreno libre no se sabe cuántas tocan y se sigue
+   * añadiendo una al confirmar.
+   */
+  const planSeriesPrevistas = useMemo(() => {
+    const nombre = (selectedExercise?.name || customExerciseName).trim();
+    if (!nombre) return null;
+    const normalizado = normalizeExerciseName(nombre);
+    const previsto = todayRoutine?.exercises.find(
+      (ex) => normalizeExerciseName(ex.name) === normalizado,
+    );
+    return previsto?.sets && previsto.sets > 0 ? previsto.sets : null;
+  }, [selectedExercise, customExerciseName, todayRoutine]);
+
+  // Serie siguiente al confirmar: aparece sola, hereda peso y reps
+  // (`autofilled=true`), y no se abre si el plan ya tiene cubiertas sus series.
+  useEffect(() => {
+    if (sets.length === 0) return;
+    const last = sets[sets.length - 1];
+    if (!last.completed || last.autofilled === false) return;
+    const hechas = sets.filter((s) => s.completed).length;
+    if (planSeriesPrevistas != null && hechas >= planSeriesPrevistas) return;
+    addSet();
+  }, [sets, addSet, planSeriesPrevistas]);
+
   // Filas que el usuario ha escrito de verdad y que se pueden guardar. Los
   // contadores de la pantalla salen de aquí y no del array crudo: una fila a
   // medias no suma, y una mal escrita vuelve en `errors` para pintarla en rojo
@@ -455,6 +473,32 @@ export function WorkoutPage() {
     }
     return best;
   }, [setSelection, sets]);
+
+  /**
+   * 1RM de referencia para estimar las reps del peso que se está anotando.
+   *
+   * Sale de las series ya hechas de este ejercicio (solo las fiables: por
+   * encima de ~12 reps la fórmula habla de resistencia, no de fuerza) y, si aún
+   * no hay ninguna, de la recomendación del motor o del récord guardado. Sin
+   * ninguna de las tres la pantalla lo dice en vez de inventar un número.
+   */
+  const repReference1RM = useMemo(() => {
+    let best: number | null = null;
+    for (const s of setSelection.selected) {
+      if (sets[s.index]?.isWarmup) continue;
+      if (s.reps == null || s.weightKg <= 0 || !es1RMFiable(s.reps)) continue;
+      const e1rm = calcular1RM(s.weightKg, s.reps);
+      if (best === null || e1rm > best) best = e1rm;
+    }
+    if (best !== null) return best;
+
+    const advice = exerciseAdvice?.suggestion;
+    if (advice && advice.baseWeight > 0 && es1RMFiable(advice.baseReps)) {
+      return calcular1RM(advice.baseWeight, advice.baseReps);
+    }
+    if (currentPR && currentPR.one_rm != null && currentPR.one_rm > 0) return currentPR.one_rm;
+    return null;
+  }, [setSelection, sets, exerciseAdvice, currentPR]);
 
   const checkIsNewPR = useCallback(
     (weight: string, reps: string): boolean => {
@@ -1033,7 +1077,7 @@ export function WorkoutPage() {
                     <button
                       type="button"
                       onClick={() => abrirContexto(true)}
-                      className="flex min-h-11 w-full items-center justify-between gap-2 rounded-sm bg-surface-2 px-3 text-left active:bg-hover"
+                      className="flex min-h-11 w-full items-center justify-between gap-2 glass-2 rounded-sm px-3 text-left"
                     >
                       <span className="label-caps text-fg-muted">
                         {exerciseAdvice
@@ -1076,7 +1120,7 @@ export function WorkoutPage() {
             )}
 
             {isBodyweightExercise && (
-              <div className="mb-2 px-3 py-2 rounded-md bg-surface-2 text-xs text-fg-muted">
+              <div className="mb-2 px-3 py-2 glass-2 rounded-md text-xs text-fg-muted">
                 {currentBodyWeight != null
                   ? t('workout.bodyweight_hint', {
                       weight: `${convert(currentBodyWeight).toFixed(1)} ${weightUnit}`,
@@ -1107,6 +1151,9 @@ export function WorkoutPage() {
                 focusSet={focusSet}
                 userId={user?.id ?? ''}
                 exerciseId={activeExerciseId ?? ''}
+                loadType={platesLoadType}
+                reference1RM={repReference1RM}
+                bodyweightKg={currentBodyWeight}
                 bilboEnabled={isBilboActive(activeExerciseId)}
                 onBilboToggle={(enabled) =>
                   setBilboEnabled((prev) => ({ ...prev, [activeExerciseId!]: enabled }))
@@ -1120,13 +1167,13 @@ export function WorkoutPage() {
                 <button
                   type="button"
                   onClick={() => setShowPlates(true)}
-                  className="label-caps flex min-h-11 items-center gap-2 rounded-sm bg-surface-2 px-3 text-fg-muted transition-colors active:bg-hover"
+                  className="label-caps flex min-h-11 items-center gap-2 glass-2 px-3 text-fg-muted transition-colors active:bg-hover"
                 >
                   <Calculator className="h-4 w-4 text-accent" />
                   {t('workout.plates_calc_short')}
                 </button>
                 {bestEstimate && (
-                  <span className="label-caps flex min-h-11 items-center gap-2 rounded-sm bg-surface-2 px-3 text-fg-muted">
+                  <span className="label-caps flex min-h-11 items-center gap-2 glass-2 px-3 text-fg-muted">
                     <Trophy className="h-4 w-4 text-accent" aria-hidden="true" />
                     {t('workout.e1rm')} {convert(bestEstimate.e1rm).toFixed(1)} {weightUnit}
                   </span>

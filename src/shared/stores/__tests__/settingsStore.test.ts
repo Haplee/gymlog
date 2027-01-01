@@ -204,8 +204,8 @@ describe('settingsStore: tema y persistencia', () => {
     expect(document.documentElement.style.getPropertyValue('--interactive-primary')).toBe(
       '#05628a',
     );
-    expect(meta.getAttribute('content')).toBe('#e9ebe8');
-    expect(document.body.style.backgroundColor).toBe('rgb(233, 235, 232)');
+    expect(meta.getAttribute('content')).toBe('#f4f5f7');
+    expect(document.body.style.backgroundColor).toBe('rgb(244, 245, 247)');
   });
 
   it('sincroniza el tema del sistema y responde a cambios posteriores', async () => {
@@ -224,9 +224,9 @@ describe('settingsStore: tema y persistencia', () => {
 
     useSettingsStore.getState().applyTheme();
 
-    await vi.waitFor(() => expect(mocks.syncNativeTheme).toHaveBeenCalledWith('dark', '#0a0a0b'));
+    await vi.waitFor(() => expect(mocks.syncNativeTheme).toHaveBeenCalledWith('dark', '#09090b'));
     await vi.waitFor(() => expect(mocks.setStyle).toHaveBeenCalledWith({ style: 'DARK' }));
-    expect(mocks.setBackgroundColor).toHaveBeenCalledWith({ color: '#0a0a0b' });
+    expect(mocks.setBackgroundColor).toHaveBeenCalledWith({ color: '#09090b' });
   });
 
   it('cambia el idioma mediante el módulo de traducción', async () => {

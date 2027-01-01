@@ -1,21 +1,19 @@
 package com.franvi.gymlog.wear.ui
 
 import android.os.SystemClock
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -26,224 +24,154 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.wear.compose.foundation.lazy.AutoCenteringParams
+import androidx.wear.compose.foundation.lazy.ScalingLazyColumn
+import androidx.wear.compose.foundation.lazy.rememberScalingLazyListState
 import androidx.wear.compose.material.Chip
 import androidx.wear.compose.material.ChipDefaults
-import androidx.wear.compose.material.CurvedText
-import androidx.wear.compose.material.ScalingLazyColumn
-import androidx.wear.compose.material.ScalingLazyListScope
-import androidx.wear.compose.material.ScalingLazyListState
 import androidx.wear.compose.material.Scaffold
 import androidx.wear.compose.material.TimeText
 import androidx.wear.compose.material.Vignette
-import com.franvi.gymlog.wear.ui.theme.Theme
+import androidx.wear.compose.material.VignettePosition
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
-import java.util.concurrent.TimeUnit
+import java.util.Locale
+
+private val WearAccent = Color(0xFFFACC15)
+private val WearSurface = Color(0xFF1E1E1E)
+private val WearDarkInk = Color(0xFF0A0A0A)
+
+internal fun formatTime(millis: Long): String {
+    val totalSeconds = (millis / 1000L).coerceAtLeast(0L)
+    val minutes = totalSeconds / 60L
+    val seconds = totalSeconds % 60L
+    val tenths = ((millis % 1000L) / 100L).coerceAtLeast(0L)
+    return String.format(Locale.US, "%02d:%02d.%d", minutes, seconds, tenths)
+}
 
 @Composable
 fun StopwatchScreen(
     onNavigateToRestTimer: () -> Unit,
     onNavigateToSettings: () -> Unit
 ) {
-    var elapsedMillis by remember { mutableStateOf(0L) }
+    var elapsedMillis by remember { mutableLongStateOf(0L) }
     var isRunning by remember { mutableStateOf(false) }
-    var laps by remember { mutableStateOf<MutableList<Long>>(mutableListOf()) }
-    var lastLapTime by remember { mutableStateOf(0L) }
-    val scalingLazyListState = rememberScalingLazyListState()
+    val laps = remember { mutableStateListOf<Long>() }
+    var lastLapTime by remember { mutableLongStateOf(0L) }
+    val listState = rememberScalingLazyListState()
 
-    // Timer logic
-    androidx.compose.runtime.LaunchedEffect(isRunning) {
-        if (isRunning) {
-            while (isRunning) {
-                delay(50)
-                elapsedMillis = SystemClock.uptimeMillis() - lastLapTime + laps.sum()
-            }
+    LaunchedEffect(isRunning) {
+        while (isRunning) {
+            delay(50L)
+            elapsedMillis = (SystemClock.uptimeMillis() - lastLapTime) + laps.sum()
         }
     }
-
-    val formattedTime = formatTime(elapsedMillis)
 
     Scaffold(
         timeText = { TimeText() },
-        vignette = { Vignette(vignettePosition = 0.0f) },
-        positionIndicator = { }
-    ) { padding ->
+        vignette = { Vignette(vignettePosition = VignettePosition.TopAndBottom) }
+    ) {
         ScalingLazyColumn(
-            modifier = androidx.compose.ui.Modifier.fillMaxSize(),
-            autoCentering = ScalingLazyColumn.AutoCenteringParams(itemIndex = 1),
-            state = scalingLazyListState
+            modifier = Modifier.fillMaxSize(),
+            state = listState,
+            autoCentering = AutoCenteringParams(itemIndex = 0),
+            horizontalAlignment = Alignment.CenterHorizontally
         ) {
             item {
-                Column(
-                    modifier = androidx.compose.ui.Modifier.fillMaxWidth(),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.Center
-                ) {
-                    Text(
-                        text = formattedTime,
-                        fontSize = 48.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = androidx.compose.ui.graphics.Color(0xFFFACC15),
-                        textAlign = TextAlign.Center
-                    )
-                    androidx.compose.foundation.layout.Spacer(modifier = androidx.compose.ui.Modifier.padding(16.dp))
-                    
-                    // Action buttons row
-                    androidx.compose.foundation.layout.Row(
-                        modifier = androidx.compose.ui.Modifier.fillMaxWidth(),
-                        horizontalArrangement = androidx.compose.foundation.layout.Arrangement.SpaceEvenly
-                    ) {
-                        if (!isRunning && laps.isEmpty()) {
-                            // Start button
-                            Chip(
-                                onClick = { 
-                                    lastLapTime = SystemClock.uptimeMillis()
-                                    isRunning = true 
-                                },
-                                colors = ChipDefaults.primaryColors(
-                                    containerColor = androidx.compose.ui.graphics.Color(0xFFFACC15),
-                                    contentColor = androidx.compose.ui.graphics.Color(0xFF0A0A0A)
-                                )
-                            ) {
-                                Text("INICIAR", fontWeight = FontWeight.Bold, fontSize = 14.sp)
-                            }
-                        } else if (isRunning) {
-                            // Lap button
-                            Chip(
-                                onClick = { 
-                                    val now = SystemClock.uptimeMillis()
-                                    val lapTime = now - lastLapTime
-                                    laps.add(lapTime)
-                                    lastLapTime = now
-                                },
-                                colors = ChipDefaults.secondaryColors(
-                                    containerColor = androidx.compose.ui.graphics.Color(0xFF1E1E1E),
-                                    contentColor = androidx.compose.ui.graphics.Color(0xFFFACC15)
-                                )
-                            ) {
-                                Text("VUELTA", fontWeight = FontWeight.Bold, fontSize = 12.sp)
-                            }
-                            
-                            // Pause button
-                            Chip(
-                                onClick = { isRunning = false },
-                                colors = ChipDefaults.primaryColors(
-                                    containerColor = androidx.compose.ui.graphics.Color(0xFFEF4444),
-                                    contentColor = androidx.compose.ui.graphics.Color.White
-                                )
-                            ) {
-                                Text("PAUSAR", fontWeight = FontWeight.Bold, fontSize = 12.sp)
-                            }
-                        } else {
-                            // Resume button
-                            Chip(
-                                onClick = { 
-                                    lastLapTime = SystemClock.uptimeMillis()
-                                    isRunning = true 
-                                },
-                                colors = ChipDefaults.primaryColors(
-                                    containerColor = androidx.compose.ui.graphics.Color(0xFFFACC15),
-                                    contentColor = androidx.compose.ui.graphics.Color(0xFF0A0A0A)
-                                )
-                            ) {
-                                Text("REANUDAR", fontWeight = FontWeight.Bold, fontSize = 12.sp)
-                            }
-                            
-                            // Reset button
-                            Chip(
-                                onClick = { 
-                                    isRunning = false
-                                    elapsedMillis = 0
-                                    laps.clear()
-                                    lastLapTime = 0
-                                },
-                                colors = ChipDefaults.secondaryColors(
-                                    containerColor = androidx.compose.ui.graphics.Color(0xFF1E1E1E),
-                                    contentColor = androidx.compose.ui.graphics.Color.White
-                                )
-                            ) {
-                                Text("REINICIAR", fontWeight = FontWeight.Bold, fontSize = 12.sp)
-                            }
-                        }
-                    }
-                }
+                Text(
+                    text = formatTime(elapsedMillis),
+                    fontSize = 32.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = WearAccent,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.padding(top = 12.dp, bottom = 8.dp)
+                )
             }
-            
-            // Laps list
-            if (laps.isNotEmpty()) {
-                item {
-                    Text(
-                        text = "VUELTAS",
-                        fontSize = 14.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = androidx.compose.ui.graphics.Color(0xFFFACC15),
-                        modifier = androidx.compose.ui.Modifier
-                            .fillMaxWidth()
-                            .padding(16.dp)
-                    )
-                }
-                laps.forEachIndexed { index, lapTime ->
-                    item {
-                        androidx.compose.foundation.layout.Row(
-                            modifier = androidx.compose.ui.Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 16.dp, vertical = 4.dp),
-                            horizontalArrangement = androidx.compose.foundation.layout.Arrangement.SpaceBetween
-                        ) {
-                            Text(
-                                text = "Vuelta ${index + 1}",
-                                fontSize = 14.sp,
-                                color = androidx.compose.ui.graphics.Color.White
-                            )
-                            Text(
-                                text = formatTime(lapTime),
-                                fontSize = 14.sp,
-                                fontWeight = FontWeight.Medium,
-                                color = androidx.compose.ui.graphics.Color(0xFFFACC15)
-                            )
-                        }
-                    }
-                }
-            }
-            
-            // Navigation chips at bottom
+
             item {
-                androidx.compose.foundation.layout.Row(
-                    modifier = androidx.compose.ui.Modifier.fillMaxWidth().padding(16.dp),
-                    horizontalArrangement = androidx.compose.foundation.layout.Arrangement.SpaceEvenly
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally)
                 ) {
-                    Chip(
-                        onClick = onNavigateToRestTimer,
-                        colors = ChipDefaults.secondaryColors(
-                            containerColor = androidx.compose.ui.graphics.Color(0xFF1E1E1E),
-                            contentColor = androidx.compose.ui.graphics.Color.White
+                    if (!isRunning) {
+                        Chip(
+                            onClick = {
+                                lastLapTime = SystemClock.uptimeMillis() - (elapsedMillis - laps.sum())
+                                isRunning = true
+                            },
+                            label = { Text(if (elapsedMillis == 0L) "Iniciar" else "Seguir", fontSize = 12.sp, fontWeight = FontWeight.Bold) },
+                            colors = ChipDefaults.primaryChipColors(
+                                backgroundColor = WearAccent,
+                                contentColor = WearDarkInk
+                            )
                         )
-                    ) {
-                        Text("DESCANSO", fontSize = 12.sp)
-                    }
-                    Chip(
-                        onClick = onNavigateToSettings,
-                        colors = ChipDefaults.secondaryColors(
-                            containerColor = androidx.compose.ui.graphics.Color(0xFF1E1E1E),
-                            contentColor = androidx.compose.ui.graphics.Color.White
+                    } else {
+                        Chip(
+                            onClick = {
+                                val now = SystemClock.uptimeMillis()
+                                laps.add(now - lastLapTime)
+                                lastLapTime = now
+                            },
+                            label = { Text("Vuelta", fontSize = 12.sp) },
+                            colors = ChipDefaults.secondaryChipColors(
+                                backgroundColor = WearSurface,
+                                contentColor = Color.White
+                            )
                         )
-                    ) {
-                        Text("AJUSTES", fontSize = 12.sp)
+                        Chip(
+                            onClick = { isRunning = false },
+                            label = { Text("Pausa", fontSize = 12.sp) },
+                            colors = ChipDefaults.primaryChipColors(
+                                backgroundColor = WearAccent,
+                                contentColor = WearDarkInk
+                            )
+                        )
                     }
                 }
+            }
+
+            if (!isRunning && elapsedMillis > 0L) {
+                item {
+                    Chip(
+                        onClick = {
+                            elapsedMillis = 0L
+                            lastLapTime = 0L
+                            laps.clear()
+                        },
+                        label = { Text("Reiniciar", fontSize = 12.sp) },
+                        colors = ChipDefaults.secondaryChipColors(
+                            backgroundColor = WearSurface,
+                            contentColor = Color.White
+                        ),
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 2.dp)
+                    )
+                }
+            }
+
+            item { Spacer(Modifier.height(4.dp)) }
+
+            item {
+                Chip(
+                    onClick = onNavigateToRestTimer,
+                    label = { Text("Temporizador", fontSize = 13.sp) },
+                    colors = ChipDefaults.secondaryChipColors(
+                        backgroundColor = WearSurface,
+                        contentColor = Color.White
+                    ),
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp)
+                )
+            }
+
+            item {
+                Chip(
+                    onClick = onNavigateToSettings,
+                    label = { Text("Ajustes", fontSize = 13.sp) },
+                    colors = ChipDefaults.secondaryChipColors(
+                        backgroundColor = WearSurface,
+                        contentColor = Color.White
+                    ),
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp)
+                )
             }
         }
-    }
-}
-
-fun formatTime(millis: Long): String {
-    val hours = java.util.concurrent.TimeUnit.MILLISECONDS.toHours(millis)
-    val minutes = java.util.concurrent.TimeUnit.MILLISECONDS.toMinutes(millis) % 60
-    val seconds = java.util.concurrent.TimeUnit.MILLISECONDS.toSeconds(millis) % 60
-    val centis = (millis % 1000) / 10
-    return if (hours > 0) {
-        "%02d:%02d:%02d.%02d".format(hours, minutes, seconds, centis)
-    } else {
-        "%02d:%02d.%02d".format(minutes, seconds, centis)
     }
 }

@@ -1,0 +1,24 @@
+sequenceDiagram
+    actor U as Usuario
+    participant PC as PrivacyCenterPage
+    participant FS as fetchAccountSnapshot
+    participant DB as Supabase (PostgreSQL)
+    participant BE as buildAccountExport
+    participant DL as Descarga navegador
+
+    U->>PC: Click "Exportar JSON completo"
+    PC->>PC: setExporting('json')
+    PC->>FS: fetchAccountSnapshot(userId)
+    FS->>DB: SELECT * FROM cada tabla (EXPORT_TABLE_ORDER) WHERE user_id = auth.uid()
+    DB-->>FS: Filas por tabla (Record<string, unknown[]>)
+    FS-->>PC: AccountSnapshot { tables, errors, avatarUrl }
+    PC->>BE: buildAccountExport({ exportedAt, user, snapshot })
+    BE->>BE: Redactar push_tokens (token to null, token_redacted: true)
+    BE->>BE: Ordenar secciones (EXPORT_TABLE_ORDER)
+    BE->>BE: Anadir metadatos (schema, version, counts, notes)
+    BE->>BE: JSON.stringify(payload, null, 2)
+    BE-->>PC: String JSON formateado
+    PC->>DL: saveTextFile(json, exportFileName(now))
+    DL-->>U: gymlog-datos-YYYY-MM-DD.json
+    PC->>PC: setExporting(null)
+    PC->>U: Toast "Copia descargada"

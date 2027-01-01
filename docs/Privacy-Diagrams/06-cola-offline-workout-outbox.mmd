@@ -1,0 +1,33 @@
+flowchart LR
+    subgraph APP["App (Online/Offline)"]
+        STORE["workoutStore\nZustand"]
+        OUTBOX["workoutOutbox\nIndexedDB + Zustand"]
+    end
+    
+    subgraph SYNC["Sincronizacion Automatica"]
+        TRIGGERS{"Triggers"}
+        FLUSH["flushWorkoutOutbox"]
+        DRAIN["drainOutbox"]
+        RPC["save_workout_with_sets\nRPC Supabase"]
+    end
+    
+    subgraph SERVER["Supabase"]
+        DB[("PostgreSQL")]
+        QUEUE["workout_events\nLog incremental"]
+    end
+
+    STORE -->|saveWorkout| OUTBOX
+    OUTBOX -->|Queue| IDB[("idb: gymlog-outbox")]
+    
+    TRIGGERS -->|Arranque app| FLUSH
+    TRIGGERS -->|Evento online| FLUSH
+    TRIGGERS -->|visibilitychange visible| FLUSH
+    TRIGGERS -->|Cada 5 min si online| FLUSH
+    
+    FLUSH --> DRAIN
+    DRAIN -->|Leer pendientes| IDB
+    DRAIN -->|POST rpc| RPC
+    RPC -->|INSERT + workout_events| DB
+    DB -->|OK| DRAIN
+    DRAIN -->|Borrar de cola| IDB
+    DRAIN -->|invalidar queries| CACHE["React Query Cache"]

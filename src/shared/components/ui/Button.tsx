@@ -1,5 +1,6 @@
 import type { ButtonHTMLAttributes, ReactNode } from 'react';
-import { memo } from 'react';
+import { isValidElement, memo } from 'react';
+import { Button as AstryxButton } from '@astryxdesign/core/Button';
 
 type Variant = 'primary' | 'secondary' | 'ghost' | 'danger' | 'icon';
 type Size = 'sm' | 'md' | 'lg';
@@ -11,6 +12,14 @@ interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   children?: ReactNode;
 }
 
+const astryxVariantMap: Record<Variant, 'primary' | 'secondary' | 'ghost' | 'destructive'> = {
+  primary: 'primary',
+  secondary: 'secondary',
+  ghost: 'ghost',
+  danger: 'destructive',
+  icon: 'ghost',
+};
+
 const variantStyles: Record<Variant, string> = {
   primary: 'bg-accent text-accent-fg font-semibold shadow-btn-accent active:scale-[0.97]',
   secondary: 'bg-surface-2 text-fg active:scale-[0.97]',
@@ -19,13 +28,41 @@ const variantStyles: Record<Variant, string> = {
   icon: 'bg-transparent text-fg-subtle hover:bg-hover aspect-square',
 };
 
-// El kit FitBody usa botones completamente redondeados (pill) en todas las
-// pantallas; el icon-button se queda circular por la misma regla.
 const sizeStyles: Record<Size, string> = {
   sm: 'h-9 px-4 text-sm rounded-pill',
   md: 'h-11 px-6 text-base rounded-pill',
   lg: 'h-12 px-7 text-base rounded-pill',
 };
+
+function getNodeText(node: ReactNode): string {
+  if (typeof node === 'string' || typeof node === 'number') return String(node);
+  if (Array.isArray(node)) {
+    return node.map(getNodeText).filter(Boolean).join(' ');
+  }
+  if (isValidElement<{ children?: ReactNode; alt?: string; 'aria-label'?: string }>(node)) {
+    const childText = getNodeText(node.props.children);
+    if (childText) return childText;
+    if (typeof node.props.alt === 'string' && node.props.alt) return node.props.alt;
+    if (typeof node.props['aria-label'] === 'string' && node.props['aria-label']) {
+      return node.props['aria-label'];
+    }
+  }
+  return '';
+}
+
+/**
+ * Astryx usa `label` como nombre accesible cuando children es un nodo React.
+ * Para children compuestos extraemos su texto visible en vez de inventar
+ * «Action»; si no hay texto, dejamos el nombre vacío en lugar de falsearlo.
+ */
+function resolveButtonLabel(children: ReactNode, ariaLabel: string | undefined): string {
+  if (ariaLabel !== undefined) return ariaLabel;
+  if (typeof children === 'string' || typeof children === 'number') return String(children);
+  if (children != null) {
+    return getNodeText(children).replace(/\s+/g, ' ').trim();
+  }
+  return 'Action';
+}
 
 const ButtonComponent = ({
   variant = 'primary',
@@ -34,13 +71,22 @@ const ButtonComponent = ({
   disabled,
   children,
   className = '',
+  type = 'button',
+  'aria-label': ariaLabel,
   ...props
 }: ButtonProps) => {
   const isDisabled = disabled || loading;
+  const label = resolveButtonLabel(children, ariaLabel);
 
   return (
-    <button
-      disabled={isDisabled}
+    <AstryxButton
+      type={type}
+      label={label}
+      variant={astryxVariantMap[variant]}
+      size={size}
+      isLoading={loading}
+      isDisabled={isDisabled}
+      isIconOnly={variant === 'icon'}
       className={[
         'inline-flex items-center justify-center gap-2 cursor-pointer font-medium',
         'transition-all duration-100',
@@ -52,36 +98,9 @@ const ButtonComponent = ({
       ].join(' ')}
       {...props}
     >
-      {loading ? (
-        <>
-          <Spinner size={size} />
-          {children}
-        </>
-      ) : (
-        children
-      )}
-    </button>
+      {children}
+    </AstryxButton>
   );
 };
 
 export const Button = memo(ButtonComponent);
-
-function Spinner({ size }: { size: Size }) {
-  const dim = size === 'sm' ? 'w-3 h-3' : size === 'lg' ? 'w-5 h-5' : 'w-4 h-4';
-  return (
-    <svg
-      className={`${dim} animate-spin`}
-      xmlns="http://www.w3.org/2000/svg"
-      fill="none"
-      viewBox="0 0 24 24"
-      aria-hidden="true"
-    >
-      <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
-      <path
-        className="opacity-75"
-        fill="currentColor"
-        d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"
-      />
-    </svg>
-  );
-}

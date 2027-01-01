@@ -166,7 +166,13 @@ export const useRestTimerStore = create<RestTimerState>()(
         // La notificación nativa ya no hace falta: la app está en foreground y
         // suena la alarma in-app.
         void cancelTimerNotification();
-        startAlarm({ sound: useSettingsStore.getState().sound });
+        startAlarm({
+          sound: useSettingsStore.getState().sound,
+          // Si nadie la para, la alarma se apaga sola: hay que retirar también
+          // el aviso a pantalla entera, que si no se queda esperando un toque
+          // sobre algo que ya no suena.
+          onAutoStop: () => set({ alarmRinging: false }),
+        });
       },
       dismissAlarm: () => {
         stopAlarm();

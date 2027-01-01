@@ -4,10 +4,19 @@ import { useQuery } from '@tanstack/react-query';
 import { m } from 'framer-motion';
 import { tapSet, completeSet, startTimer } from '@shared/lib/haptics';
 import { formatWeightInput } from '@shared/lib/weight';
-import { Check, ChevronDown, Dumbbell, IconDumbbell, Flame, Flash } from '@shared/components/icons';
+import {
+  Check,
+  ChevronDown,
+  Dumbbell,
+  IconDumbbell,
+  Flame,
+  Flash,
+  Edit,
+} from '@shared/components/icons';
 import { InputNumber } from '@shared/components/ui/InputNumber';
 import { fetchLastExerciseSets } from '@shared/api/queries';
 import { WorkTimer } from '@features/workout/components/WorkTimer';
+import { estimateRepsForWeight } from '@features/workout/lib/repEstimator';
 import type { SetData, SetType } from '@shared/lib/types';
 import { BilboIconBadge } from '@shared/components/BilboBadge';
 
@@ -71,7 +80,6 @@ const SetRow = memo(function SetRow({ set: s, index: i, ctx }: SetRowProps) {
   const rowError = ctx.setErrors[i];
   const modo: 'reps' | 'time' = Number(s.durationSeconds) > 0 && !s.reps ? 'time' : 'reps';
   const currentRPE = s.rpe ? Number(s.rpe) : null;
-  const isNextSet = ctx.pickedIndex !== null && ctx.pickedIndex === i;
 
   // Flash persistente al completar/descompletar (ref para evitar flasheo al montar)
   const prevCompletedRef = useRef(s.completed);
@@ -159,17 +167,17 @@ const SetRow = memo(function SetRow({ set: s, index: i, ctx }: SetRowProps) {
       aria-label={s.isWarmup ? ctx.t('workout.set_as_work') : ctx.t('workout.set_as_warmup')}
       aria-pressed={s.isWarmup}
       className={[
-        'flex min-h-[36px] min-w-[36px] items-center justify-center rounded-md flex-shrink-0',
+        'flex min-h-[44px] min-w-[44px] items-center justify-center gap-1 rounded-md flex-shrink-0',
         'transition-transform active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed',
         s.isWarmup
           ? 'bg-warning/20 text-warning border border-warning/30'
           : 'bg-surface-2 text-fg-subtle hover:bg-surface-3',
-        s.completed ? 'opacity-50 cursor-not-allowed' : '',
       ].join(' ')}
-      disabled={s.completed}
     >
       <Flame className="h-3.5 w-3.5" aria-hidden="true" />
-      <span className="label-caps ml-1 text-[9px] font-bold">{s.isWarmup ? 'W' : ''}</span>
+      <span className="label-caps text-[10px] font-bold">
+        {s.isWarmup ? 'CAL' : ctx.t('workout.warmup_short')}
+      </span>
     </button>
   ) : null;
 
@@ -184,39 +192,55 @@ const SetRow = memo(function SetRow({ set: s, index: i, ctx }: SetRowProps) {
     <span className="label-caps rounded-sm bg-accent px-2 py-0.5 text-accent-fg">PR</span>
   ) : null;
 
-  // Estilo base para filas de calentamiento: opacidad reducida + fondo distinto
-  const warmupRowClass = isWarmup
-    ? 'opacity-60 bg-warning/5 border-warning/20'
-    : 'bg-surface border border-line';
+  /** ± del campo: misma escalera que el stepper del teclado, en 44 px. */
+  const stepper = (field: 'weight' | 'reps', delta: number, step: number) => {
+    const raw = field === 'weight' ? s.weight : s.reps;
+    const current = raw === '' ? 0 : parseFloat(raw);
+    if (Number.isNaN(current)) return;
+    const next = Math.max(0, current + delta * step);
+    const text = field === 'weight' ? String(next) : String(Math.round(next));
+    if (field === 'weight') handleWeightChange(text);
+    else handleRepsChange(text);
+    if (rowError) ctx.onClearError(i);
+  };
 
   return (
     <m.div
       key={s.id ?? `row-${i}`}
       initial={{ opacity: 0, y: 12, scale: 0.98 }}
       animate={{ opacity: 1, y: 0, scale: 1 }}
-      transition={{ type: 'spring', stiffness: 300, damping: 25, delay: 0.03 * i }}
-      className={`flex flex-col w-full gap-1.5 px-3 py-2 rounded-lg transition-colors ${
-        rowError ? 'bg-error/5 border border-error/20' : warmupRowClass
-      } ${isNextSet ? 'ring-2 ring-accent/50 bg-accent/5' : ''} ${flash === 'success' ? 'ring-2 ring-success/50 bg-success/5' : flash === 'warning' ? 'ring-2 ring-warning/50 bg-warning/5' : ''}`}
+      transition={{ type: 'spring', stiffness: 300, damping: 25 }}
+      className={`flex flex-col w-full gap-2 px-3 py-3 rounded-lg transition-colors ${
+        rowError ? 'bg-error/5 border border-error/20' : 'bg-surface border border-line'
+      } ${flash === 'success' ? 'ring-2 ring-success/40' : flash === 'warning' ? 'ring-2 ring-warning/40' : ''}`}
       data-index={i}
       data-completed={s.completed}
-      data-next-set={isNextSet}
       data-testid={`set-row-${i}`}
     >
-      {/* FILA PRINCIPAL: Nº | PESO | REPS/TIEMPO | BADGES | ✓ */}
-      <div className="flex w-full items-center gap-2 min-h-[48px]">
-        {/* Nº Serie */}
-        <button
-          type="button"
-          onClick={() => ctx.onSelect(i)}
-          aria-label={`${ctx.t('workout.edit_set')} ${i + 1}`}
-          className="flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-md text-center text-fg-subtle tabular-nums font-mono text-sm transition-colors hover:bg-surface-2 active:bg-hover"
-        >
-          {i + 1}
-        </button>
+      {/* Nº de serie + badges + acciones secundarias agrupadas a la derecha */}
+      <div className="flex items-center justify-between gap-2">
+        <span className="label-caps text-fg-subtle">{ctx.t('workout.set_n', { n: i + 1 })}</span>
+        <div className="flex items-center gap-1.5">
+          {warmupBadge}
+          {setTypeBadge}
+          {prBadge}
+          {(s.setType === 'bilbo' || s.blockType === 'bilbo') && <BilboIconBadge />}
+          <button
+            type="button"
+            onClick={() => ctx.removeSet(i)}
+            aria-label={ctx.t('workout.session_remove_set', { n: i + 1 })}
+            className="flex min-h-11 min-w-11 items-center justify-center rounded-md text-fg-subtle hover:text-error active:bg-error/10"
+          >
+            ×
+          </button>
+        </div>
+      </div>
 
+      {/* FILA PRINCIPAL: PESO | REPS/TIEMPO | ✓ */}
+      <div className="grid w-full grid-cols-[1fr_1fr_auto] items-end gap-2">
         {/* PESO */}
-        <div className="flex-1 min-w-0">
+        <div className="min-w-0">
+          <span className="label-caps mb-1 block text-fg-subtle">{ctx.weightUnit}</span>
           <InputNumber
             variant="compact"
             label={`${ctx.weightUnit} ${i + 1}`}
@@ -227,15 +251,17 @@ const SetRow = memo(function SetRow({ set: s, index: i, ctx }: SetRowProps) {
             min={0}
             max={500}
             decimals={1}
-            disabled={s.completed}
             error={!!rowError}
             widthClass="w-full"
-            placeholder={ctx.weightUnit}
+            placeholder="0"
           />
         </div>
 
         {/* REPS / TIEMPO */}
-        <div className="flex-1 min-w-0">
+        <div className="min-w-0">
+          <span className="label-caps mb-1 block text-fg-subtle">
+            {modo === 'time' ? ctx.t('workout.seconds') : ctx.t('workout.reps')}
+          </span>
           {modo === 'time' ? (
             <InputNumber
               variant="compact"
@@ -247,10 +273,15 @@ const SetRow = memo(function SetRow({ set: s, index: i, ctx }: SetRowProps) {
               min={0}
               max={3600}
               decimals={0}
-              disabled={s.completed}
               error={!!rowError}
               widthClass="w-full"
-              placeholder={ctx.t('workout.seconds_short')}
+              placeholder="0"
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') {
+                  e.preventDefault();
+                  handleComplete();
+                }
+              }}
             />
           ) : (
             <InputNumber
@@ -263,10 +294,9 @@ const SetRow = memo(function SetRow({ set: s, index: i, ctx }: SetRowProps) {
               min={0}
               max={999}
               decimals={0}
-              disabled={s.completed}
               error={!!rowError}
               widthClass="w-full"
-              placeholder={ctx.t('workout.reps')}
+              placeholder="0"
               onKeyDown={(e) => {
                 if (e.key === 'Enter') {
                   e.preventDefault();
@@ -277,15 +307,7 @@ const SetRow = memo(function SetRow({ set: s, index: i, ctx }: SetRowProps) {
           )}
         </div>
 
-        {/* BADGES (warmup, setType, PR, Bilbo) — compactos a la derecha del input */}
-        <div className="flex items-center gap-1.5 flex-shrink-0">
-          {warmupBadge}
-          {setTypeBadge}
-          {prBadge}
-          {(s.setType === 'bilbo' || s.blockType === 'bilbo') && <BilboIconBadge />}
-        </div>
-
-        {/* BOTÓN ✓ COMPLETAR / DESMARCAR — en TODAS las filas */}
+        {/* BOTÓN ✓ COMPLETAR — siempre el mismo, en la misma posición */}
         <m.button
           type="button"
           onClick={handleComplete}
@@ -297,27 +319,54 @@ const SetRow = memo(function SetRow({ set: s, index: i, ctx }: SetRowProps) {
             color: s.completed ? 'var(--fg-inverse)' : 'var(--fg-subtle)',
           }}
           transition={{ type: 'spring', stiffness: 400, damping: 20 }}
-          className={[
-            'flex min-h-[48px] min-w-[48px] items-center justify-center rounded-md flex-shrink-0',
-            s.completed ? 'ring-2 ring-success/30' : 'hover:bg-surface-3 hover:text-fg',
-          ].join(' ')}
+          className="flex h-12 w-12 items-center justify-center rounded-md flex-shrink-0 hover:bg-surface-3 hover:text-fg"
         >
           <Check className="h-5 w-5" strokeWidth={3} />
         </m.button>
-
-        {/* BOTÓN ELIMINAR SERIE */}
-        <button
-          type="button"
-          onClick={() => ctx.removeSet(i)}
-          aria-label={ctx.t('workout.session_remove_set', { n: i + 1 })}
-          className="flex min-h-[48px] min-w-[36px] items-center justify-center rounded-md text-fg-subtle hover:text-error active:bg-error/10 transition-colors flex-shrink-0"
-        >
-          ×
-        </button>
       </div>
 
-      {/* FILA RPE — selector compacto 5-10 + selector W (calentamiento) */}
-      <div className="flex w-full max-w-full items-center gap-1 overflow-hidden">
+      {/* ± para ajustar sin teclado: área táctil de 44 px en ambos */}
+      <div className="grid grid-cols-2 gap-2">
+        <div className="grid grid-cols-2 gap-1">
+          <button
+            type="button"
+            onClick={() => stepper('weight', -1, 2.5)}
+            aria-label={`${ctx.t('workout.weight_minus')} ${ctx.weightUnit}`}
+            className="min-h-11 rounded-md bg-surface-2 text-fg-muted text-lg font-medium active:bg-surface-3"
+          >
+            −
+          </button>
+          <button
+            type="button"
+            onClick={() => stepper('weight', 1, 2.5)}
+            aria-label={`${ctx.t('workout.weight_plus')} ${ctx.weightUnit}`}
+            className="min-h-11 rounded-md bg-surface-2 text-fg-muted text-lg font-medium active:bg-surface-3"
+          >
+            +
+          </button>
+        </div>
+        <div className="grid grid-cols-2 gap-1">
+          <button
+            type="button"
+            onClick={() => stepper('reps', -1, 1)}
+            aria-label={ctx.t('workout.reps_minus')}
+            className="min-h-11 rounded-md bg-surface-2 text-fg-muted text-lg font-medium active:bg-surface-3"
+          >
+            −
+          </button>
+          <button
+            type="button"
+            onClick={() => stepper('reps', 1, 1)}
+            aria-label={ctx.t('workout.reps_plus')}
+            className="min-h-11 rounded-md bg-surface-2 text-fg-muted text-lg font-medium active:bg-surface-3"
+          >
+            +
+          </button>
+        </div>
+      </div>
+
+      {/* FILA RPE — chips segmentados 5-10 + selector W (calentamiento) */}
+      <div className="flex w-full max-w-full items-center gap-2">
         <span className="label-caps text-fg-subtle flex-shrink-0 whitespace-nowrap">
           {ctx.t('workout.rpe')}
         </span>
@@ -331,15 +380,14 @@ const SetRow = memo(function SetRow({ set: s, index: i, ctx }: SetRowProps) {
               key={rpe}
               type="button"
               onClick={() => handleRPEChange(rpe)}
-              disabled={s.completed}
               aria-pressed={currentRPE === rpe}
               aria-label={`${ctx.t('workout.rpe')} ${rpe}`}
               className={[
-                'min-h-[32px] rounded-md font-mono text-xs font-medium transition-all duration-100',
-                'active:scale-[0.95] disabled:opacity-50 disabled:cursor-not-allowed',
+                'min-h-11 rounded-md font-mono text-sm font-medium transition-colors',
+                'active:scale-[0.95]',
                 currentRPE === rpe
-                  ? 'bg-accent text-zinc-950 font-bold shadow-accent-sm'
-                  : 'bg-surface-2 text-fg-subtle hover:bg-surface-3 hover:text-fg',
+                  ? 'bg-accent text-accent-fg font-bold'
+                  : 'bg-surface-2 text-fg-muted hover:bg-surface-3 hover:text-fg',
               ].join(' ')}
             >
               {rpe}
@@ -392,16 +440,21 @@ interface WorkoutSetListProps {
   userId: string;
   /** Ejercicio activo para query de sesión anterior. */
   exerciseId: string;
+  /**
+   * 1RM de referencia (kg) para estimar las reps del peso seleccionado. Sin
+   * valor fiable la pantalla lo dice en vez de inventar un número.
+   */
+  reference1RM?: number | null;
+  /** Peso corporal vigente en modo peso corporal: el kg escrito es lastre. */
+  bodyweightKg?: number | null;
 }
 
 /**
- * Bloque de series — filas inline compactas a 48dp.
+ * Bloque de series — una serie activa a la vez, en orden natural (1, 2, 3…).
  *
- * Cada fila: [Nº] [Peso] [Reps/Time] [Ref] [✓] (y badges warmup/setType/PR).
- * Todas las filas tienen botón ✓ inline para confirmar/editar directamente.
- * Enter en input Reps/Time confirma la serie. La siguiente se añade a mano con
- * «+ Serie»: confirmar no crea filas de más.
- * Memoizado: cada tecla llama a `updateSet`, el padre re-renderiza y solo la fila activa cambia.
+ * Las confirmadas se recogen en un resumen compacto y corregible; la que se
+ * está anotando ocupa la fila completa, con etiquetas visibles (kg / reps),
+ * ± de área táctil y RPE en chips. Al confirmar, el padre añade la siguiente.
  */
 export const WorkoutSetList = memo(function WorkoutSetList({
   sets,
@@ -423,6 +476,8 @@ export const WorkoutSetList = memo(function WorkoutSetList({
   exerciseId,
   bilboEnabled,
   onBilboToggle,
+  reference1RM = null,
+  bodyweightKg = null,
 }: WorkoutSetListProps) {
   const { t } = useTranslation();
   const [pickedIndex, setPickedIndex] = useState<number | null>(null);
@@ -460,11 +515,31 @@ export const WorkoutSetList = memo(function WorkoutSetList({
 
   if (sets.length === 0) return null;
 
+  /** La serie que se está anotando: la que el usuario abrió, o la primera sin confirmar. */
+  const firstPending = sets.findIndex((s) => !s.completed);
   const activeIndex =
-    pickedIndex !== null && pickedIndex < sets.length ? pickedIndex : sets.length - 1;
+    pickedIndex !== null && pickedIndex < sets.length
+      ? pickedIndex
+      : firstPending === -1
+        ? sets.length - 1
+        : firstPending;
   const active = sets[activeIndex];
   const error = setErrors[activeIndex];
   const hasDetails = !!(active.notes || (active.setType && active.setType !== 'normal'));
+  const confirmadas = sets.filter((s) => s.completed).length;
+
+  // Repeticiones aproximadas con el peso de la serie activa: se recalcula en
+  // cuanto cambia el peso (teclado o ±). Sin referencia fiable se dice.
+  const pesoActivoKg = (() => {
+    const display = Number(active.weight);
+    if (!active.weight || Number.isNaN(display)) return null;
+    const kg = convertToKg(display);
+    if (!Number.isFinite(kg)) return null;
+    return loadType === 'bodyweight' || loadType === 'bodyweight_loaded'
+      ? kg + (bodyweightKg ?? 0)
+      : kg;
+  })();
+  const repEstimate = estimateRepsForWeight(pesoActivoKg ?? Number.NaN, reference1RM);
 
   // Recordatorio efímero del valor de la serie anterior: solo aparece cuando la
   // fila activa está vacía (recién abierta o tras borrar lo heredado).
@@ -495,12 +570,17 @@ export const WorkoutSetList = memo(function WorkoutSetList({
   return (
     <div className="space-y-3">
       {/* HEADER EJERCICIO — compacto con icono músculo */}
-      <div className="flex items-center justify-between gap-3 px-1">
+      <div className="flex flex-wrap items-center justify-between gap-2 px-1">
         <div className="flex items-center gap-2 min-w-0">
           {muscleIcon(loadType)}
           {exerciseName && (
             <span className="text-lg font-display font-semibold tracking-tight text-fg truncate">
               {exerciseName}
+            </span>
+          )}
+          {confirmadas > 0 && (
+            <span className="label-caps text-fg-subtle">
+              {t('workout.sets_done_count', { count: confirmadas })}
             </span>
           )}
         </div>
@@ -544,10 +624,10 @@ export const WorkoutSetList = memo(function WorkoutSetList({
 
         {/* Toggle Bilbo — solo si hay ejercicio seleccionado */}
         {exerciseId && bilboEnabled !== undefined && onBilboToggle && (
-          <div className="flex-shrink-0 ml-2">
+          <div className="flex-shrink-0">
             <button
               type="button"
-              onClick={() => onBilboToggle(!bilboEnabled)}
+              onClick={() => onBilboToggle?.(!bilboEnabled)}
               className={`label-caps px-3 py-1.5 rounded-md border transition-colors flex items-center gap-1.5 min-w-[100px] ${
                 bilboEnabled
                   ? 'bg-accent text-accent-fg border-accent'
@@ -567,21 +647,71 @@ export const WorkoutSetList = memo(function WorkoutSetList({
         )}
       </div>
 
-      {/* FILAS DE SERIES — orden inverso visual (4, 3, 2, 1) manteniendo índices reales */}
-      <m.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="space-y-2">
-        {[...sets].reverse().map((s, displayIndex) => {
-          const i = sets.length - 1 - displayIndex; // índice real en el array
-          return <SetRow key={s.id ?? String(i)} set={s} index={i} ctx={rowCtx} />;
-        })}
-      </m.div>
+      {/* RESUMEN DE SERIES CONFIRMADAS — compacto y corregible */}
+      {confirmadas > 0 && (
+        <ul className="space-y-1" aria-label={t('workout.sets_done_summary')}>
+          {sets.map((s, i) =>
+            s.completed ? (
+              <li key={s.id ?? `done-${i}`}>
+                <div className="flex items-center gap-2 rounded-md border border-line bg-surface px-3 py-1.5">
+                  <Check
+                    className="h-4 w-4 flex-shrink-0 text-success"
+                    strokeWidth={3}
+                    aria-hidden="true"
+                  />
+                  <span className="label-caps text-fg-muted flex-1 truncate">
+                    {t('workout.set_n', { n: i + 1 })}
+                    {s.isWarmup && showWarmupSets ? ` · ${t('workout.warmup')}` : ''}
+                  </span>
+                  <span className="tabular text-sm text-fg">
+                    {displayWeight(s.weight, convert) || '0'} {weightUnit} × {s.reps || '—'}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => onSelect(i)}
+                    aria-label={t('workout.edit_set', { n: i + 1 })}
+                    className="flex min-h-11 min-w-11 items-center justify-center rounded-md text-fg-subtle hover:text-fg active:bg-surface-2"
+                  >
+                    <Edit className="h-4 w-4" aria-hidden="true" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => removeSet(i)}
+                    aria-label={t('workout.session_remove_set', { n: i + 1 })}
+                    className="flex min-h-11 min-w-11 items-center justify-center rounded-md text-fg-subtle hover:text-error active:bg-error/10"
+                  >
+                    ×
+                  </button>
+                </div>
+              </li>
+            ) : null,
+          )}
+        </ul>
+      )}
+
+      {/* SERIE ACTIVA — una sola a la vez */}
+      <SetRow set={active} index={activeIndex} ctx={rowCtx} />
+
+      {/* Repeticiones aproximadas con este peso */}
+      {repEstimate.status === 'ok' && (
+        <p className="px-1 text-xs text-fg-muted">
+          {t('workout.approx_reps', { reps: repEstimate.reps })}
+        </p>
+      )}
+      {repEstimate.status === 'insufficient_data' && (
+        <p className="px-1 text-xs text-fg-subtle">{t('workout.approx_reps_no_data')}</p>
+      )}
+      {repEstimate.status === 'out_of_range' && (
+        <p className="px-1 text-xs text-fg-subtle">{t('workout.approx_reps_out_of_range')}</p>
+      )}
 
       {/* Cronómetro integrado en modo TIEMPO */}
-      {loggingMode === 'time' && sets.length > 0 && (
+      {loggingMode === 'time' && (
         <m.div
           initial={{ opacity: 0, y: 8 }}
           animate={{ opacity: 1, y: 0 }}
           exit={{ opacity: 0, y: -8 }}
-          className="mt-4 rounded-xl bg-surface-2 border border-line p-4"
+          className="mt-2 rounded-xl bg-surface-2 border border-line p-4"
         >
           <WorkTimer
             targetSeconds={null}
@@ -613,71 +743,67 @@ export const WorkoutSetList = memo(function WorkoutSetList({
       {/* Error de la fila activa */}
       {error && <div className="text-xs text-error px-1">{t(error)}</div>}
 
-      {/* Detalles plegables (nota, tipo de serie, borrar) — solo para la activa */}
-      {pickedIndex !== null && (
-        <m.div
-          initial={{ opacity: 0, height: 0 }}
-          animate={{ opacity: 1, height: 'auto' }}
-          exit={{ opacity: 0, height: 0 }}
-          className="mt-3 space-y-3 overflow-hidden"
+      {/* Detalles plegables (nota, tipo de serie) — de la serie activa */}
+      <m.div
+        initial={{ opacity: 0, height: 0 }}
+        animate={{ opacity: 1, height: 'auto' }}
+        exit={{ opacity: 0, height: 0 }}
+        className="mt-2 space-y-3 overflow-hidden"
+      >
+        {/* Nota de serie */}
+        <button
+          type="button"
+          onClick={() => setShowDetails((v) => !v)}
+          aria-expanded={showDetails}
+          className={`flex min-h-11 w-full items-center gap-1.5 rounded-md border px-3 label-caps transition-colors active:opacity-60 ${
+            hasDetails ? 'border-accent text-accent' : 'border-line text-fg-subtle'
+          }`}
         >
-          {/* Nota de serie */}
-          <button
-            type="button"
-            onClick={() => setShowDetails((v) => !v)}
-            aria-expanded={showDetails}
-            className={`flex min-h-11 w-full items-center gap-1.5 rounded-md border px-3 label-caps transition-colors active:opacity-60 ${
-              hasDetails ? 'border-accent text-accent' : 'border-line text-fg-subtle'
-            }`}
-          >
-            <Check className="h-4 w-4" strokeWidth={3} />
-            {t('workout.set_note')}
-            <ChevronDown
-              className={`ml-auto h-3.5 w-3.5 transition-transform ${showDetails ? 'rotate-180' : ''}`}
+          <Check className="h-4 w-4" strokeWidth={3} />
+          {t('workout.set_note')}
+          <ChevronDown
+            className={`ml-auto h-3.5 w-3.5 transition-transform ${showDetails ? 'rotate-180' : ''}`}
+          />
+        </button>
+        {showDetails && (
+          <div className="space-y-3 pl-10">
+            <input
+              type="text"
+              placeholder={t('workout.set_note_placeholder')}
+              value={active.notes ?? ''}
+              onChange={(e) => updateSet(activeIndex, { notes: e.target.value.slice(0, 500) })}
+              className="w-full glass-2 rounded-md px-3 py-2 text-sm text-fg outline-none border border-line-interactive focus:border-accent"
             />
-          </button>
-          {showDetails && (
-            <div className="space-y-3 pl-10">
-              <input
-                type="text"
-                placeholder={t('workout.set_note_placeholder')}
-                value={active.notes ?? ''}
-                onChange={(e) => updateSet(activeIndex, { notes: e.target.value.slice(0, 500) })}
-                className="w-full glass-2 rounded-md px-3 py-2 text-sm text-fg outline-none border border-line-interactive focus:border-accent"
-              />
-              {/* Tipo de serie */}
-              <div>
-                <div className="label-caps mb-1.5 text-fg-subtle">
-                  {t('workout.set_type_label')}
-                </div>
-                <div className="flex flex-wrap gap-1.5">
-                  {SET_TYPES.map((val) => {
-                    const on = (active.setType ?? 'normal') === val;
-                    return (
-                      <button
-                        key={val}
-                        type="button"
-                        onClick={() => {
-                          void tapSet();
-                          updateSet(activeIndex, { setType: val });
-                        }}
-                        aria-pressed={on}
-                        className={`min-h-10 rounded-md border px-2.5 text-xs font-medium transition-colors ${
-                          on
-                            ? 'border-accent bg-accent text-accent-fg'
-                            : 'border-line bg-surface text-fg-muted'
-                        }`}
-                      >
-                        {t(`workout.set_type_${val}`)}
-                      </button>
-                    );
-                  })}
-                </div>
+            {/* Tipo de serie */}
+            <div>
+              <div className="label-caps mb-1.5 text-fg-subtle">{t('workout.set_type_label')}</div>
+              <div className="flex flex-wrap gap-1.5">
+                {SET_TYPES.map((val) => {
+                  const on = (active.setType ?? 'normal') === val;
+                  return (
+                    <button
+                      key={val}
+                      type="button"
+                      onClick={() => {
+                        void tapSet();
+                        updateSet(activeIndex, { setType: val });
+                      }}
+                      aria-pressed={on}
+                      className={`min-h-11 rounded-md border px-2.5 text-xs font-medium transition-colors ${
+                        on
+                          ? 'border-accent bg-accent text-accent-fg'
+                          : 'border-line bg-surface text-fg-muted'
+                      }`}
+                    >
+                      {t(`workout.set_type_${val}`)}
+                    </button>
+                  );
+                })}
               </div>
             </div>
-          )}
-        </m.div>
-      )}
+          </div>
+        )}
+      </m.div>
     </div>
   );
 });

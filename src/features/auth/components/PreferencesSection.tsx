@@ -86,7 +86,7 @@ export function PreferencesSection() {
   return (
     <section>
       <SectionHeader title={t('settings.preferences')} />
-      <div className="glass-2 rounded-card overflow-hidden">
+      <div className="glass-2 overflow-hidden">
         <SettingRow
           label={t('settings.language')}
           control={
@@ -118,9 +118,9 @@ export function PreferencesSection() {
         />
 
         {/* El color de acento va en su propia fila (no en el hueco del control
-            de una SettingRow) y colapsado: con la paleta completa son
-            diecisiete muestras, que abiertas empujaban el resto de ajustes
-            fuera de pantalla. Cerrado enseña solo el color activo. */}
+            de una SettingRow) y colapsado: con la paleta completa son 25
+            muestras, que abiertas empujaban el resto de ajustes fuera de
+            pantalla. Cerrado enseña solo el color activo. */}
         <div className="hairline-separator px-4 py-3.5">
           <button
             type="button"
@@ -224,7 +224,7 @@ export function PreferencesSection() {
                   <button
                     type="button"
                     onClick={() => void applyAppIcon(accentColor)}
-                    className="mt-2.5 rounded-pill bg-surface-2 px-3 py-2 text-xs text-fg"
+                    className="mt-2.5 rounded-pill glass-2 px-3 py-2 text-xs text-fg"
                   >
                     {t('settings.app_icon_match')}
                   </button>

@@ -17,6 +17,10 @@ export default defineConfig([
     'android/app/build',
     'android/app/src/main/assets',
     'graphify-out',
+    // App Expo aparte, con su propio package.json y tsconfig: no pertenece a
+    // esta configuración (usa `require()` y otros convenciones propias) y sus
+    // errores bloqueaban el lint de GymLog.
+    'gymlog/**',
     // Entorno de Python del analizador de vídeo: algunas librerías (matplotlib)
     // traen JS propio dentro, y ESLint entraba a lintarlo.
     'tools/**/.venv',

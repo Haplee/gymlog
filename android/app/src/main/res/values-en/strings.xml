@@ -1,0 +1,5 @@
+<resources>
+    <string name="app_name">GymLog</string>
+    <string name="widget_volume_placeholder">—</string>
+    <string name="widget_meta_placeholder">0d streak · 0 workouts</string>
+</resources>

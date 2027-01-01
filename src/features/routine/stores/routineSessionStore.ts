@@ -202,6 +202,33 @@ interface RoutineSessionState {
     toKg: (weight: number) => number,
     sinCarga?: (name: string) => boolean,
   ) => Promise<RoutineSessionResult>;
+  /**
+   * Guarda **un solo ejercicio** de la sesión y la deja abierta.
+   *
+   * «Guardar» dentro de un ejercicio no puede significar «termina la rutina»:
+   * quien anota a media sesión quiere asegurar lo que ya hizo y seguir. Solo se
+   * envía ese ejercicio, y queda marcado (`savedAt`) para que `finish` no lo
+   * vuelva a enviar.
+   */
+  saveExercise: (
+    userId: string,
+    exerciseIndex: number,
+    resolveExerciseId: (name: string) => string | null,
+    toKg: (weight: number) => number,
+    sinCarga?: (name: string) => boolean,
+  ) => Promise<RoutineExerciseSaveResult>;
+}
+
+/** Resultado de guardar un ejercicio suelto de la sesión. */
+export interface RoutineExerciseSaveResult {
+  error: Error | null;
+  success: boolean;
+  /** Encolado por no haber conexión: se sincronizará al volver. */
+  queued?: boolean;
+  /** Ya estaba escrito en un intento anterior: no se ha repeatido nada. */
+  alreadySaved?: boolean;
+  /** Series del plan que no se han enviado por estar a medias. */
+  droppedSets: number;
 }
 
 const makeSet = (reps = '', weight = '', durationSeconds = ''): SessionSet => ({
@@ -739,6 +766,108 @@ export const useRoutineSessionStore = create<RoutineSessionState>()(
           droppedSets,
           savedExerciseNames,
         };
+      },
+
+      saveExercise: async (userId, exerciseIndex, resolveExerciseId, toKg, sinCarga) => {
+        const { exercises, startedAt, saving } = get();
+        const ex = exercises[exerciseIndex];
+        if (!ex) {
+          return {
+            error: new Error('routine.errors.session_no_sets'),
+            success: false,
+            droppedSets: 0,
+          };
+        }
+        // Ya escrito: decirlo en vez de repetir el envío.
+        if (ex.savedAt) {
+          return { error: null, success: true, alreadySaved: true, droppedSets: 0 };
+        }
+        if (saving) {
+          return { error: null, success: false, droppedSets: 0 };
+        }
+
+        const sinPeso = ex.mode === 'time' || (sinCarga?.(ex.name) ?? false);
+        const sets = toOutboxSets(ex.sets, toKg, sinPeso);
+        const dropped = ex.sets.filter(
+          (s) => pareceIntencionada(s) && !isValidSet(s) && !registraLaSerie(s, sinPeso),
+        ).length;
+        if (!sets.length) {
+          return {
+            error: new Error('routine.errors.exercise_no_sets'),
+            success: false,
+            droppedSets: dropped,
+          };
+        }
+
+        // La clave se fija una sola vez y viaja con la sesión: si el intento
+        // falla, el reintento manda la misma y el servidor no escribe dos veces.
+        const clientId = ex.clientId ?? crypto.randomUUID();
+        const started = startedAt ?? new Date().toISOString();
+        const finished = new Date().toISOString();
+        const notes =
+          [get().routineName, get().dayName].filter(Boolean).join(' — ').trim() || undefined;
+
+        set((state) => ({
+          saving: true,
+          startedAt: started,
+          exercises: state.exercises.map((e, i) => (i === exerciseIndex ? { ...e, clientId } : e)),
+        }));
+
+        const outcome = await saveWorkoutOrQueue({
+          clientId,
+          userId,
+          exerciseId: resolveExerciseId(ex.name),
+          customExerciseName: ex.name,
+          customMuscleGroup: DEFAULT_MUSCLE_GROUP,
+          startedAt: started,
+          finishedAt: finished,
+          sets,
+          notes,
+        });
+
+        if (outcome.status === 'error') {
+          const conflict =
+            isIdempotencyConflict(outcome.error) ||
+            isIdempotencyConflict((outcome.error as { cause?: unknown }).cause);
+          if (conflict) {
+            // El servidor ya lo tiene: marcarlo deja la sesión terminable.
+            set((state) => ({
+              saving: false,
+              exercises: state.exercises.map((e, i) =>
+                i === exerciseIndex ? { ...e, savedAt: new Date().toISOString() } : e,
+              ),
+            }));
+            return { error: null, success: true, alreadySaved: true, droppedSets: dropped };
+          }
+
+          set({ saving: false });
+          devError('[RoutineSession] saveExercise falló', {
+            clientId,
+            exercise: ex.name,
+            code: (outcome.error as { code?: string }).code ?? null,
+            message: outcome.error.message,
+          });
+          return { error: outcome.error, success: false, droppedSets: dropped };
+        }
+
+        if (outcome.status === 'queued') {
+          set((state) => ({
+            saving: false,
+            exercises: state.exercises.map((e, i) =>
+              i === exerciseIndex ? { ...e, savedAt: new Date().toISOString() } : e,
+            ),
+          }));
+          void useOutboxStore.getState().refresh(userId);
+          return { error: null, success: true, queued: true, droppedSets: dropped };
+        }
+
+        set((state) => ({
+          saving: false,
+          exercises: state.exercises.map((e, i) =>
+            i === exerciseIndex ? { ...e, savedAt: new Date().toISOString() } : e,
+          ),
+        }));
+        return { error: null, success: true, droppedSets: dropped };
       },
     }),
     {

@@ -83,7 +83,16 @@ describe('createCustomExercise', () => {
       equipment: 'barra',
     });
 
-    expect(result).toEqual({ id: 'ex-1', name: 'Press banca' });
+    // Devuelve además lo que decide cómo se registra, para que quien lo creó
+    // pueda usarlo sin esperar un refetch del catálogo.
+    expect(result).toEqual({
+      id: 'ex-1',
+      name: 'Press banca',
+      muscle_group: 'Pecho',
+      equipment: 'barra',
+      load_type: 'external',
+      is_bodyweight: false,
+    });
     const exerciseBuilder = buildersFor('exercises')[0];
     expect(exerciseBuilder?.insertPayload).toEqual({
       name: 'Press banca',

@@ -1,0 +1,60 @@
+graph TB
+    subgraph USER_VIEW["LO QUE VE EL USUARIO (PrivacyCenterPage)"]
+        UC1["📊 Resumen: 8 categorias + contadores"]
+        UC2["☁️ Sync: Estado online + cola pendientes"]
+        UC3["📥 Export: JSON completo / CSV entrenos"]
+        UC4["🗑️ Borrar: 9 botones categoria individual"]
+        UC5["💾 Locales: Borrar cache + preferencias + consentimientos"]
+        UC6["📋 Consentimientos: Salud (fecha + revocar)"]
+        UC7["📄 Legales: 3 documentos iframe"]
+        UC8["⚠️ Eliminar cuenta: Email + confirmacion"]
+    end
+
+    subgraph DATABASE["BASE DE DATOS (Supabase PostgreSQL)"]
+        DB1[("profiles")] -.->|NO borrable individual| DB2[("workouts")]
+        DB2 -->|Categoria workouts| DB3[("personal_records")]
+        DB4[("body_measurements")] -->|Categoria measurements| DB4
+        DB5[("cardio_sessions")] -->|Categoria cardio| DB5
+        DB6[("health_sessions")] -->|Categoria health| DB7[("wearable_daily")]
+        DB7 --> DB8[("wearable_sleep")]
+        DB8 --> DB9[("wearable_connections")]
+        DB10[("user_routines")] -->|Categoria routines| DB10
+        DB11[("exercise_favorites")] -->|Categoria exerciseMeta| DB12[("exercise_goals")]
+        DB12 --> DB13[("exercise_notes")]
+        DB13 --> DB14[("exercise_progression")]
+        DB14 --> DB15[("progression_log")]
+        DB16[("lift_analyses")] -->|Categoria analysis| DB16
+        DB17[("push_tokens")] -->|Categoria devices| DB18[("bilbo_cycles")]
+        DB18 -.->|En exerciseMeta implicito| DB18
+    end
+
+    subgraph LOCAL_DEVICE["DISPOSITIVO LOCAL"]
+        LD1["localStorage:\ngymlog-health-consent-v1:{uid}"]
+        LD2["localStorage:\nZustand stores (settings, workout, etc.)"]
+        LD3["IndexedDB:\ngymlog-outbox (workouts offline)"]
+        LD4["React Query Cache:\nqueries cacheadas"]
+        LD5["Capacitor Preferences:\nbiometrico, notificaciones"]
+    end
+
+    USER_VIEW -->|fetchAccountCounts| DATABASE
+    USER_VIEW -->|deleteDataCategory| DATABASE
+    USER_VIEW -->|fetchAccountSnapshot| DATABASE
+    USER_VIEW -->|requestAccountDeletion| DATABASE
+    USER_VIEW -->|exportJson| DATABASE
+    
+    USER_VIEW -->|clearLocal| LOCAL_DEVICE
+    USER_VIEW -->|revokeHealthConsent| LD1
+    USER_VIEW -->|readHealthConsent| LD1
+    
+    SYNC_ENGINE -.->|flushWorkoutOutbox| LD3
+    SYNC_ENGINE -.->|sync| DATABASE
+    
+    classDef user fill:#1d74e9,color:#fff,stroke:#333,stroke-width:2px
+    classDef db fill:#121212,color:#bcf295,stroke:#ffb900,stroke-width:2px
+    classDef local fill:#ffb900,color:#121212,stroke:#333,stroke-width:2px
+    classDef sync fill:#bcf295,color:#121212,stroke:#333,stroke-width:2px,stroke-dasharray: 5 5
+    
+    class USER_VIEW user
+    class DATABASE db
+    class LOCAL_DEVICE local
+    class SYNC_ENGINE sync

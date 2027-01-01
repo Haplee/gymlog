@@ -80,7 +80,7 @@ const MuscleDistributionChart = lazy(() =>
 );
 
 function ChartFallback() {
-  return <div className="h-56 skeleton rounded-card" aria-hidden="true" />;
+  return <div className="h-56 skeleton glass-1" aria-hidden="true" />;
 }
 
 export function UserStatsPage() {
@@ -388,15 +388,15 @@ export function UserStatsPage() {
         {/* Replica el layout real: header + grid KPI 2col + chart */}
         <div className="space-y-4">
           <div className="flex items-center gap-3">
-            <div className="skeleton w-11 h-11 rounded-md" />
-            <div className="skeleton h-5 w-40 rounded-card" />
+            <div className="skeleton w-11 h-11 rounded-md glass-1" />
+            <div className="skeleton h-5 w-40 glass-2" />
           </div>
           <div className="grid grid-cols-2 gap-3">
             {[1, 2, 3, 4].map((i) => (
-              <div key={i} className="skeleton h-28 rounded-card" />
+              <div key={i} className="skeleton h-28 glass-2" />
             ))}
           </div>
-          <div className="skeleton h-56 rounded-card" />
+          <div className="skeleton h-56 glass-2" />
         </div>
       </Layout>
     );
@@ -482,7 +482,7 @@ export function UserStatsPage() {
                 initial={{ opacity: 0, y: 8 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ delay: 0.2 + i * 0.04 }}
-                className="rounded-card p-3 bg-surface border border-line shadow-card"
+                className="glass-2 p-3 border border-line"
               >
                 {/* Dato con regla vertical a la izquierda, como el "75 Kg /
                     Weight" de la cabecera Progress Tracking del kit. */}
@@ -510,7 +510,7 @@ export function UserStatsPage() {
               initial={{ opacity: 0, y: 8 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ delay: 0.2 }}
-              className="rounded-card p-3.5 flex items-center justify-between bg-surface border border-line"
+              className="glass-2 p-3.5 flex items-center justify-between border border-line"
             >
               <div className="flex items-center gap-2">
                 <Clock className="w-4 h-4" style={{ color: 'var(--accent-sky)' }} />

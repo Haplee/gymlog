@@ -110,7 +110,7 @@ export function AppLockGate({ onUnlock }: { onUnlock: () => void }) {
         <div className="absolute h-28 w-28 rounded-full bg-accent/15 blur-2xl" />
         {/* Disco central con la huella */}
         <m.span
-          className="relative flex h-24 w-24 items-center justify-center rounded-full bg-surface-2 text-accent shadow-fab"
+          className="relative flex h-24 w-24 items-center justify-center rounded-full glass-2 text-accent shadow-fab"
           animate={errored ? { x: [0, -9, 9, -6, 6, 0] } : { scale: verifying ? [1, 1.06, 1] : 1 }}
           transition={
             errored

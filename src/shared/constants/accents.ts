@@ -16,6 +16,11 @@ export interface AccentPreset {
 
 export const ACCENT_PRESETS: AccentPreset[] = [
   {
+    id: 'volt',
+    dark: { primary: '#d4ff00', dim: '#b8de00', fg: '#09090b', rgb: '212 255 0' },
+    light: { primary: '#4a6600', dim: '#3b5200', fg: '#ffffff', rgb: '74 102 0' },
+  },
+  {
     id: 'yellow',
     dark: { primary: '#ffd93d', dim: '#e6c02f', fg: '#241c00', rgb: '255 217 61' },
     light: { primary: '#6b5200', dim: '#57420a', fg: '#ffffff', rgb: '107 82 0' },
@@ -139,7 +144,7 @@ export const ACCENT_PRESETS: AccentPreset[] = [
 
 export type AccentId = (typeof ACCENT_PRESETS)[number]['id'];
 
-export const DEFAULT_ACCENT: AccentId = 'yellow';
+export const DEFAULT_ACCENT: AccentId = 'volt';
 
 export const getAccentPreset = (id: string): AccentPreset =>
   ACCENT_PRESETS.find((a) => a.id === id) ?? ACCENT_PRESETS[0];

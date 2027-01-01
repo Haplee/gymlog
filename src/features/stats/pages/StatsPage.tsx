@@ -559,6 +559,25 @@ export function StatsPage() {
                 </div>
               </div>
             </div>
+
+            <button
+              type="button"
+              onClick={() => navigate('/user-stats')}
+              className="mt-4 w-full glass-2 border border-line-accent p-3.5 text-left flex items-center justify-between gap-3 transition-colors active:bg-hover"
+            >
+              <div className="min-w-0">
+                <div className="font-display text-sm font-bold text-fg">{t('nav.progress')}</div>
+                <div className="text-xs text-fg-subtle truncate">
+                  {t('stats.performance')} ·{' '}
+                  {t('stats.fatigue_title', {
+                    defaultValue: 'Recuperación, medidas y mapa muscular',
+                  })}
+                </div>
+              </div>
+              <span className="text-sm font-bold text-accent shrink-0" aria-hidden="true">
+                →
+              </span>
+            </button>
           </header>
 
           {/* Tira «VOL. SEMANAL»: una barra por día de la semana en curso, hoy en el
@@ -581,7 +600,7 @@ export function StatsPage() {
                     </span>
                     <div className="flex h-28 w-full items-end">
                       <div
-                        className={`w-full rounded-sm ${i === todayIndex ? 'bg-accent' : 'bg-surface-2'}`}
+                        className={`w-full rounded-sm ${i === todayIndex ? 'bg-accent' : 'glass-2'}`}
                         // Proporcional al día más cargado, con un mínimo visible para
                         // que un día flojo no desaparezca del todo.
                         style={{

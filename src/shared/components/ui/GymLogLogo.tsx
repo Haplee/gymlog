@@ -152,9 +152,11 @@ const GymLogLogo: React.FC<GymLogLogoProps> = ({
     display: 'inline-flex',
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: 'var(--interactive-primary)',
+    // Gris carbón del logo, no el acento de la app: la marca lleva su fondo
+    // propio y teñirla del acento la hacia ilegible sobre verde o lima.
+    backgroundColor: 'var(--brand-mark-bg)',
     color: 'var(--interactive-primary-fg)',
-    borderRadius: '18%',
+    borderRadius: '22%',
     overflow: 'hidden',
     userSelect: 'none',
     boxSizing: 'border-box',
@@ -292,19 +294,29 @@ const GymLogLogo: React.FC<GymLogLogoProps> = ({
 export { GymLogLogo };
 export default GymLogLogo;
 
-// Disco de peso visto de frente, con las barras de progresión dentro.
-// Misma geometría que public/gimnasia.svg y los vectores nativos de Android.
+/**
+ * Emblema GymLog: la G hexagonal en verde esmeralda con su trazo lima.
+ *
+ * Réplica del símbolo de `public/logo/gymlog-mark.svg`, la misma geometría que
+ * el icono de la app, el favicon y los vectores de Android. Los dos colores van
+ * fijos a propósito: es la marca, no el acento selectable de la app.
+ */
+const BRAND_EMERALD = '#10B981';
+const BRAND_LIME = '#A3E635';
+
 const DumbbellIcon = ({ size: iconSize }: { size: number }) => (
   <svg
     width={iconSize}
     height={iconSize}
-    viewBox="0 0 48 48"
-    fill="currentColor"
+    viewBox="0 0 1024 1024"
+    fill="none"
     xmlns="http://www.w3.org/2000/svg"
+    aria-hidden="true"
   >
-    <circle cx="24" cy="24" r="17.5" fill="none" stroke="currentColor" strokeWidth="4.5" />
-    <rect x="14.5" y="24" width="4" height="8" rx="2" />
-    <rect x="22" y="19" width="4" height="13" rx="2" />
-    <rect x="29.5" y="14" width="4" height="18" rx="2" />
+    <path
+      fill={BRAND_EMERALD}
+      d="M512 212L661.8 298.5V425.5L512 339L362.2 425.5V598.5L512 685L637.8 612.4V739.4L512 812L252.2 662V362Z"
+    />
+    <path fill={BRAND_LIME} d="M512 488.5H771.8V662L661.8 725.5V598.5H512Z" />
   </svg>
 );

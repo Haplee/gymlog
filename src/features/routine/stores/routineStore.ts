@@ -305,6 +305,14 @@ interface RoutineStore {
    */
   hiddenRoutineIds: string[];
   hiddenRoutinesUpdatedAt: string | null;
+  /**
+   * IDs de rutinas propias eliminadas. Funcionan como "tombstones" para que
+   * `loadFromDb` no las restaure desde Supabase en el merge: si un id está aquí,
+   * se ignora aunque exista en la nube. Se limpian si la rutina se recrea con el
+   * mismo id (poco probable al usar timestamp en el id).
+   */
+  deletedRoutineIds: string[];
+  deletedRoutinesUpdatedAt: string | null;
   lastBackup: string | null;
   loading: boolean;
   /**
@@ -943,8 +951,10 @@ export const PREDEFINED_ROUTINES: Routine[] = [
     // ya clonadas se emparejan con la plantilla. Cambiarlo convertiría en
     // huérfanas las copias que la gente tenga guardadas.
     name: 'Pivote — 5 días',
+    // Descripción neutra: el texto personal fijo («pensada para un pivote…») se
+    // quitó porque se mostraba en toda rutina instalada (issue #126).
     description:
-      'Cinco días con la carga de más a menos: lunes y miércoles se llevan lo pesado y el viernes se queda en activación, para llegar al partido con piernas. Pensada para un pivote que entrena con el equipo entre semana.',
+      'Cinco días con la carga de más a menos: lunes y miércoles se llevan lo pesado y el viernes se queda en activación.',
     isCustom: false,
     createdAt: new Date().toISOString(),
     days: {
@@ -1133,6 +1143,8 @@ export const useRoutineStore = create<RoutineStore>()(
       scheduleUpdatedAt: null,
       hiddenRoutineIds: [],
       hiddenRoutinesUpdatedAt: null,
+      deletedRoutineIds: [],
+      deletedRoutinesUpdatedAt: null,
       lastScheduledApply: null,
       lastBackup: null,
       loading: false,
@@ -1161,6 +1173,7 @@ export const useRoutineStore = create<RoutineStore>()(
           scheduleUpdatedAt,
           hiddenRoutineIds,
           hiddenRoutinesUpdatedAt,
+          deletedRoutineIds,
         } = get();
         const clearsActive = activeRoutineId === id;
         // Una fecha que apunta a una rutina borrada no activaria nada y ademas
@@ -1172,12 +1185,18 @@ export const useRoutineStore = create<RoutineStore>()(
         // sincronizacion. Si la rutina vuelve (se reimporta con el mismo id),
         // vuelve visible: es lo menos sorprendente.
         const wasHidden = hiddenRoutineIds.includes(id);
+        // Añadir a deletedRoutineIds como tombstone para que loadFromDb no la restaure
+        const nextDeletedIds = deletedRoutineIds.includes(id)
+          ? deletedRoutineIds
+          : [...deletedRoutineIds, id];
         set({
           routines: routines.filter((r) => r.id !== id),
           schedule: nextSchedule,
           scheduleUpdatedAt: wasScheduled ? new Date().toISOString() : scheduleUpdatedAt,
           hiddenRoutineIds: wasHidden ? hiddenRoutineIds.filter((h) => h !== id) : hiddenRoutineIds,
           hiddenRoutinesUpdatedAt: wasHidden ? new Date().toISOString() : hiddenRoutinesUpdatedAt,
+          deletedRoutineIds: nextDeletedIds,
+          deletedRoutinesUpdatedAt: new Date().toISOString(),
           activeRoutineId: clearsActive ? null : activeRoutineId,
           // Quedarse sin rutina activa también es una decisión de este
           // dispositivo: se sella para que no la revierta un remoto anterior.
@@ -1455,6 +1474,8 @@ export const useRoutineStore = create<RoutineStore>()(
             scheduleUpdatedAt,
             hiddenRoutineIds,
             hiddenRoutinesUpdatedAt,
+            deletedRoutineIds,
+            deletedRoutinesUpdatedAt,
             lastScheduledApply,
             lastBackup,
           } = get();
@@ -1479,6 +1500,8 @@ export const useRoutineStore = create<RoutineStore>()(
                 scheduleUpdatedAt,
                 hiddenRoutineIds,
                 hiddenRoutinesUpdatedAt,
+                deletedRoutineIds,
+                deletedRoutinesUpdatedAt,
                 lastScheduledApply,
                 lastBackup,
               },
@@ -1530,13 +1553,17 @@ export const useRoutineStore = create<RoutineStore>()(
           scheduleUpdatedAt?: string | null;
           hiddenRoutineIds?: string[] | null;
           hiddenRoutinesUpdatedAt?: string | null;
+          deletedRoutineIds?: string[] | null;
+          deletedRoutinesUpdatedAt?: string | null;
           lastScheduledApply?: string | null;
           lastBackup?: string | null;
         } | null;
 
         if (!error && container) {
+          // Filtrar rutinas eliminadas (tombstones) para que no se restauren desde la nube
+          const deletedIds = new Set(container.deletedRoutineIds ?? []);
           const remoteCustom = ((container.routines || []) as Routine[]).filter(
-            (cr) => !PREDEFINED_ROUTINES.some((pr) => pr.id === cr.id),
+            (cr) => !PREDEFINED_ROUTINES.some((pr) => pr.id === cr.id) && !deletedIds.has(cr.id),
           );
 
           // Merge con la BD como fuente de verdad para rutinas existentes:
@@ -1544,6 +1571,7 @@ export const useRoutineStore = create<RoutineStore>()(
           //   (permite editar desde otro dispositivo o desde herramientas externas).
           // - Las rutinas locales que aún no están en la BD se conservan para no
           //   perder cambios pendientes de subir (offline / saveToDb fallido).
+          // - Las rutinas marcadas como eliminadas (tombstones) no se restauran.
           const localCustom = get().routines.filter((r) => r.isCustom);
           const remoteIds = new Set(remoteCustom.map((r) => r.id));
           const localOnlyCustom = localCustom.filter((r) => !remoteIds.has(r.id));
@@ -1688,6 +1716,8 @@ export const useRoutineStore = create<RoutineStore>()(
         scheduleUpdatedAt: state.scheduleUpdatedAt,
         hiddenRoutineIds: state.hiddenRoutineIds,
         hiddenRoutinesUpdatedAt: state.hiddenRoutinesUpdatedAt,
+        deletedRoutineIds: state.deletedRoutineIds,
+        deletedRoutinesUpdatedAt: state.deletedRoutinesUpdatedAt,
         lastScheduledApply: state.lastScheduledApply,
         lastBackup: state.lastBackup,
       }),
@@ -1711,6 +1741,8 @@ export const useRoutineStore = create<RoutineStore>()(
           ...current,
           ...saved,
           routines: [...PREDEFINED_ROUTINES, ...custom],
+          deletedRoutineIds: saved.deletedRoutineIds ?? [],
+          deletedRoutinesUpdatedAt: saved.deletedRoutinesUpdatedAt ?? null,
         };
       },
       /**

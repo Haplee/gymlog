@@ -11,6 +11,8 @@ import { MuscleGroupIcon } from '@shared/components/CardioIcons';
 import { ConfirmDialog } from '@shared/components/ui';
 import { supabase } from '@shared/lib/supabase';
 import { DEFAULT_MUSCLE_GROUP } from '@shared/constants/muscleGroups';
+import type { Exercise } from '@shared/lib/types';
+import type { LoadType } from '@shared/lib/loadType';
 import { toast } from 'sonner';
 import { ExerciseRow, type ExerciseOption } from './exerciseSelector/ExerciseRow';
 import { CreateExerciseForm } from './exerciseSelector/CreateExerciseForm';
@@ -77,7 +79,8 @@ export function ExerciseSelector({
   const [newExerciseName, setNewExerciseName] = useState('');
   const [newExerciseMuscle, setNewExerciseMuscle] = useState(DEFAULT_MUSCLE_GROUP);
   const [newSecondaries, setNewSecondaries] = useState<Record<string, number>>({});
-  const [newIsBodyweight, setNewIsBodyweight] = useState(false);
+  const [newLoadType, setNewLoadType] = useState<LoadType>('external');
+  const [newEquipment, setNewEquipment] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [editingMuscleId, setEditingMuscleId] = useState<string | null>(null);
   const [editingMuscleValue, setEditingMuscleValue] = useState('');
@@ -114,6 +117,23 @@ export function ExerciseSelector({
   const createMutation = useMutation({
     mutationFn: (data: CreateCustomExerciseInput) => createCustomExercise(userId, data),
     onSuccess: (newExercise) => {
+      // Se escribe en caché **antes** de avisar: quien recibe el `onSelect`
+      // suele leer la lista desde el caché (`getQueryData`) y, si el refetch
+      // todavía no ha llegado, el ejercicio recién creado no se encontraba y no
+      // se añadía a la rutina. Con esto se usa al instante y el refetch solo
+      // confirma lo que ya se tiene.
+      queryClient.setQueryData<Exercise[]>(['exercises', userId], (prev) => {
+        const actual = prev ?? [];
+        if (actual.some((e) => e.id === newExercise.id)) return actual;
+        return [
+          {
+            ...newExercise,
+            user_id: userId,
+            is_public: false,
+          } as Exercise,
+          ...actual,
+        ];
+      });
       queryClient.invalidateQueries({ queryKey: ['exercises'] });
       queryClient.invalidateQueries({ queryKey: ['exerciseLibrary'] });
       onSelect(newExercise.id, true);
@@ -121,7 +141,8 @@ export function ExerciseSelector({
       setNewExerciseName('');
       setNewExerciseMuscle(DEFAULT_MUSCLE_GROUP);
       setNewSecondaries({});
-      setNewIsBodyweight(false);
+      setNewLoadType('external');
+      setNewEquipment('');
     },
     onError: (err) => {
       setError(err instanceof Error ? err.message : 'Error creando ejercicio');
@@ -202,9 +223,19 @@ export function ExerciseSelector({
       name: newExerciseName.trim(),
       muscle_group: newExerciseMuscle,
       secondaries,
-      is_bodyweight: newIsBodyweight,
+      equipment: newEquipment || undefined,
+      load_type: newLoadType,
+      is_bodyweight: newLoadType !== 'external',
     });
-  }, [newExerciseName, newExerciseMuscle, newSecondaries, newIsBodyweight, createMutation, t]);
+  }, [
+    newExerciseName,
+    newExerciseMuscle,
+    newSecondaries,
+    newEquipment,
+    newLoadType,
+    createMutation,
+    t,
+  ]);
 
   const toggleSecondary = useCallback((mg: string) => {
     setNewSecondaries((prev) => {
@@ -469,8 +500,10 @@ export function ExerciseSelector({
           secondaries={newSecondaries}
           onToggleSecondary={toggleSecondary}
           onAdjustSecondary={adjustSecondary}
-          isBodyweight={newIsBodyweight}
-          onToggleBodyweight={() => setNewIsBodyweight((v) => !v)}
+          equipment={newEquipment}
+          onEquipmentChange={setNewEquipment}
+          loadType={newLoadType}
+          onLoadTypeChange={setNewLoadType}
           error={error}
           isPending={createMutation.isPending}
           onCancel={handleCancelCreate}

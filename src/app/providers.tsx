@@ -29,8 +29,8 @@ const TOAST_OFFSET = {
  * aviso claro.
  */
 const TOAST_VARS = {
-  '--normal-bg': 'var(--bg-surface-2)',
-  '--normal-bg-hover': 'var(--bg-surface)',
+  '--normal-bg': 'var(--glass-2-bg)',
+  '--normal-bg-hover': 'var(--glass-2-bg-strong)',
   '--normal-border': 'var(--glass-edge)',
   '--normal-border-hover': 'var(--glass-edge-top)',
   '--normal-text': 'var(--text-secondary)',

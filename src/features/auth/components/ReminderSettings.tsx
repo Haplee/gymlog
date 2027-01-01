@@ -29,7 +29,7 @@ function fromInputValue(value: string, fallback: ReminderTime): ReminderTime {
 }
 
 const inputClass =
-  'min-h-11 rounded-pill bg-surface-2 px-3 text-sm text-fg tabular-nums ' +
+  'min-h-11 rounded-pill glass-2 px-3 text-sm text-fg tabular-nums ' +
   'border border-line focus:outline-none focus:ring-2 focus:ring-accent';
 
 function TimeInput({

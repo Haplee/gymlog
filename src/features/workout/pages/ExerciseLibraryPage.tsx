@@ -25,13 +25,13 @@ function ExerciseDetail({ ex }: { ex: LibraryExercise }) {
           src={ex.media_url}
           alt={ex.name}
           loading="lazy"
-          className="w-full max-h-56 object-contain rounded-md bg-surface-2"
+          className="w-full max-h-56 object-contain glass-2"
         />
       )}
       <div className="flex flex-wrap gap-1.5">
         <LoadTypeBadge loadType={ex.load_type} className="px-2 py-1" />
         {ex.muscle_detail && (
-          <span className="label-caps px-2 py-1 rounded-sm bg-surface-2 text-fg-muted">
+          <span className="label-caps px-2 py-1 rounded-sm glass-2 text-fg-muted">
             {t('library.muscle')}: {ex.muscle_detail}
           </span>
         )}
@@ -42,7 +42,7 @@ function ExerciseDetail({ ex }: { ex: LibraryExercise }) {
           </span>
         )}
         {ex.movement && (
-          <span className="label-caps px-2 py-1 rounded-sm bg-surface-2 text-fg-muted">
+          <span className="label-caps px-2 py-1 rounded-sm glass-2 text-fg-muted">
             {t('library.movement')}: {ex.movement}
           </span>
         )}

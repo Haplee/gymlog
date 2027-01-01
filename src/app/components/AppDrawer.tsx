@@ -41,15 +41,18 @@ export function AppDrawer({ onClose, onOpenSearch, unreadCount }: AppDrawerProps
   const { t } = useTranslation();
   const { avatarUrl, displayName } = useProfile();
   const panelRef = useRef<HTMLDivElement>(null);
-  // Escape cierra, y el foco entra en el panel para que el lector de pantalla no
-  // siga leyendo la página de debajo.
+  // Escape cierra, el foco entra en el panel y se restaura al cerrar.
   useEffect(() => {
+    const previouslyFocused = document.activeElement as HTMLElement | null;
     panelRef.current?.focus();
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') onClose();
     };
     document.addEventListener('keydown', onKey);
-    return () => document.removeEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('keydown', onKey);
+      previouslyFocused?.focus();
+    };
   }, [onClose]);
 
   // Agrupado por intención: primero lo que se consulta durante el entreno,
@@ -81,7 +84,7 @@ export function AppDrawer({ onClose, onOpenSearch, unreadCount }: AppDrawerProps
   ];
 
   const rowClass =
-    'flex min-h-12 items-center gap-3 rounded-card px-3 text-left text-sm text-fg transition-colors active:bg-hover';
+    'glass-2 flex min-h-12 items-center gap-3 px-3 text-left text-sm text-fg transition-colors active:bg-hover';
 
   return (
     <>

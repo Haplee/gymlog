@@ -113,7 +113,7 @@ export function NotificationsPage() {
               <button
                 type="button"
                 onClick={clear}
-                className="min-h-11 rounded-pill bg-surface-2 px-4 text-sm text-fg-muted active:opacity-70"
+                className="min-h-11 rounded-pill glass-2 px-4 text-sm text-fg-muted active:opacity-70"
               >
                 {t('notifications.clear')}
               </button>
@@ -135,7 +135,7 @@ export function NotificationsPage() {
                   className={`min-h-11 flex-shrink-0 rounded-pill px-4 text-sm transition-colors ${
                     active
                       ? 'bg-accent font-semibold text-accent-fg'
-                      : 'bg-surface-2 text-fg-muted active:opacity-70'
+                      : 'glass-2 text-fg-muted active:opacity-70'
                   }`}
                 >
                   {t(FILTER_LABEL[f])}
@@ -147,7 +147,7 @@ export function NotificationsPage() {
 
         {visible.length === 0 ? (
           <div className="flex flex-col items-center gap-3 py-16 text-center">
-            <span className="flex h-16 w-16 items-center justify-center rounded-full bg-surface-2">
+            <span className="flex h-16 w-16 items-center justify-center rounded-full glass-2">
               <IconTimer className="h-7 w-7 text-fg-subtle" />
             </span>
             <p className="text-base font-semibold text-fg">
@@ -178,7 +178,7 @@ export function NotificationsPage() {
                         initial={{ opacity: 0, y: 6 }}
                         animate={{ opacity: 1, y: 0 }}
                         transition={{ delay: Math.min(i * 0.03, 0.2) }}
-                        className="flex items-start gap-3 rounded-card bg-surface p-3.5"
+                        className="flex items-start gap-3 glass-2 p-3.5"
                       >
                         <span className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-full bg-accent text-accent-fg">
                           <Icon className="h-5 w-5" />

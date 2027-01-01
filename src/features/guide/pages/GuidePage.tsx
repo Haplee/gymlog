@@ -76,7 +76,7 @@ export function GuidePage() {
           <SectionHeader title={t('guide.quickstart')} />
           <ol className="space-y-2">
             {STEPS.map((step, i) => (
-              <li key={step} className="flex gap-3 glass-2 rounded-card p-3.5">
+              <li key={step} className="flex gap-3 glass-2 p-3.5">
                 <span className="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-pill bg-accent font-display text-sm font-bold text-accent-fg">
                   {i + 1}
                 </span>
@@ -97,7 +97,7 @@ export function GuidePage() {
               const isOpen = open === id;
               const bullets = t(`guide.${id}.bullets`, { returnObjects: true }) as string[];
               return (
-                <div key={id} className="glass-2 rounded-card overflow-hidden">
+                <div key={id} className="glass-2 overflow-hidden">
                   <button
                     type="button"
                     onClick={() => setOpen(isOpen ? null : id)}

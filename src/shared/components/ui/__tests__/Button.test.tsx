@@ -29,13 +29,15 @@ describe('Button', () => {
 
   it('disabled desactiva el botón', () => {
     render(<Button disabled>Bloqueado</Button>);
-    expect(screen.getByRole('button', { name: 'Bloqueado' })).toHaveProperty('disabled', true);
+    expect(screen.getByRole('button', { name: 'Bloqueado' }).getAttribute('aria-disabled')).toBe(
+      'true',
+    );
   });
 
   it('loading muestra spinner y desactiva', () => {
     render(<Button loading>Cargando</Button>);
     const btn = screen.getByRole('button', { name: 'Cargando' });
-    expect(btn).toHaveProperty('disabled', true);
+    expect(btn.getAttribute('aria-disabled')).toBe('true');
     expect(btn.querySelector('svg')).toBeDefined();
   });
 
@@ -54,6 +56,40 @@ describe('Button', () => {
       </Button>,
     );
     await userEvent.click(screen.getByRole('button', { name: 'No' }));
+    expect(onClick).not.toHaveBeenCalled();
+  });
+
+  it('no usa "Action" como aria-label con children compuestos', () => {
+    render(
+      <Button>
+        <span>Guardar</span>
+        <span>cambios</span>
+      </Button>,
+    );
+    const btn = screen.getByRole('button');
+    expect(btn.getAttribute('aria-label')).not.toBe('Action');
+    expect(screen.getByRole('button', { name: /Guardar/ })).toBeDefined();
+  });
+
+  it('conserva el aria-label explícito con children compuestos', () => {
+    render(
+      <Button aria-label="Cerrar panel">
+        <span aria-hidden="true">×</span>
+      </Button>,
+    );
+    expect(screen.getByRole('button', { name: 'Cerrar panel' })).toBeDefined();
+  });
+
+  it('loading con children compuestos no etiqueta como Action y bloquea el envío', async () => {
+    const onClick = vi.fn();
+    render(
+      <Button loading onClick={onClick}>
+        <span>Enviar</span>
+      </Button>,
+    );
+    const btn = screen.getByRole('button', { name: 'Enviar' });
+    expect(btn.getAttribute('aria-label')).not.toBe('Action');
+    await userEvent.click(btn);
     expect(onClick).not.toHaveBeenCalled();
   });
 });

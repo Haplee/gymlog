@@ -2,6 +2,8 @@ import { useTranslation } from 'react-i18next';
 import { Button } from '@shared/components/ui';
 import { MuscleGroupIcon } from '@shared/components/CardioIcons';
 import { MUSCLE_GROUPS, suggestMuscleGroup } from '@shared/constants/muscleGroups';
+import { EQUIPMENT_TYPES } from '@shared/constants/equipment';
+import { LOAD_TYPES, type LoadType } from '@shared/lib/loadType';
 import { muscleGroupLabel } from '@shared/lib/muscleGroupLabel';
 import { MuscleGroupPills } from './MuscleGroupPills';
 import { AlertCircle, Check, Loader, Minus, Plus } from '@shared/components/icons';
@@ -14,8 +16,12 @@ interface CreateExerciseFormProps {
   secondaries: Record<string, number>;
   onToggleSecondary: (mg: string) => void;
   onAdjustSecondary: (mg: string, delta: number) => void;
-  isBodyweight: boolean;
-  onToggleBodyweight: () => void;
+  /** Material con el que se entrena: decide los saltos de carga. */
+  equipment: string;
+  onEquipmentChange: (value: string) => void;
+  /** Cómo se registra: carga externa, peso corporal, lastre, gomas, pliometría. */
+  loadType: LoadType;
+  onLoadTypeChange: (value: LoadType) => void;
   error: string | null;
   isPending: boolean;
   onCancel: () => void;
@@ -30,8 +36,10 @@ export function CreateExerciseForm({
   secondaries,
   onToggleSecondary,
   onAdjustSecondary,
-  isBodyweight,
-  onToggleBodyweight,
+  equipment,
+  onEquipmentChange,
+  loadType,
+  onLoadTypeChange,
   error,
   isPending,
   onCancel,
@@ -109,20 +117,56 @@ export function CreateExerciseForm({
         })}
       </div>
 
-      {/* Peso corporal */}
-      <button
-        type="button"
-        onClick={onToggleBodyweight}
-        aria-pressed={isBodyweight}
-        className={`mt-3 flex items-center gap-2 px-3 min-h-11 w-full rounded-md border text-sm transition-colors ${
-          isBodyweight
-            ? 'bg-accent/15 text-accent border-accent'
-            : 'bg-surface-2 text-fg-muted border-line'
-        }`}
-      >
-        <Check className={`w-4 h-4 ${isBodyweight ? 'opacity-100' : 'opacity-30'}`} />
-        {t('workout.bodyweight_exercise')}
-      </button>
+      {/* Material: de aquí salen los saltos de carga que la app propone. */}
+      <div className="mt-3 text-xs font-semibold uppercase tracking-wider text-fg-subtle">
+        {t('workout.equipment_label')}
+      </div>
+      <div className="mt-1.5 flex flex-wrap gap-1.5">
+        {EQUIPMENT_TYPES.map((eq) => {
+          const activo = equipment === eq;
+          return (
+            <button
+              key={eq}
+              type="button"
+              onClick={() => onEquipmentChange(activo ? '' : eq)}
+              aria-pressed={activo}
+              className={`min-h-11 rounded-sm border px-2.5 text-xs transition-colors ${
+                activo
+                  ? 'bg-accent/15 text-accent border-accent'
+                  : 'bg-surface-2 text-fg-muted border-line'
+              }`}
+            >
+              {eq}
+            </button>
+          );
+        })}
+      </div>
+
+      {/* Tipo de registro: cómo se mide la serie. */}
+      <div className="mt-3 text-xs font-semibold uppercase tracking-wider text-fg-subtle">
+        {t('workout.load_type_label')}
+      </div>
+      <div className="mt-1.5 flex flex-wrap gap-1.5">
+        {LOAD_TYPES.map((lt) => {
+          const activo = loadType === lt;
+          return (
+            <button
+              key={lt}
+              type="button"
+              onClick={() => onLoadTypeChange(lt)}
+              aria-pressed={activo}
+              className={`flex min-h-11 items-center gap-1.5 rounded-sm border px-2.5 text-xs transition-colors ${
+                activo
+                  ? 'bg-accent/15 text-accent border-accent'
+                  : 'bg-surface-2 text-fg-muted border-line'
+              }`}
+            >
+              <Check className={`h-3.5 w-3.5 ${activo ? 'opacity-100' : 'opacity-30'}`} />
+              {t(`workout.load_type_${lt}`)}
+            </button>
+          );
+        })}
+      </div>
 
       {error && (
         <div className="flex items-center gap-1 mt-2 text-xs text-error">

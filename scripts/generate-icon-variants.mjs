@@ -29,28 +29,40 @@ if (variants.length === 0) {
   process.exit(1);
 }
 
-/** Trazos del logo (mancuerna dentro de un círculo), en viewport de 48. */
-const paths = (color) => `    <path
-        android:fillColor="#00000000"
-        android:strokeColor="${color}"
-        android:strokeWidth="4.5"
-        android:pathData="M6.5,24a17.5,17.5 0 1,0 35,0a17.5,17.5 0 1,0 -35,0" />
+/**
+ * Trazos del logo en viewport de 48.
+ *
+ * Son los puntos de `public/logo/gymlog-mark.svg` (lienzo de 1024) llevados a
+ * 48 con las coordenadas ya calculadas: sin `group`, porque el orden de sus
+ * transformaciones no es el mismo en todos los renderizadores.
+ *
+ * La variante de acento cambia el **fondo**, no la marca: el logo lleva sus
+ * colores fijos (esmeralda y lima) en cualquier acento.
+ */
+const MARK_K = 40 / 600; // la marca cabe en ~40 de las 48 unidades
+const to48 = ([x, y]) => `${(24 + (x - 512) * MARK_K).toFixed(2)},${(24 + (y - 512) * MARK_K).toFixed(2)}`;
+const poly = (pts) => `M ${pts.map(to48).join(' L ')} Z`;
+
+const paths = () => `    <path
+        android:fillColor="#10B981"
+        android:pathData="${poly([
+          [512, 212], [661.8, 298.5], [661.8, 425.5], [512, 339], [362.2, 425.5],
+          [362.2, 598.5], [512, 685], [637.8, 612.4], [637.8, 739.4], [512, 812],
+          [252.2, 662], [252.2, 362],
+        ])}" />
     <path
-        android:fillColor="${color}"
-        android:pathData="M16.5,24a2,2 0 0 1 2,2V30a2,2 0 0 1 -4,0V26a2,2 0 0 1 2,-2z" />
-    <path
-        android:fillColor="${color}"
-        android:pathData="M24,19a2,2 0 0 1 2,2V30a2,2 0 0 1 -4,0V21a2,2 0 0 1 2,-2z" />
-    <path
-        android:fillColor="${color}"
-        android:pathData="M31.5,14a2,2 0 0 1 2,2V30a2,2 0 0 1 -4,0V16a2,2 0 0 1 2,-2z" />`;
+        android:fillColor="#A3E635"
+        android:pathData="${poly([
+          [512, 488.5], [771.8, 488.5], [771.8, 662], [661.8, 725.5], [661.8, 598.5],
+          [512, 598.5],
+        ])}" />`;
 
 const foreground = (fg) => `<vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp"
     android:height="108dp"
     android:viewportWidth="48"
     android:viewportHeight="48">
-${paths(fg)}
+${paths()}
 </vector>
 `;
 
@@ -76,7 +88,7 @@ const legacy = (primary, fg) => `<vector xmlns:android="http://schemas.android.c
     android:viewportWidth="48"
     android:viewportHeight="48">
     <path android:fillColor="${primary}" android:pathData="M0,0h48v48h-48z" />
-${paths(fg)}
+${paths()}
 </vector>
 `;
 
@@ -115,7 +127,7 @@ ${colors.join('\n')}
 `,
 );
 
-// IconAlias_yellow (acento por defecto) arranca habilitado: es el launcher real,
+// IconAlias_volt (acento por defecto) arranca habilitado: es el launcher real,
 // porque MainActivity no lleva intent-filter LAUNCHER. El resto, deshabilitados.
 const aliases = variants
   .map(
@@ -125,7 +137,7 @@ const aliases = variants
             android:icon="@drawable/ic_launcher_variant_${id}"
             android:roundIcon="@drawable/ic_launcher_variant_${id}"
             android:label="@string/app_name"
-            android:enabled="${id === 'yellow' ? 'true' : 'false'}"
+            android:enabled="${id === 'volt' ? 'true' : 'false'}"
             android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />

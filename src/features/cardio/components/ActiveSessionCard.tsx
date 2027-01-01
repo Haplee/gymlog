@@ -137,7 +137,7 @@ export function ActiveSessionCard({ userId }: { userId: string | null }) {
     <m.div
       initial={{ opacity: 0, y: -10 }}
       animate={{ opacity: 1, y: 0 }}
-      className={showFinish ? 'rounded-card p-4 mb-5 bg-surface border border-line' : 'mb-5'}
+      className={showFinish ? 'glass-2 p-4 mb-5' : 'mb-5'}
     >
       {!showFinish ? (
         <>

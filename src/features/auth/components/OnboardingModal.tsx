@@ -120,7 +120,7 @@ export function OnboardingModal({ user, onComplete }: OnboardingModalProps) {
                   className={`p-3 rounded-md border text-sm transition-all ${
                     data.goal === g
                       ? 'border-accent text-accent'
-                      : 'bg-surface-2 border-line text-fg-muted'
+                      : 'glass-2 border-line text-fg-muted'
                   }`}
                   style={data.goal === g ? { backgroundColor: 'rgba(200,255,0,0.1)' } : {}}
                 >
@@ -182,8 +182,8 @@ export function OnboardingModal({ user, onComplete }: OnboardingModalProps) {
                     role="radio"
                     aria-checked={isActive}
                     onClick={() => setData({ ...data, sex: value })}
-                    className={`flex flex-col items-center gap-2 rounded-card p-3 transition-colors ${
-                      isActive ? 'bg-accent text-accent-fg' : 'bg-surface-2 text-fg-muted'
+                    className={`flex flex-col items-center gap-2 glass-2 p-3 transition-colors ${
+                      isActive ? 'bg-accent text-accent-fg' : 'glass-2 text-fg-muted'
                     }`}
                   >
                     <Icon className="h-7 w-7" />
@@ -223,7 +223,7 @@ export function OnboardingModal({ user, onComplete }: OnboardingModalProps) {
                 type="checkbox"
                 checked={healthAccepted}
                 onChange={(event) => setHealthAccepted(event.target.checked)}
-                className="mt-0.5 h-5 w-5 shrink-0 rounded border-2 border-line-strong bg-surface-2 accent-yellow-400 checked:border-yellow-400 checked:bg-yellow-400 focus-visible:ring-2 focus-visible:ring-yellow-400/50"
+                className="mt-0.5 h-5 w-5 shrink-0 rounded border-2 border-line-strong glass-2 accent-yellow-400 checked:border-yellow-400 checked:bg-yellow-400 focus-visible:ring-2 focus-visible:ring-yellow-400/50"
               />
               <span className="leading-relaxed">{t('onboarding.health_consent')}</span>
             </label>
@@ -233,7 +233,7 @@ export function OnboardingModal({ user, onComplete }: OnboardingModalProps) {
                 checked={ageAccepted}
                 onChange={(event) => setAgeAccepted(event.target.checked)}
                 aria-describedby="onboarding-age-desc"
-                className="mt-0.5 h-5 w-5 shrink-0 rounded border-2 border-line-strong bg-surface-2 accent-yellow-400 checked:border-yellow-400 checked:bg-yellow-400 focus-visible:ring-2 focus-visible:ring-yellow-400/50"
+                className="mt-0.5 h-5 w-5 shrink-0 rounded border-2 border-line-strong glass-2 accent-yellow-400 checked:border-yellow-400 checked:bg-yellow-400 focus-visible:ring-2 focus-visible:ring-yellow-400/50"
               />
               <span id="onboarding-age-desc" className="leading-relaxed">
                 {t('onboarding.age_confirm')}{' '}

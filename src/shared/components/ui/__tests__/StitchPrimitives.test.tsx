@@ -12,10 +12,10 @@ import { SectionHeader } from '../SectionHeader';
 afterEach(cleanup);
 
 describe('Toggle', () => {
-  it('renderiza role switch con aria-checked', () => {
+  it('renderiza role switch con estado checked', () => {
     render(<Toggle checked={true} onChange={() => {}} ariaLabel="Sonido" />);
-    const sw = screen.getByRole('switch', { name: 'Sonido' });
-    expect(sw.getAttribute('aria-checked')).toBe('true');
+    const sw = screen.getByRole('switch', { name: 'Sonido' }) as HTMLInputElement;
+    expect(sw.checked || sw.getAttribute('aria-checked') === 'true').toBe(true);
   });
 
   it('llama onChange con el valor invertido', async () => {

@@ -59,7 +59,7 @@ export function LiquidGlassShowcase() {
       {/* ── Las tres capas ── */}
       <div className="flex flex-col gap-2">
         {capas.map(({ cls, titulo, desc, Icon }) => (
-          <div key={cls} className={`${cls} flex items-center gap-3 rounded-card p-4`}>
+          <div key={cls} className={`${cls} flex items-center gap-3 p-4`}>
             <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-accent/12">
               <Icon size={24} className="text-accent" />
             </span>
@@ -78,7 +78,7 @@ export function LiquidGlassShowcase() {
           {t('glass.section_scroll', 'Borde de scroll (haz scroll dentro)')}
         </span>
 
-        <div className="relative overflow-hidden rounded-card border border-line">
+        <div className="relative overflow-hidden">
           {/* Cabecera flotante: capa 3, pegada arriba */}
           <div className="glass-3 sticky top-0 z-(--z-floating) flex items-center gap-2 px-4 py-3">
             <Dumbbell size={20} className="text-accent" />

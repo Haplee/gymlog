@@ -14,11 +14,11 @@
      Layered depth: Canvas → Base → Elevated → Overlay
      Each step +8% luminance, warm undertone for "gym" feel
      ────────────────────────────────────────────────────── */
-  --color-canvas: #0d0d0e; /* Editorial dark - original canvas */
-  --color-base: #18181b; /* Primary content areas (was #0a0a0b) */
-  --color-elevated: #202024; /* Cards, sheets, inputs (was #161618) */
-  --color-overlay: #2a2a2e; /* Modals, popovers, dropdowns (was #1e1e20) */
-  --color-separator: #333337; /* Hairlines, dividers (was #28282b) */
+  --color-canvas: #09090b; /* Deep OLED canvas */
+  --color-base: #1b1b22; /* Primary content areas */
+  --color-elevated: #25252e; /* Cards, sheets, inputs */
+  --color-overlay: #30303b; /* Modals, popovers, dropdowns */
+  --color-separator: #3d3d4a; /* Hairlines, dividers */
 
   /* ── Semantic Color Aliases (for backward compat) ────── */
   --bg-canvas: var(--color-canvas);
@@ -35,17 +35,20 @@
   --text-quaternary: #71717a; /* 5.5:1 - disabled, meta */
   --text-inverse: #000000; /* On accent */
 
-  /* ── Accent System — Strength Gold ─────────────────────
-     Single brand color, multiple roles via opacity
-     Warm gold #FFD400 - powerful, energetic, premium
+  /* ── Accent System — Volt Kinetic ──────────────────────
+     Kinetic high-contrast accent, customizable via Settings
      ────────────────────────────────────────────────────── */
-  --accent-rgb: 255 212 0;
-  --accent: #ffd400; /* Primary brand */
-  --accent-strong: #ffe033; /* Hover / focus */
-  --accent-dim: #e6be00; /* Toggle track when checked (slightly dimmed) */
-  --accent-subtle: rgba(255, 212, 0, 0.12); /* Backgrounds */
-  --accent-border: rgba(255, 212, 0, 0.35); /* Focus rings */
-  --accent-on: #1a1a1a; /* Text on accent */
+  --accent-rgb: 212 255 0;
+  --accent: #d4ff00; /* Primary brand */
+  --accent-strong: #e2ff4d; /* Hover / focus */
+  --accent-dim: #b8de00; /* Toggle track when checked */
+  --accent-subtle: rgba(212, 255, 0, 0.12); /* Backgrounds */
+  --accent-border: rgba(212, 255, 0, 0.4); /* Focus rings */
+  --accent-on: #09090b; /* Text on accent */
+
+  --icon-bg-accent: var(--accent-subtle);
+  --icon-bg-danger: rgba(255, 69, 58, 0.14);
+  --color-hover: rgba(255, 255, 255, 0.06);
 
   --interactive-primary: var(--accent);
   --interactive-primary-dim: var(--accent-strong);
@@ -54,8 +57,14 @@
   --interactive-hover: var(--color-overlay);
 
   /* ── Semantic Colors ────────────────────────────────── */
+  /* Fondo del emblema de marca: el gris carbón del logo (public/logo/). */
+  --brand-mark-bg: #23272b;
+
   --success: #30d158; /* Apple green */
   --warning: #ff9f0a; /* Apple orange */
+  /* Texto sobre el color de aviso: los avisos a pantalla entera (fin de
+     descanso) necesitan contraste sobre el naranja, no sobre el lienzo. */
+  --warning-fg: #0a0a0b;
   --error: #ff453a; /* Apple red */
   --info: #007aff; /* Apple blue */
 
@@ -78,14 +87,14 @@
   /* ── Border System ────────────────────────────────────
      Hairline (0.5px) → Standard (1px) → Interactive (2px)
      ────────────────────────────────────────────────────── */
-  --border-hairline: rgba(255, 255, 255, 0.06); /* Dividers */
-  --border-standard: rgba(255, 255, 255, 0.1); /* Cards, inputs */
+  --border-hairline: rgba(255, 255, 255, 0.07); /* Dividers */
+  --border-standard: rgba(255, 255, 255, 0.11); /* Cards, inputs */
+  --border-default: var(--border-standard);
+  --border-subtle: var(--border-hairline);
   --border-strong: rgba(255, 255, 255, 0.18); /* Focus, active */
   --border-interactive: var(--accent-border); /* Focus rings */
   --border-accent: var(--accent-border);
   --border-line-accent: var(--accent-border); /* Accent border for UI elements */
-
-  --accent-border: rgba(255, 212, 0, 0.4);
 
   /* ── Radius System — Apple-style ─────────────────────
      4 → 8 → 12 → 16 → 24 → 28 → Full
@@ -164,23 +173,51 @@
   --shadow-2xl: 0 24px 64px rgba(0, 0, 0, 0.6);
 
   /* Accent shadows - for primary actions */
-  --shadow-accent-sm: 0 2px 8px rgba(255, 212, 0, 0.15);
-  --shadow-accent-md: 0 4px 16px rgba(255, 212, 0, 0.2);
-  --shadow-accent-lg: 0 8px 32px rgba(255, 212, 0, 0.25);
+  --shadow-accent-sm: 0 2px 8px rgba(var(--accent-rgb) / 0.15);
+  --shadow-accent-md: 0 4px 16px rgba(var(--accent-rgb) / 0.2);
+  --shadow-accent-lg: 0 8px 32px rgba(var(--accent-rgb) / 0.25);
+
+  --glass-edge: rgba(255, 255, 255, 0.08);
+  --glass-edge-top: rgba(255, 255, 255, 0.1);
+  --fg-inverse: var(--text-inverse);
+  --fg-subtle: var(--text-tertiary);
 
   /* ── Glass / Material System ────────────────────────
      True backdrop-filter with proper fallbacks
      ────────────────────────────────────────────────────── */
-  --glass-bg: rgba(10, 10, 11, 0.85); /* Base glass - matches canvas */
-  --glass-bg-strong: rgba(22, 22, 25, 0.92); /* Elevated - matches color-base */
-  --glass-bg-heavy: rgba(30, 30, 34, 0.96); /* Overlay - matches color-elevated */
+  --glass-1-bg: rgba(10, 10, 11, 0.85); /* Base: coincide con canvas */
+  --glass-2-bg: rgba(22, 22, 25, 0.92); /* Elevado: color-base */
+  --glass-2-bg-strong: var(--glass-2-bg);
+  --glass-3-bg: rgba(30, 30, 34, 0.96); /* Flotante: color-elevado */
 
-  --glass-border: rgba(255, 255, 255, 0.06); /* Subtler hairline */
-  --glass-border-strong: rgba(255, 255, 255, 0.1);
-  --glass-highlight: rgba(255, 255, 255, 0.08); /* Top edge */
+  --glass-1-border: rgba(255, 255, 255, 0.06); /* Cabecera subtil */
+  --glass-2-border: rgba(255, 255, 255, 0.1);
+  --glass-2-border-strong: rgba(255, 255, 255, 0.18);
+  --glass-3-border: rgba(255, 255, 255, 0.12);
+  --glass-3-border-strong: rgba(255, 255, 255, 0.2);
 
-  --glass-shadow: 0 8px 32px rgba(0, 0, 0, 0.35);
-  --glass-shadow-strong: 0 16px 48px rgba(0, 0, 0, 0.45);
+  --glass-2-shadow: 0 2px 8px rgba(0, 0, 0, 0.15); /* Sombra mínima */
+  --glass-3-shadow: 0 8px 32px rgba(0, 0, 0, 0.35); /* Sombra marcada */
+
+  /* Canto asimétrico: luz que entra por arriba define material */
+  --glass-edge: rgba(255, 255, 255, 0.08);
+  --glass-edge-top: rgba(255, 255, 255, 0.1); /* 18 % - fuente de luz principal */
+  --glass-edge-lateral: rgba(255, 255, 255, 0.06); /* 6 % - define sin encerrar */
+
+  /* Brillo interior: 1 px de luz por dentro del borde */
+  --glass-sheen: rgba(255, 255, 255, 0.15);
+
+  /* Caída de luz: degradado que evita el rectángulo, keeps AA */
+  --glass-veil: rgba(255, 255, 255, 0.02); /* Techo: 0.027 máximo sobre acentos */
+
+  /* Difuminado de borde de scroll: sustituye perceptualmente al blur */
+  --glass-fade: rgba(0, 0, 0, 0.4);
+  --glass-fade-height: 48px; /* Verificado en dispositivo: 24 px no era suficiente */
+
+  /* Sombras por capa (solo donde corresponde) */
+  --glass-shadow-1: none;
+  --glass-shadow-2: var(--glass-2-shadow);
+  --glass-shadow-3: var(--glass-3-shadow);
 
   /* ── Motion — Apple-style Springs ───────────────────
      Damping 0.8-0.9, Stiffness 150-250
@@ -210,6 +247,7 @@
   --z-sticky: 50;
   --z-dropdown: 100;
   --z-sheet: 200;
+  --z-floating: 300;
   --z-modal: 400;
   --z-toast: 600;
   --z-tooltip: 800;
@@ -230,7 +268,7 @@
   --bg-surface-3: var(--color-overlay);
 
   --text-h: var(--text-primary);
-  --accent-rgb: 255 212 0;
+  --accent-rgb: 212 255 0;
 }
 
 /* ═══════════════════════════════════════════════════════════
@@ -240,12 +278,12 @@
 :root.light {
   color-scheme: light;
 
-  /* ── Canvas & Surfaces — Warm off-white ────────────── */
-  --color-canvas: #fafafa;
+  /* ── Canvas & Surfaces — High-contrast Light ───────── */
+  --color-canvas: #e8ebef;
   --color-base: #ffffff;
-  --color-elevated: #f5f5f5;
-  --color-overlay: #eeeeee;
-  --color-separator: #e0e0e0;
+  --color-elevated: #eceff2;
+  --color-overlay: #dde2e7;
+  --color-separator: #cbd2d9;
 
   --bg-canvas: var(--color-canvas);
   --bg-surface: var(--color-base);
@@ -255,17 +293,22 @@
   /* ── Text — High contrast dark ─────────────────────── */
   --text-primary: #0d0d0d;
   --text-secondary: #333333;
-  --text-tertiary: #666666;
+  --text-tertiary: #55555e;
   --text-quaternary: #999999;
   --text-inverse: #ffffff;
 
-  /* ── Accent — Dark gold for AA on white ────────────── */
-  --accent-rgb: 180 140 0;
-  --accent: #b48c00;
-  --accent-strong: #cc9900;
-  --accent-subtle: rgba(180, 140, 0, 0.12);
-  --accent-border: rgba(180, 140, 0, 0.4);
+  /* ── Accent — Volt Kinetic Deep for AA on light ───── */
+  --accent-rgb: 74 102 0;
+  --accent: #4a6600;
+  --accent-strong: #3b5200;
+  --accent-dim: #3b5200;
+  --accent-subtle: rgba(74, 102, 0, 0.12);
+  --accent-border: rgba(74, 102, 0, 0.55);
   --accent-on: #ffffff;
+
+  --icon-bg-accent: var(--accent-subtle);
+  --icon-bg-danger: rgba(192, 57, 43, 0.12);
+  --color-hover: rgba(0, 0, 0, 0.05);
 
   --interactive-primary: var(--accent);
   --interactive-primary-dim: var(--accent-strong);
@@ -276,6 +319,7 @@
   /* ── Semantic — Darker for AA on light ───────────── */
   --success: #1e8e3e;
   --warning: #b86800;
+  --warning-fg: #ffffff;
   --error: #c0392b;
   --info: #0066cc;
 
@@ -283,7 +327,7 @@
   --border-hairline: rgba(0, 0, 0, 0.06);
   --border-standard: rgba(0, 0, 0, 0.12);
   --border-strong: rgba(0, 0, 0, 0.2);
-  --border-accent: rgba(180, 140, 0, 0.4);
+  --border-accent: rgba(74, 102, 0, 0.85);
   --border-interactive: var(--border-accent);
   --border-line-accent: var(--accent-border); /* Accent border for UI elements */
 
@@ -303,12 +347,12 @@
   --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.04);
   --shadow-sm: 0 2px 4px rgba(0, 0, 0, 0.06);
   --shadow-md: 0 4px 12px rgba(0, 0, 0, 0.08);
-  --shadow-lg: 0 8px 24px rgba(0, 0, 0, 010);
+  --shadow-lg: 0 8px 24px rgba(0, 0, 0, 0.1);
   --shadow-xl: 0 16px 48px rgba(0, 0, 0, 0.12);
 
-  --shadow-accent-sm: 0 2px 8px rgba(180, 140, 0, 0.12);
-  --shadow-accent-md: 0 4px 16px rgba(180, 140, 0, 0.16);
-  --shadow-accent-lg: 0 8px 32px rgba(180, 140, 0, 0.2);
+  --shadow-accent-sm: 0 2px 8px rgba(var(--accent-rgb) / 0.12);
+  --shadow-accent-md: 0 4px 16px rgba(var(--accent-rgb) / 0.16);
+  --shadow-accent-lg: 0 8px 32px rgba(var(--accent-rgb) / 0.2);
 
   /* ── Layout ──────────────────────────────────────── */
   --header-height: 56px;
@@ -322,7 +366,7 @@
   --bg-surface-3: var(--color-overlay);
 
   --text-h: var(--text-primary);
-  --accent-rgb: 180 140 0;
+  --accent-rgb: 74 102 0;
 }
 
 /* ═══════════════════════════════════════════════════════════

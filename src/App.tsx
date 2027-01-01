@@ -4,6 +4,9 @@ import { LazyMotion, AnimatePresence, MotionConfig } from 'framer-motion';
 import { useAuthStore } from '@features/auth/stores/authStore';
 import { AppLockGate } from '@features/auth/components/AppLockGate';
 import { useSettingsStore } from '@shared/stores/settingsStore';
+import { resolveTheme } from '@shared/stores/themeStore';
+import { Theme as AstryxTheme } from '@astryxdesign/core/theme';
+import { voltKineticTheme } from './themes/voltKineticTheme';
 import { PermissionRequests } from '@app/components/PermissionRequests';
 import { GymLogLogo } from '@shared/components/ui';
 import { OnboardingModal } from '@features/auth/components/OnboardingModal';
@@ -482,24 +485,30 @@ function AppRoutes() {
 }
 
 export default function App() {
+  const theme = useSettingsStore((s) => s.theme);
+  const systemDark = useSettingsStore((s) => s.systemDark);
+  const resolvedMode = resolveTheme(theme, systemDark);
+
   return (
     <ErrorBoundary>
-      {/* `reducedMotion="user"` respeta prefers-reduced-motion en TODAS las
-          animaciones de framer-motion: los dos bloques @media de index.css no
-          las alcanzan porque framer anima estilos inline por JS, no por CSS.
-          Además es el interruptor de ahorro de energía que no existe de otra
-          forma: el modo de batería de Android activa prefers-reduced-motion en
-          el WebView, así que con esto las animaciones se apagan solas. Framer
-          conserva las transiciones de opacidad (que no marean) y descarta las de
-          transform, que son las que cuestan GPU. */}
-      <MotionConfig reducedMotion="user">
-        <LazyMotion features={loadMotionFeatures}>
-          <BrowserRouter>
-            <PermissionRequests />
-            <AppRoutes />
-          </BrowserRouter>
-        </LazyMotion>
-      </MotionConfig>
+      <AstryxTheme theme={voltKineticTheme} mode={resolvedMode}>
+        {/* `reducedMotion="user"` respeta prefers-reduced-motion en TODAS las
+            animaciones de framer-motion: los dos bloques @media de index.css no
+            las alcanzan porque framer anima estilos inline por JS, no por CSS.
+            Además es el interruptor de ahorro de energía que no existe de otra
+            forma: el modo de batería de Android activa prefers-reduced-motion en
+            el WebView, así que con esto las animaciones se apagan solas. Framer
+            conserva las transiciones de opacidad (que no marean) y descarta las de
+            transform, que son las que cuestan GPU. */}
+        <MotionConfig reducedMotion="user">
+          <LazyMotion features={loadMotionFeatures}>
+            <BrowserRouter>
+              <PermissionRequests />
+              <AppRoutes />
+            </BrowserRouter>
+          </LazyMotion>
+        </MotionConfig>
+      </AstryxTheme>
     </ErrorBoundary>
   );
 }

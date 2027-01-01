@@ -36,7 +36,8 @@ const config: CapacitorConfig = {
       overlaysWebView: true,
     },
     LocalNotifications: {
-      iconColor: '#ffd93d',
+      // El verde de la marca (public/logo/), no el amarillo del logo anterior.
+      iconColor: '#10b981',
       smallIcon: 'ic_stat_notify',
     },
     Keyboard: {

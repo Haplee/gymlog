@@ -72,7 +72,7 @@ function RoutineExerciseItem({ exercise, index, onClick, hasHistory }: RoutineEx
     <button
       type="button"
       onClick={onClick}
-      className="flex items-center justify-between gap-3 py-3 px-4 min-w-0 w-full text-left text-fg hover:bg-surface-2 active:bg-surface-3 transition-colors group"
+      className="flex items-center justify-between gap-3 py-3 px-4 min-w-0 w-full text-left text-fg glass-2 hover:bg-surface-2 active:bg-surface-3 transition-colors group"
       aria-label={t('workout.start_exercise', { name: exercise.name })}
     >
       <div className="flex items-center gap-3 min-w-0 flex-1">
@@ -114,7 +114,7 @@ function KPICard({
   trend?: string;
 }) {
   return (
-    <div className="bg-surface border border-line rounded-xl p-4">
+    <div className="glass-2 border border-line rounded-xl p-4">
       <div className="flex items-start justify-between gap-2">
         <div className="flex items-center gap-2">
           <div className="w-8 h-8 rounded-lg bg-accent/10 flex items-center justify-center">
@@ -439,7 +439,7 @@ export function EmptyWorkoutState({
             onChange={handleSearchChange}
             onFocus={() => setShowSearch(true)}
             placeholder={t('search.placeholder')}
-            className="w-full pl-10 pr-10 py-2.5 rounded-xl bg-surface border border-line text-fg placeholder:text-fg-subtle outline-none focus:border-accent focus:ring-1 focus:ring-accent transition-colors"
+            className="w-full pl-10 pr-10 py-2.5 rounded-xl glass-2 border border-line text-fg placeholder:text-fg-subtle outline-none focus:border-accent focus:ring-1 focus:ring-accent transition-colors"
             aria-label={t('search.placeholder')}
             aria-expanded={showSearch && searchResults.length > 0}
             aria-controls="exercise-search-results"
@@ -450,7 +450,7 @@ export function EmptyWorkoutState({
             <button
               type="button"
               onClick={clearSearch}
-              className="absolute right-3 top-1/2 -translate-y-1/2 flex h-8 w-8 items-center justify-center rounded-full bg-surface-2 text-fg-subtle active:bg-surface-3 transition-colors"
+              className="absolute right-3 top-1/2 -translate-y-1/2 flex h-8 w-8 items-center justify-center rounded-full glass-2 text-fg-subtle active:bg-surface-3 transition-colors"
               aria-label={t('search.clear')}
             >
               <X className="h-4 w-4" aria-hidden="true" />
@@ -471,7 +471,7 @@ export function EmptyWorkoutState({
                 key={exercise.id}
                 type="button"
                 onClick={() => handleExerciseSelect(exercise.id)}
-                className="w-full px-4 py-3 text-left hover:bg-surface-2 active:bg-surface-3 transition-colors flex items-center gap-3 border-b border-line/50 last:border-0"
+                className="w-full px-4 py-3 text-left hover glass-2 active:bg-surface-3 transition-colors flex items-center gap-3 border-b border-line/50 last:border-0"
                 role="option"
                 aria-selected="false"
               >
@@ -481,7 +481,7 @@ export function EmptyWorkoutState({
                     ? exercise.name
                     : t('workout.exercise_fallback')}
                 </span>
-                <span className="label-caps text-xs px-2 py-0.5 rounded bg-surface-2 text-fg-subtle">
+                <span className="label-caps text-xs px-2 py-0.5 rounded glass-2 text-fg-subtle">
                   {exercise.muscle_group}
                 </span>
               </button>
@@ -499,7 +499,7 @@ export function EmptyWorkoutState({
       {/* Main Card: Today's Routine / Rest Day / No Routine */}
       <div className="px-4">
         {hasRoutineToday ? (
-          <div className="bg-surface border border-line rounded-2xl overflow-hidden divide-y divide-line/50">
+          <div className="glass-2 border border-line rounded-2xl overflow-hidden divide-y divide-line/50">
             {/* Header with search toggle */}
             <div className="flex items-center justify-between px-4 py-3 bg-accent/5 border-b border-line">
               <div className="flex items-center gap-2">
@@ -519,7 +519,7 @@ export function EmptyWorkoutState({
                 <button
                   type="button"
                   onClick={handleChangeRoutine}
-                  className="p-2 rounded-lg bg-surface-2 border border-line text-fg-subtle hover:bg-surface-3 active:bg-hover transition-colors"
+                  className="p-2 rounded-lg glass-2 border border-line text-fg-subtle hover:bg-surface-3 active:bg-hover transition-colors"
                   aria-label={t('workout.home_change_routine')}
                 >
                   <Refresh size={18} aria-hidden="true" />

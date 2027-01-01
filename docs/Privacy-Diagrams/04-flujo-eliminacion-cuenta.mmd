@@ -1,0 +1,21 @@
+sequenceDiagram
+    actor U as Usuario
+    participant PC as PrivacyCenterPage
+    participant EF as Edge Function: delete-account
+    participant AUTH as Supabase Auth
+    participant DB as PostgreSQL
+    participant LS as localStorage
+
+    U->>PC: Click "Eliminar mi cuenta"
+    PC->>PC: Modal: escribir email exacto
+    U->>PC: Escribe email + "Eliminar cuenta"
+    PC->>EF: supabase.functions.invoke('delete-account', {method: 'POST'})
+    EF->>EF: Verifica JWT sesion actual
+    EF->>AUTH: admin.auth.api.deleteUser(user_id) [service_role]
+    AUTH-->>EF: OK
+    EF->>DB: DELETE FROM todas las tablas WHERE user_id = ... (CASCADE RLS)
+    DB-->>EF: OK
+    EF-->>PC: { error: null }
+    PC->>LS: clear() / removeItem() todos los keys gymlog-*
+    PC->>PC: navigate('/login')
+    PC->>U: Toast "Cuenta eliminada" + Redirige login

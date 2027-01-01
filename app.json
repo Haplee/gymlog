@@ -1,0 +1,12 @@
+{
+  "name": "GymLog",
+  "slug": "gymlog",
+  "android": {
+    "package": "com.franvi.gymlog"
+  },
+  "extra": {
+    "eas": {
+      "projectId": "405d81c5-b1af-4cd9-b464-3628743776b3"
+    }
+  }
+}

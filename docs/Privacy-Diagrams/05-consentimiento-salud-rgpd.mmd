@@ -1,0 +1,24 @@
+stateDiagram-v2
+    [*] --> SIN_CONSENTIMIENTO: Usuario nuevo / Borro localStorage
+    
+    SIN_CONSENTIMIENTO --> MODAL_CONSENTIMIENTO: Activa wearables / Importa salud
+    MODAL_CONSENTIMIENTO --> ACEPTADO: Click "Acepto y continuo"
+    MODAL_CONSENTIMIENTO --> SIN_CONSENTIMIENTO: Click "Ahora no"
+    
+    ACEPTADO --> REVOCADO: Click "Revocar" en Centro Privacidad
+    REVOCADO --> SIN_CONSENTIMIENTO: localStorage.removeItem()
+    
+    note right of ACEPTADO
+        Guarda en localStorage:
+        key: gymlog-health-consent-v1:{userId}
+        value: { version: 1, acceptedAt: "2025-01-15T10:30:00Z" }
+        
+        HEALTH_CONSENT_VERSION = 1
+        Si cambia version -> vuelve a SIN_CONSENTIMIENTO
+    end note
+    
+    note right of REVOCADO
+        SOLO borra localStorage.
+        NO borra datos ya en BD (health_sessions, etc.).
+        Usuario debe ir a "Borrar categoria: Datos de salud".
+    end note

@@ -1,349 +1,263 @@
-# GymLog
+<div align="center">
 
-> Registro de entrenamientos enfocado en fiabilidad, privacidad y experiencia nativa. Diseñado para levantar pesas, no para luchar contra la app.
+<!-- Banner principal -->
 
-![GymLog banner](https://capsule-render.vercel.app/api?type=waving&color=ffd93d&height=200&section=header&text=GymLog&fontSize=70&fontAlignY=35&desc=Registro%20de%20entrenamientos%20nativo%2C%20privado%20y%20sin%20ruido&descAlignY=55&descAlign=50)
+![GymLog Banner](https://capsule-render.vercel.app/api?type=waving&color=10b981&height=210&section=header&text=GymLog&fontSize=76&fontAlignY=38&fontColor=0d1012&desc=v7.0%20%C2%B7%20Android%20Nativo%20en%20Kotlin%20%26%20Jetpack%20Compose&descAlignY=62&descAlign=50)
 
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
-[![Platform: Capacitor](https://img.shields.io/badge/Platform-Capacitor-119EFF?logo=capacitor&logoColor=white)](https://capacitorjs.com/)
-[![React 19](https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=white)](https://react.dev/)
-[![TypeScript](https://img.shields.io/badge/TypeScript-5-3178C6?logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
-[![Vite](https://img.shields.io/badge/Vite-6-646CFF?logo=vite&logoColor=white)](https://vitejs.dev/)
-[![Tailwind CSS](https://img.shields.io/badge/Tailwind-4-06B6D4?logo=tailwindcss&logoColor=white)](https://tailwindcss.com/)
-[![Supabase](https://img.shields.io/badge/Supabase-3ECF8E?logo=supabase&logoColor=white)](https://supabase.com/)
-[![Tests](https://img.shields.io/badge/Tests-1649%20passing-brightgreen)](https://github.com/Haplee/gymlog/actions)
-[![Version](https://img.shields.io/badge/Version-6.0.0-ffd93d)](https://github.com/Haplee/gymlog/releases)
+<!-- Tagline animado -->
+<a href="https://github.com/Haplee/gymlog">
+  <img src="https://readme-typing-svg.demolab.com?font=Space+Grotesk&weight=700&size=22&duration=2800&pause=1100&color=34D399&center=true&vCenter=true&width=680&lines=Cada+serie%2C+m%C3%A1s+fuerte.;Progresi%C3%B3n+real+%C2%B7+Fatiga+muscular+%C2%B7+PRs+exactos.;100%25+gratis.+Sin+anuncios.+Tus+datos+son+tuyos.;Offline-first+con+Room+%2B+Sync+en+la+nube." alt="GymLog Tagline" />
+</a>
+
+> **Registro de entrenamientos de fuerza diseñado para levantar pesas, no para luchar contra la app.**
+
+<br>
+
+<!-- Badges principales (1 sola fila limpia) -->
+
+[![Version](https://img.shields.io/badge/v7.0-A3E635?style=for-the-badge&label=RELEASE&labelColor=0D1012)](https://github.com/Haplee/gymlog/releases)
+[![Android](https://img.shields.io/badge/KOTLIN%20%2B%20COMPOSE-10B981?style=for-the-badge&logo=android&logoColor=34D399&labelColor=0D1012)](https://developer.android.com/compose)
+[![Material 3](https://img.shields.io/badge/MATERIAL%203-34D399?style=for-the-badge&logo=materialdesign&logoColor=34D399&labelColor=0D1012)](https://m3.material.io/)
+[![Supabase](https://img.shields.io/badge/SUPABASE-3ECF8E?style=for-the-badge&logo=supabase&logoColor=3ECF8E&labelColor=0D1012)](https://supabase.com/)
+[![Free](https://img.shields.io/badge/100%25%20GRATIS-10B981?style=for-the-badge&labelColor=0D1012)](#-privacidad-y-filosofía)
+[![License](https://img.shields.io/badge/MIT-94A3B8?style=for-the-badge&label=LICENCIA&labelColor=0D1012)](./LICENSE)
+
+<br>
+
+<!-- Navegación rápida -->
+
+**[Novedades v7.0](#-novedades-destacadas-de-v70)** · **[Identidad visual](#-identidad-visual)** · **[Arquitectura](#%EF%B8%8F-arquitectura-técnica)** · **[Compilación](#-compilación-y-desarrollo-local)** · **[Changelog](#-changelog)** · **[Autoría](#-autoría)**
+
+</div>
 
 ---
 
-## Qué ofrece GymLog (v6.0.0)
+## Novedades destacadas de v7.0
 
-### 📸 Galería de Progreso y Comparador Antes/Después (Nuevo en v6.0)
+<table>
+<tr>
+<td width="50%" valign="top">
 
-- **Check-ins visuales mensuales**: captura fotos de progreso desde cámara o galería con metadatos de pose (frontal, perfil, espalda, otra), fecha, peso corporal y notas.
-- **Compresión cliente**: redimensionado a 1440px máx, JPEG 82% calidad, validación de 5 MB y formatos JPEG/PNG/WebP.
-- **Múltiples fotos por pose/mes**: almacenamiento con timestamp único (`pose-timestamp.jpg`), eliminada la restricción de 1 foto por pose/mes.
-- **Comparador visual Antes/Después**: vista lado a lado y deslizador (slider reveal) con diferencia de días y Δ kg entre tomas.
-- **Visor a pantalla completa**: zoom, navegación anterior/siguiente, metadatos (pose, fecha, peso, notas) y acceso directo al comparador.
-- **Filtros y ordenación**: chips horizontales desplazables por pose con contador de fotos.
-- **Sincronización completa**: Supabase Storage (bucket privado, signed URLs 1h), tabla `progress_photos` con RLS, metadatos `photo_date`, `month_key`, `pose`, `weight_kg`, `notes`.
+### Identidad & Arranque Nativo
 
-### Sesiones de fuerza
+- **Nuevo emblema «G» + doble disco olímpico** y flecha ascendente en verde lima, unificado en cabecera, login, splash nativo (**Android 12+**) e iconos adaptativos/redondos.
+- **Inicio de sesión renovado**: hero fotográfico con barra olímpica en luz esmeralda, selector animado (_Entrar_ / _Crear cuenta_), objetivos 2×2, indicador de correo válido y **medidor de fortaleza de contraseña**.
+- **Onboarding en 3 pasos**: frecuencia semanal (`1–7` días), inventario de equipo y generación automática de rutinas por días.
 
-- **Entrenamiento guiado** serie a serie con descansos, RPE/RIR y notas por serie.
-- **Rutinas predefinidas** (Full Body, PPL, Hipertrofia, Fuerza 5×5, Upper/Lower, 5/3/1, Balonmano+Fuerza, Pivote 5 días) y **rutinas personalizadas** con arrastrar-y-soltar.
-- **Progresión automática** por escalones de carga, calentamiento y peso de trabajo.
-- **Registros personales** por banda de repeticiones (1–3, 4–6, 7–10, 11–15, 16+).
-- **Historial navegable** con filtros por ejercicio, músculo, fecha y banda de repeticiones.
+</td>
+<td width="50%" valign="top">
 
-### Catálogo de ejercicios ampliado (v5.15.5+)
+### Mapa Muscular Anatómico
 
-- **200+ ejercicios públicos** con nombres, grupos musculares, equipamiento, patrón de movimiento, bilateralidad, composición, descripciones técnicas y **aliases** (sinónimos/variantes ortográficas).
-- **129 ejercicios nuevos** añadidos: variantes de máquinas (Smith, Landmine), anillas/TRX, kettlebells, balón medicinal, trineo, pliometría (cajón, vallas, comba, cuerdas), olímpicos (Snatch, Clean & Jerk), core funcional (Dead Bug, Bird Dog, Copenhagen, Landmine rotations), manguito rotador, agarre/antebrazo y cuerpo libre avanzado (Muscle-Up, HSPU, Pistol Squat).
-- **10 nuevos tipos de equipamiento**: `Máquina Smith`, `Anillas / TRX`, `Landmine`, `Balón medicinal`, `Trineo`, `Cajón pliométrico`, `Vallas`, `Comba`, `Cuerdas` (además de `Barra`, `Mancuernas`, `Máquina`, `Polea`, `Peso corporal`, `Bandas`, `Kettlebell`, `Otro`).
-- **Búsqueda tolerante a tildes y erratas**: columna generada `search_text` con índice GIN `pg_trgm` + función `public.f_unaccent` + hook `useExerciseSearch` con normalización NFD (elimina diacríticos) y puntuación fuzzy (coincidencia exacta → prefijo → subsecuencia) sobre `name` y `aliases`.
-- **RPC `get_exercises_with_usage` actualizada** devuelve `aliases[]` junto con todas las columnas del ejercicio y `usage_count`.
+- **Vistas frontal y trasera** de alta precisión con relieves musculares y líneas de fibra adaptadas a modo **Oscuro / Claro**.
+- **Nuevo grupo independiente: Antebrazos** (`Antebrazos` / `Forearms`), con chip interactivo propio y conteo directo para ejercicios de agarre y muñeca.
+- **Resaltado en directo**: ilumina músculos primarios y secundarios (incluyendo antebrazos en espalda, brazos y cuerpo completo) durante tu sesión.
 
-### Cardio y salud
+</td>
+</tr>
+<tr>
+<td width="50%" valign="top">
 
-- **Sesiones de cardio** (correr, bici, natación, remo, elíptica, caminata) con distancia, tiempo, FC media/máx, RPE y notas.
-- **Integración Health Connect (Android) / HealthKit (iOS)**: pasos, FC, sueño, entrenamientos.
-- **Métricas wearables** (sueño, HRV, recuperación, carga) sincronizadas en segundo plano.
+### Motor de Fuerza & PRs Reales
 
-### Progresión y análisis
+- **Autoregulación inteligente y Método Bilbo**: sugiere cargas según fatiga intra-sesión, semanal y cardio reciente.
+- **Protección de progresión**: consolidación en `RPE ≥ 9.5`, descarga automática (`−12.5 %`) y ajuste real según tus discos, mancuernas y máquinas.
+- **Récords personales exactos** por banda de repeticiones con **celebración animada de confeti** (respeta reducción de movimiento).
+- **Series completas**: reps, tiempo, unilaterales, peso corporal, lastre, superseries, calentamiento, **AMRAP**, circuito, intervalos y test.
 
-- **Fatiga aguda/crónica** (ACWR), monótonía, strain.
-- **Readiness** diario combinando sueño, HRV, fatiga y enfermedad.
-- **Volumen semanal por grupo muscular** y **último entrenamiento por músculo**.
-- **Proyección 1RM** (Epley/Brzycki) y **e1RM por banda de repeticiones**.
+</td>
+<td width="50%" valign="top">
 
-### Experiencia de usuario
+### Analítica, Salud & Experiencia
 
-- **Modo oscuro/claro/sistema** con persistencia y transiciones suaves.
-- **Temporizadores de descanso** con cuenta atrás, vibración y sonido configurable.
-- **Wake Lock** opcional para mantener la pantalla encendida.
-- **Accesibilidad**: etiquetas ARIA, contraste AA, navegación por teclado, `prefers-reduced-motion`.
-- **PWA instalable** con Service Worker y sincronización en segundo plano (Workbox + IndexedDB outbox).
+- **Gráficas modernas**: curvas suaves con degradado esmeralda, puntos lima en subidas/PRs y cifras tabulares (`tabular-nums`).
+- **ACWR, rachas y heatmap**: volumen semanal, proyección `1RM`, logros y exportación de estadísticas como imagen.
+- **Cardio con GPS + Health Connect**: pasos, distancia, calorías, FC y sueño sincronizados.
+- **Barra persistente _«Entrenamiento en curso»_**, descanso flotante con alarma, calculadora de discos, widget de inicio, **CSV/Excel (UTF-8 BOM)**, ES/EN y `kg/lb`.
 
-### Sincronización y privacidad
+</td>
+</tr>
+</table>
 
-- **Supabase (PostgreSQL + Auth + Realtime)**: datos en la nube del usuario, cifrados en tránsito y en reposo.
-- **RLS por usuario** en todas las tablas; catálogo público (`is_public = true`) legible por todos.
-- **Outbox local** para escrituras offline-first con reintento exponencial.
-- **Exportación/importación JSON** completa de entrenamientos, rutinas, ejercicios personales y ajustes.
-- **Eliminación de cuenta** con purga cascada (RGPD Art. 17).
+---
+
+## Identidad visual
+
+La versión **7.0** estrena un lenguaje visual técnico, limpio y con alto contraste, acompañado de **25 paletas de acento** y soporte completo para tema **Oscuro**, **Claro** y **Sistema**:
+
+<div align="center">
+
+![Carbón](https://img.shields.io/badge/CARB%C3%93N-%230D1012-0D1012?style=for-the-badge)
+![Superficie](https://img.shields.io/badge/SUPERFICIE-%2314191D-14191D?style=for-the-badge)
+![Esmeralda](https://img.shields.io/badge/ESMERALDA-%2310B981-10B981?style=for-the-badge)
+![Menta](https://img.shields.io/badge/MENTA-%2334D399-34D399?style=for-the-badge)
+![Lima PR](https://img.shields.io/badge/LIMA%20PR-%23A3E635-A3E635?style=for-the-badge&labelColor=0D1012)
+
+</div>
+
+> **Tipografía**: `Space Grotesk` para titulares y cifras de impacto + `Inter` con números tabulares (`tabular-nums`) para registros, temporizadores y gráficas.
+
+---
+
+## Privacidad y filosofía
+
+<div align="center">
+
+|      Sin suscripciones      |         Sin anuncios          |                   Sin biometría                   |            Offline-first            |             RGPD completo             |
+| :-------------------------: | :---------------------------: | :-----------------------------------------------: | :---------------------------------: | :-----------------------------------: |
+| 100 % gratuito para siempre | Cero rastreadores ni paywalls | Eliminado `USE_BIOMETRIC` y todo flujo biométrico | Room + cola de sincronización local | Exportación total y borrado de cuenta |
+
+</div>
+
+- **`android:allowBackup="false"`** activado explícitamente para proteger los datos locales.
+- **Sin claves en el repositorio**: las credenciales de Supabase y firma se leen exclusivamente en local en tiempo de compilación.
+- **Progresión corporal completa**: seguimiento de peso (con aviso semanal para ejercicios con peso corporal/lastre), medidas y galería de progreso con comparador Antes/Después.
 
 ---
 
 ## Arquitectura técnica
 
-### Stack
+### Stack Android nativo
 
-| Capa                 | Tecnología                                             |
-| -------------------- | ------------------------------------------------------ |
-| UI                   | React 19 + TypeScript + Vite 6                         |
-| Estilos              | Tailwind CSS 4 (CSS-first, `@theme`)                   |
-| Estado               | Zustand (stores) + TanStack Query v5 (server state)    |
-| Formularios          | React Hook Form + Zod                                  |
-| Internacionalización | i18next (ES/EN)                                        |
-| Animaciones          | Framer Motion (layout, shared layout, AnimatePresence) |
-| Notificaciones       | Sonner (toasts)                                        |
-| Base de datos        | Supabase (PostgreSQL 16)                               |
-| Auth                 | Supabase Auth (email/password, OAuth, MFA)             |
-| Realtime             | Supabase Realtime (cambios de rutinas/entrenamientos)  |
-| Storage              | Supabase Storage (avatares, medios de ejercicios)      |
-| Edge Functions       | Deno (webhooks, tareas programadas, Health sync)       |
-| Mobile               | Capacitor 6 (iOS/Android)                              |
-| CI/CD                | GitHub Actions (lint, type-check, test, build, deploy) |
+| Capa                   | Tecnología                                                       |
+| :--------------------- | :--------------------------------------------------------------- |
+| **Lenguaje**           | `Kotlin` (Android nativo)                                        |
+| **Interfaz**           | `Jetpack Compose` + `Material Design 3` + Edge-to-Edge           |
+| **Estado y Flujo**     | MVVM (`ViewModel` + `StateFlow` + `collectAsStateWithLifecycle`) |
+| **Persistencia Local** | `Room` (SQLite) + `Preferences DataStore` + cola _outbox_        |
+| **Red y Datos**        | `Retrofit` + `OkHttp` + `Moshi` + `Coroutines / Flow`            |
+| **Salud y Sistema**    | `Health Connect` + GPS + alarmas locales + App Widget            |
+| **Cloud y Sync**       | `Supabase` (PostgreSQL, Auth, RLS, RPCs, Storage)                |
+| **Tests**              | `JUnit` + `Robolectric` (contratos y lógica matemática)          |
 
-### Sistema de diseño unificado y Android nativo (v6.0)
+### Navegación
 
-| Capa                   | Tecnología                                                                                                                                                                                                                                                                                                                                                             |
-| ---------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Diseño**             | **Sistema de tokens semánticos** (`src/shared/styles/tokens.css` + `@theme inline` en `src/index.css`). Tokens CSS para colores, espaciado, tipografía, sombras, glassmorphism, motion (Apple-style springs), radio, z-index. Alias semánticos (`bg-surface`, `text-fg`, `border-line`, `text-accent`, etc.) usados en todos los componentes — cero valores hardcoded. |
-| **Modo oscuro/claro**  | Tokens duales (`:root` / `:root.light`), persistencia en localStorage, transiciones suaves con `prefers-color-scheme`.                                                                                                                                                                                                                                                 |
-| **Accesibilidad**      | Tokens `prefers-contrast: more` / `prefers-reduced-motion` / `prefers-reduced-transparency`, contraste AA+, `prefers-reduced-motion` desactiva animaciones Framer Motion.                                                                                                                                                                                              |
-| **Android nativo**     | Capacitor 6 + **edge-to-edge** con safe-areas (`env(safe-area-inset-*)` + variables CSS `--inset-top/bottom/left/right` con fallback `env()`). Safe-areas en `Modal.tsx` (overlay + panel), `Layout.tsx`, `AppDrawer.tsx`, `GuidePage.tsx`. WebView sincronizado con status bar nativa (`@capacitor/status-bar`).                                                      |
-| **Despliegue Android** | Script automatizado **`scripts/deploy-android.ps1`** con flags: `-SkipChecks` (salta type-check/lint), `-Clean` (limpia dist + `gradlew clean`), `-ClearAppData` (limpia datos app + SW cache), `-Screenshot` (captura auto 3s tras abrir). Flags combinables: `.\scripts\deploy-android.ps1 -Clean -ClearAppData -Screenshot`.                                        |
-| **Build PWA**          | `npm run build` → Vite + `vite-plugin-pwa` (Workbox `generateSW`, 142 assets, 5.3 MB precache, SW registration). Service Worker con precaché, runtime caching, offline-first para navegación.                                                                                                                                                                          |
+- **3 pestañas fijas inferiores**: **Inicio** · **Entreno** · **Perfil**
+- **Menú lateral (Drawer)**: **Wearables y Health Connect** · **Ajustes** · **Centro de Privacidad RGPD** · **Guía de Uso**
 
-### Base de datos — tablas clave
+<details>
+<summary><b>Ver contrato de datos con Supabase (RPCs y tablas)</b></summary>
 
-| Tabla                | Propósito                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
-| -------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `exercises`          | Catálogo público + personales (`user_id` nullable). Columnas: `id`, `name`, `muscle_group`, `muscle_detail`, `equipment`, `movement`, `is_bilateral`, `user_id`, `created_at`, `is_compound`, `description`, `is_public`, `media_url`, `is_bodyweight`, `load_type`, `aliases text[]`, `search_text` (generated). Índices: `search_text` GIN `pg_trgm`, `user_id`, `muscle_group`, `is_public`, `exercises_user_lower_name_uniq` (partial unique `lower(name)` por usuario). |
-| `exercise_muscles`   | Músculos ponderados por ejercicio (`exercise_id`, `muscle_group`, `role` primary/secondary, `weight 0–100`). RLS vía ejercicio padre.                                                                                                                                                                                                                                                                                                                                        |
-| `exercise_favorites` | Favoritos por usuario (`user_id`, `exercise_id`).                                                                                                                                                                                                                                                                                                                                                                                                                            |
-| `workouts`           | Cabecera de entrenamiento (`id`, `user_id`, `started_at`, `finished_at`, `routine_id`, `notes`, `rating`, `hash`).                                                                                                                                                                                                                                                                                                                                                           |
-| `workout_sets`       | Series (`id`, `workout_id`, `exercise_id`, `set_index`, `weight`, `reps`, `rir`, `weight_unit`, `is_warmup`, `is_completed`, `hash`).                                                                                                                                                                                                                                                                                                                                        |
-| `personal_records`   | PRs por banda de repeticiones (`user_id`, `exercise_id`, `rep_band`, `weight`, `reps`, `one_rm`, `achieved_at`). Único `(user_id, exercise_id, rep_band)`.                                                                                                                                                                                                                                                                                                                   |
-| `user_routines`      | Rutinas del usuario (JSONB versionado + `active_routine_id`).                                                                                                                                                                                                                                                                                                                                                                                                                |
-| `profiles`           | Perfil público/privado (`id`, `username`, `avatar_url`, `preferences` JSONB).                                                                                                                                                                                                                                                                                                                                                                                                |
-| `cardio_sessions`    | Sesiones cardio (`user_id`, `type`, `started_at`, `duration`, `distance`, `hr_avg`, `hr_max`, `rpe`, `notes`, `hash`).                                                                                                                                                                                                                                                                                                                                                       |
-| `health_sessions`    | Datos Health Connect/HealthKit normalizados.                                                                                                                                                                                                                                                                                                                                                                                                                                 |
-| `wearable_*`         | Métricas wearables (daily, sleep, connections).                                                                                                                                                                                                                                                                                                                                                                                                                              |
+<br>
 
-### RPC destacadas
+| Recurso / RPC              | Función en GymLog                                                      |
+| :------------------------- | :--------------------------------------------------------------------- |
+| `get_exercises_with_usage` | Catálogo unificado (público + propio) con UUIDs y conteo de uso.       |
+| `save_workout_with_sets`   | Guardado idempotente por `p_client_id` y `exercise_id` por serie.      |
+| `get_workouts_with_sets`   | Historial completo de entrenamientos y series.                         |
+| `user_routines`            | Rutinas en `jsonb` preservando claves adicionales desconocidas.        |
+| `personal_records`         | Lectura de récords personales (`record_type`, `value_num`).            |
+| `cardio_sessions`          | Registro de sesiones de cardio sincronizadas.                          |
+| `body_measurements`        | Histórico de peso y medidas corporales.                                |
+| **Almacenamiento local**   | Metas, notas por ejercicio, ciclos Bilbo, preferencias y cola offline. |
 
-| Función                                    | Descripción                                                                                                   |
-| ------------------------------------------ | ------------------------------------------------------------------------------------------------------------- |
-| `get_exercises_with_usage(p_user_id uuid)` | Devuelve ejercicios (propios + públicos) con `usage_count` y **`aliases[]`**. Orden: uso descendente, nombre. |
-| `save_workout_with_sets(...)`              | Upsert idempotente de entrenamiento + series (hash por fila).                                                 |
-| `save_cardio_session(...)`                 | Upsert idempotente de cardio.                                                                                 |
-| `import_health_sessions(uuid, jsonb)`      | Ingesta Health Connect/HealthKit con deduplicación.                                                           |
-| `import_wearable_workouts(uuid, jsonb)`    | Ingesta wearables.                                                                                            |
+</details>
 
 ---
 
-## Desarrollo local
+## Compilación y desarrollo local
 
 ### Requisitos
 
-- Node.js 20+ (`.nvmrc`)
-- pnpm 9+
-- Docker Desktop / Docker Engine (para Supabase local)
-- Supabase CLI (`pnpm dlx supabase` o `npm i -g supabase`)
+![JDK 21](https://img.shields.io/badge/JDK-21-10B981?style=flat-square&logo=openjdk&logoColor=white)
+![SDK 36](<https://img.shields.io/badge/Android%20SDK-36%20(min%2024)-34D399?style=flat-square&logo=android&logoColor=white>)
+![Gradle](https://img.shields.io/badge/Gradle-Kotlin%20DSL-059669?style=flat-square&logo=gradle&logoColor=white)
 
-### Puesta en marcha
+### 1. Variables locales (opcional para nube)
 
-```bash
-# 1. Clonar e instalar
-git clone https://github.com/Haplee/gymlog.git
-cd gymlog
-pnpm install
+Añade en `android/local.properties` (o `.env.local` / `.env`, **nunca en Git**). Sin ellas, GymLog compila y funciona igualmente en modo local:
 
-# 2. Variables de entorno
-cp .env.example .env.local
-# Rellenar VITE_SUPABASE_URL, VITE_SUPABASE_ANON_KEY (o usar `supabase start`)
-
-# 3. Supabase local (opcional)
-pnpm dlx supabase start
-# Aplica migraciones y expone: API http://127.0.0.1:54321, Studio http://127.0.0.1:54323
-
-# 4. Desarrollo
-pnpm dev          # Vite dev server (http://localhost:5173)
-pnpm test         # Vitest (unit + integration) — 1649 tests
-pnpm type-check   # tsc -b --force (strict)
-pnpm lint         # ESLint + Prettier
-pnpm build        # Build producción (dist/)
+```properties
+SUPABASE_URL=https://tu-proyecto.supabase.co
+SUPABASE_ANON_KEY=tu_anon_key
 ```
 
-### 5. Mobile (Capacitor)
+La firma _release_ lee `STORE_FILE`, `STORE_PASSWORD`, `KEY_ALIAS` y `KEY_PASSWORD` desde `android/local.properties`.
 
-```bash
-pnpm build:android   # npm run build && npx cap sync android
-pnpm apk             # build + gradlew assembleDebug
-pnpm cap open ios     # Xcode
-pnpm cap open android # Android Studio
-```
+### 2. Tests y compilación
 
-### Script de despliegue Android automatizado
+Desde `android/`:
 
 ```powershell
-# Despliegue completo (checks + build + sync + apk + install + launch)
-.\scripts\deploy-android.ps1
+# Ejecutar tests unitarios y de contratos
+.\gradlew.bat :app:testDebugUnitTest
 
-# Saltar type-check + lint
-.\scripts\deploy-android.ps1 -SkipChecks
+# Compilar APK Debug
+.\gradlew.bat :app:assembleDebug
 
-# Limpieza profunda + wipe app data
-.\scripts\deploy-android.ps1 -Clean -ClearAppData
-
-# Captura de pantalla automática 3s tras abrir
-.\scripts\deploy-android.ps1 -Screenshot
-
-# Combinado
-.\scripts\deploy-android.ps1 -Clean -ClearAppData -Screenshot
+# Compilar APK Release firmado (genera GymLog-v7.0.apk)
+.\gradlew.bat :app:assembleRelease
 ```
-
-### Migraciones
-
-```bash
-# Crear nueva migración
-pnpm dlx supabase migration new nombre_descriptivo
-
-# Aplicar local
-pnpm dlx supabase db reset    # reset + apply all
-pnpm dlx supabase db push     # apply pending
-
-# Subir a remoto (producción)
-pnpm dlx supabase db push --remote --yes
-```
-
-### Tests
-
-```bash
-pnpm test              # watch mode
-pnpm test -- --run     # CI mode (1649 tests)
-pnpm test -- --coverage
-pnpm test -- --watch   # watch mode con UI
-pnpm test:coverage     # coverage report (v8)
-```
-
----
-
-## Despliegue
-
-### Web (Vercel/Netlify/Cloudflare Pages)
-
-- Build command: `pnpm build`
-- Output: `dist/`
-- Env vars: `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`
-- SPA fallback: `index.html`
-
-### Mobile (Capacitor)
-
-- iOS: `pnpm cap build ios` → Archive en Xcode → TestFlight / App Store
-- Android: `pnpm cap build android` → Bundle/APK en Android Studio → Play Console
-- **Auto-deploy**: GitHub Actions en push a `main` (build + test + deploy web + artifacts mobile)
-
-### Supabase (Producción)
-
-- Proyecto vinculado: `gymlog (eoltmipoklizewxdpzfa)`
-- Migraciones aplicadas vía `supabase db push --remote`
-- Edge Functions: `supabase functions deploy <name> --project-ref <ref>`
-- Secrets: `supabase secrets set KEY=value --project-ref <ref>`
-
----
-
-## Variables de entorno
-
-| Variable                    | Descripción                  | Requerida    |
-| --------------------------- | ---------------------------- | ------------ |
-| `VITE_SUPABASE_URL`         | URL del proyecto Supabase    | Sí           |
-| `VITE_SUPABASE_ANON_KEY`    | Clave anónima (cliente)      | Sí           |
-| `SUPABASE_SERVICE_ROLE_KEY` | Service role (scripts/admin) | Solo scripts |
-| `GYMLOG_USER_ID`            | UUID usuario para seeds      | Solo seeds   |
-
----
-
-## Scripts útiles
-
-```bash
-# Seed catálogo + rutinas predefinidas (requiere SUPABASE_SERVICE_ROLE_KEY)
-pnpm dlx tsx scripts/seed-rutinas.mjs
-
-# Actualizar rutinas en remoto
-pnpm dlx tsx scripts/maintenance/update-routines.mjs
-
-# Lint-staged (pre-commit)
-pnpm lint-staged
-
-# Type-check estricto
-pnpm typecheck
-```
-
----
-
-## Contribuir
-
-1. Fork → rama `feat/descripcion-corta` o `fix/descripcion-corta`
-2. Commits convencionales (`feat:`, `fix:`, `chore:`, `docs:`, `refactor:`, `test:`)
-3. `pnpm lint && pnpm typecheck && pnpm test -- --run` en verde
-4. PR a `main` con descripción y capturas si hay cambios visuales
-5. Revisión: al menos una aprobación + CI verde → merge squash
-
----
-
-## Licencia
-
-MIT — ver [LICENSE](./LICENSE).
 
 ---
 
 ## Changelog
 
-El registro completo se encuentra en **[CHANGELOG.md](./CHANGELOG.md)**.
+### `v7.0` — Migración Nativa, Identidad Esmeralda & Mapa Muscular Mejorado
 
-### v6.0.0 — Galería de Progreso, Comparador y Sistema de Diseño Unificado (2026-11-30)
+- **Android 100 % nativo**: `android/app` migrado a Kotlin + Jetpack Compose + Material 3 + Room + DataStore + Retrofit/Moshi conservando `com.franvi.gymlog`, la firma existente y el módulo `:wear`.
+- **Nuevo emblema unificado**: «G» geométrica + doble disco olímpico + flecha lima en cabecera, login, splash nativo (Android 12+) e iconos launcher.
+- **Nuevo inicio de sesión**: hero fotográfico en luz esmeralda, selector deslizante, objetivos 2×2, check de correo, medidor de fortaleza de contraseña y entrada local sin cuenta.
+- **Mapa muscular mejorado**: siluetas frontal y trasera con fibras musculares y **grupo independiente de Antebrazos** con conteo directo y resaltado secundario automático.
+- **Onboarding en 3 pasos**, barra minimizada de entreno activo, motor de progresión autoregulado (RPE/RIR, Bilbo, cuantización real), exportación CSV UTF-8 BOM, Health Connect, widget y **eliminación total de biometría**.
 
-- **📸 Galería de Progreso completa**: check-ins visuales mensuales con cámara/galería, compresión cliente (1440px, JPEG 82%), metadatos pose/peso/notas, múltiples fotos por pose/mes (timestamp en storage path), compresión cliente, validación 5 MB.
-- **🔍 Comparador visual Antes/Después**: vista lado a lado + slider reveal, diferencia de días y Δ kg, visor fullscreen con zoom/navegación, metadatos completos.
-- **🎨 Filtros de pose mejorados**: chips horizontales scrollables con contadores, i18n completo (ES/EN).
-- **🎨 Sistema de diseño unificado (v6.0)**: tokens semánticos (`tokens.css` + `@theme inline`), alias semánticos (`bg-surface`, `text-fg`, `border-line`, `text-accent`), modo oscuro/claro con persistencia, `prefers-contrast`/`prefers-reduced-motion`/`prefers-reduced-transparency`, glassmorphism con `backdrop-filter`, motion Apple-style springs.
-- **📱 Android nativo edge-to-edge**: Capacitor 6 + safe-areas CSS (`env(safe-area-inset-*)` + `--inset-top/bottom/left/right` con fallback `env()`), `Modal.tsx` (overlay + panel con safe-area), `Layout.tsx`, `AppDrawer.tsx`, `GuidePage.tsx`. WebView sincronizado con status bar nativa (`@capacitor/status-bar`).
-- **🚀 Despliegue Android automatizado**: `scripts/deploy-android.ps1` con flags `-SkipChecks`, `-Clean`, `-ClearAppData`, `-Screenshot` (combinables). Compila web, sincroniza Capacitor, compila APK Debug con Gradle, instala vía ADB, lanza app, captura opcional.
-- **🧪 Tests**: 1649 tests (Vitest), type-check estricto (`tsc -b --force`), lint (ESLint + Prettier), build PWA (Workbox `generateSW`, 142 assets, 5.3 MB precache).
-- **🔧 i18n completo**: claves ES/EN para `progressPhotos.upload_from_gallery`, `capture`, `upload`, `filter_chips`, `compare_action`, `weight_label_with_value`, `delete_success`, `update_success`.
-- **🗄️ Migración SQL**: `20261130163000_allow_multiple_progress_photos_per_month.sql` elimina `UNIQUE (user_id, month_key, pose)`, mantiene unicidad por `storage_path`.
+<details>
+<summary><b>Ver versiones anteriores (v6.0.0 — v5.15.4)</b></summary>
 
-### v5.15.5 — Catálogo de ejercicios ampliado y búsqueda inteligente
+<br>
 
-- **Catálogo público**: +129 ejercicios (200+ total) con variantes de máquinas Smith, Landmine, anillas/TRX, kettlebells, balón medicinal, trineo, pliometría avanzada, olímpicos, core funcional, manguito rotador, agarre/antebrazo y cuerpo libre avanzado.
-- **Equipamiento**: 10 nuevos tipos (`Máquina Smith`, `Anillas / TRX`, `Landmine`, `Balón medicinal`, `Trineo`, `Cajón pliométrico`, `Vallas`, `Comba`, `Cuerdas`).
-- **Búsqueda tolerante a tildes/erratas**: `unaccent` + `pg_trgm`, columna generada `search_text` con índice GIN, función `public.f_unaccent` IMMUTABLE, hook `useExerciseSearch` con normalización NFD y fuzzy scoring sobre `name` + `aliases[]`.
-- **RPC `get_exercises_with_usage`** ahora devuelve `aliases[]` para autocompletado enriquecido.
-- **Migraciones**: `20261120150000_seed_additional_catalog_exercises.sql` (idempotente, `WHERE NOT EXISTS` con `lower(public.f_unaccent(name))`).
+#### `v6.0.0` — Galería de Progreso, Comparador y Sistema de Diseño Unificado (2026-11-30)
 
-### v5.15.4 — Fiabilidad y progresión del entrenamiento
+- **Galería de Progreso**: check-ins mensuales con cámara/galería, compresión cliente (1440px, JPEG 82%), múltiples fotos por pose/mes y comparador Antes/Después (lado a lado y deslizador).
+- **Sistema de diseño unificado**: tokens semánticos, modo oscuro/claro persistente y accesibilidad (`prefers-reduced-motion` / `prefers-contrast`).
+- **Base de datos**: migración `20261130163000_allow_multiple_progress_photos_per_month.sql`.
 
-- **Validación consistente de series:** evita diferencias entre la pantalla y el almacenamiento que puedan descartar datos introducidos correctamente.
-- **Ejercicios sin carga externa:** compatibilidad con series de `0 kg` cuando el ejercicio no requiere lastre.
-- **Finalización de rutinas:** identificación persistente de las operaciones guardadas para impedir duplicados en los reintentos.
-- **Errores por fila:** mensajes de validación asociados a las series que necesitan corrección.
-- **Progresión adaptada al material:** configuración de escalones de carga para recomendar pesos disponibles en el gimnasio.
-- **Calentamiento progresivo:** representación de los escalones de aproximación y del peso de trabajo.
-- **Recordatorios:** planificación de avisos según la fecha y la hora en que deben ejecutarse.
-- **Mejoras de experiencia:** mayor claridad sobre el plan de cada serie y los ajustes manuales de carga.
-  Para consultar los cambios específicos y sus commits:
-- [Historial de commits](https://github.com/Haplee/gymlog/commits/main/)
-- [Releases de GymLog](https://github.com/Haplee/gymlog/releases)
-- [Changelog completo](./CHANGELOG.md)
+#### `v5.15.5` — Catálogo de ejercicios ampliado y búsqueda inteligente
+
+- **+129 ejercicios públicos** (`200+` total) y 10 nuevos equipamientos (`Máquina Smith`, `Anillas / TRX`, `Landmine`, `Balón medicinal`, `Trineo`, `Cajón pliométrico`, `Vallas`, `Comba`, `Cuerdas`).
+- **Búsqueda tolerante a tildes y erratas**: `unaccent` + `pg_trgm`, `search_text` con índice GIN y `aliases[]` en `get_exercises_with_usage`.
+
+#### `v5.15.4` — Fiabilidad y progresión del entrenamiento
+
+- Validación consistente de series, ejercicios de `0 kg` / peso corporal, idempotencia de sesiones, progresión adaptada al material, calentamiento progresivo y recordatorios programados.
+
+</details>
+
+---
+
+## Contribuir y licencia
+
+1. **Fork** → rama `feat/descripcion-corta` o `fix/descripcion-corta`
+2. **Commits convencionales** (`feat:`, `fix:`, `docs:`, `refactor:`, `test:`)
+3. Verifica que `testDebugUnitTest` y `assembleDebug` pasen en verde
+4. Abre un **PR a `main`** con capturas si introduces cambios visuales
+
+Distribuido bajo licencia **[MIT](./LICENSE)**.
 
 ---
 
 <div align="center">
-  <img src="https://capsule-render.vercel.app/api?type=waving&color=ffd93d&height=100&section=footer" alt="GymLog footer" />
-</div>
+
 ## Autoría
+
+<img src="https://github-readme-stats.vercel.app/api?username=Haplee&show_icons=true&hide_border=true&bg_color=0D1012&icon_color=10B981&text_color=F5F7F8&title_color=34D399" alt="GitHub Stats" />
+
+<br>
+
+<img src="https://github-readme-streak-stats.herokuapp.com/?user=Haplee&hide_border=true&background=0D1012&ring=10B981&fire=A3E635&currStreakNum=F5F7F8&currStreakLabel=34D399&sideNums=F5F7F8&sideLabels=94A3B8&dates=94A3B8" alt="GitHub Streak" />
+
+<br><br>
+
+<a href="https://github.com/Haplee"><img src="https://img.shields.io/badge/GitHub-0D1012?style=for-the-badge&logo=github&logoColor=34D399" alt="GitHub" /></a>
+<a href="https://x.com/FranVidalMateo"><img src="https://img.shields.io/badge/X-0D1012?style=for-the-badge&logo=x&logoColor=34D399" alt="X" /></a>
+<a href="https://www.instagram.com/franvidalmateo"><img src="https://img.shields.io/badge/Instagram-0D1012?style=for-the-badge&logo=instagram&logoColor=34D399" alt="Instagram" /></a>
+
+<br><br>
+
+<b>GymLog v7.0</b> — Hecho por <a href="https://github.com/Haplee"><b>Francisco Vidal Mateo</b></a>
+
+</div>
+
 <div align="center">
-  <img src="https://github-readme-stats.vercel.app/api?username=Haplee&show_icons=true&theme=radical&hide_border=true&bg_color=0D1117&icon_color=ffd93d&text_color=FFFFFF&title_color=ffd93d" alt="GitHub Stats" />
-  <br>
-  <img src="https://github-readme-streak-stats.herokuapp.com/?user=Haplee&theme=radical&hide_border=true&background=0D1117&ring=ffd93d&fire=ffd93d&currStreakNum=FFFFFF" alt="GitHub Streak" />
-<br><br>
-<a href="https://github.com/Haplee"><img src="https://img.shields.io/badge/GitHub-100000?style=for-the-badge&logo=github&logoColor=white" alt="GitHub" /></a>
-<a href="https://x.com/FranVidalMateo"><img src="https://img.shields.io/badge/X-000000?style=for-the-badge&logo=x&logoColor=white" alt="X" /></a>
-<a href="https://www.instagram.com/franvidalmateo"><img src="https://img.shields.io/badge/Instagram-E4405F?style=for-the-badge&logo=instagram&logoColor=white" alt="Instagram" /></a>
-<br><br>
-<b>GymLog v6.0.0</b> — <a href="https://github.com/Haplee">Francisco Vidal Mateo</a>
+  <img src="https://capsule-render.vercel.app/api?type=waving&color=10b981&height=100&section=footer" alt="GymLog Footer" />
 </div>

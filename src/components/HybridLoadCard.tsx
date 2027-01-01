@@ -1,5 +1,5 @@
 import React, { useState, useMemo } from 'react';
-import { Activity, Zap, AlertTriangle, CheckCircle2, TrendingDown } from 'lucide-react';
+import { Activity, Flash, AlertTriangle, CheckCircle, TrendDown } from '@shared/components/icons';
 import type { DailyHybridLoad } from '../utils/hybridLoad';
 
 interface HybridLoadCardProps {
@@ -30,7 +30,7 @@ function getAcwrStatus(acwr: number): AcwrStatus {
       label: 'DESCARGA / BAJO',
       badgeClass: 'bg-amber-500/10 text-amber-400 border-amber-400/30',
       accentColor: 'text-amber-400',
-      icon: <TrendingDown className="w-3.5 h-3.5 text-amber-400" />,
+      icon: <TrendDown className="w-3.5 h-3.5 text-amber-400" />,
       advice: 'Estímulo agudo por debajo de tu base crónica. Margen para sesión intensa.',
     };
   }
@@ -38,7 +38,7 @@ function getAcwrStatus(acwr: number): AcwrStatus {
     label: 'ZONA ÓPTIMA',
     badgeClass: 'bg-emerald-500/10 text-emerald-400 border-emerald-400/30',
     accentColor: 'text-emerald-400',
-    icon: <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" />,
+    icon: <CheckCircle className="w-3.5 h-3.5 text-emerald-400" />,
     advice: 'Equilibrio ideal entre tensión mecánica y recuperación autonómica.',
   };
 }
@@ -86,7 +86,7 @@ export const HybridLoadCard: React.FC<HybridLoadCardProps> = ({ data, currentAcw
   }, [recentDays]);
 
   return (
-    <section className="w-full rounded-2xl bg-surface-3 border border-line-strong p-5 text-fg shadow-2xl">
+    <section className="w-full rounded-2xl glass-3 border border-line-strong p-5 text-fg shadow-2xl">
       <div className="flex items-start justify-between gap-4 pb-4 border-b border-line">
         <div>
           <span className="text-[11px] font-mono uppercase tracking-[0.18em] text-fg-subtle">
@@ -191,7 +191,7 @@ export const HybridLoadCard: React.FC<HybridLoadCardProps> = ({ data, currentAcw
                 </span>
 
                 <div
-                  className={`w-full max-w-[34px] rounded-t-md overflow-hidden flex flex-col-reverse bg-surface-2/90 transition-all ${
+                  className={`w-full max-w-[34px] rounded-t-md overflow-hidden flex flex-col-reverse glass-2/90 transition-all ${
                     isSelected ? 'ring-1 ring-fg-subtle/70' : ''
                   }`}
                   style={{ height: '104px' }}
@@ -222,7 +222,7 @@ export const HybridLoadCard: React.FC<HybridLoadCardProps> = ({ data, currentAcw
         </div>
       </div>
 
-      <div className="mt-2 rounded-xl bg-surface-2/70 border border-line/80 p-3.5">
+      <div className="mt-2 rounded-xl glass-2/70 border border-line/80 p-3.5">
         <div className="flex items-center justify-between text-xs font-mono text-fg-subtle pb-2.5 border-b border-line/70">
           <span>DESGLOSE · {selectedDay.date}</span>
           <span>{selectedDay.effectiveSets} series efectivas</span>
@@ -231,7 +231,7 @@ export const HybridLoadCard: React.FC<HybridLoadCardProps> = ({ data, currentAcw
         <div className="grid grid-cols-2 gap-3 pt-2.5">
           <div className="flex items-center gap-2.5">
             <div className="p-2 rounded-lg bg-amber-400/10 text-amber-400">
-              <Zap className="w-4 h-4" />
+              <Flash className="w-4 h-4" />
             </div>
             <div>
               <p className="text-[11px] font-mono text-fg-subtle">NML GymLog (×0.85)</p>

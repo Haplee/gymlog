@@ -35,7 +35,7 @@ function CatalogMedia({
 
   if (!src || failed) {
     return (
-      <div className={`${box} bg-surface-2 flex items-center justify-center`} aria-hidden="true">
+      <div className={`${box} glass-2 flex items-center justify-center`} aria-hidden="true">
         <Dumbbell className={isThumb ? 'w-4 h-4 text-fg-subtle' : 'w-8 h-8 text-fg-subtle'} />
       </div>
     );
@@ -49,7 +49,7 @@ function CatalogMedia({
       alt={alt}
       loading="lazy"
       onError={() => setFailed(true)}
-      className={`${box} bg-surface-2 ${isThumb ? 'object-cover' : 'object-contain'}`}
+      className={`${box} glass-2 ${isThumb ? 'object-cover' : 'object-contain'}`}
     />
   );
 }
@@ -100,7 +100,7 @@ function CatalogDetail({ id, name }: { id: string; name: string }) {
     <div className="px-3 pb-3 pt-1 space-y-2.5">
       {detail && <CatalogMedia src={detail.mediaUrl} alt={name} variant="detail" />}
 
-      {isLoading && <div className="h-4 w-24 rounded-sm bg-surface-2 animate-pulse" />}
+      {isLoading && <div className="h-4 w-24 rounded-sm glass-2 animate-pulse" />}
 
       {detail && (
         <>
@@ -111,12 +111,12 @@ function CatalogDetail({ id, name }: { id: string; name: string }) {
               </span>
             ))}
             {detail.equipment.map((e) => (
-              <span key={e} className="label-caps px-2 py-1 rounded-sm bg-surface-2 text-fg-muted">
+              <span key={e} className="label-caps px-2 py-1 rounded-sm glass-2 text-fg-muted">
                 {t('library.equipment')}: {locEquip(e)}
               </span>
             ))}
             {detail.secondaryMuscles.length > 0 && (
-              <span className="label-caps px-2 py-1 rounded-sm bg-surface-2 text-fg-muted">
+              <span className="label-caps px-2 py-1 rounded-sm glass-2 text-fg-muted">
                 {t('library.secondary')}: {detail.secondaryMuscles.map(loc).join(', ')}
               </span>
             )}
@@ -155,7 +155,7 @@ function CatalogDetail({ id, name }: { id: string; name: string }) {
               onClick={() => saveAsOwn.mutate()}
               disabled={saveAsOwn.isPending}
               aria-label={t('library.save_as_own')}
-              className="min-h-11 px-3 rounded-md bg-surface-2 text-fg-muted flex items-center justify-center gap-2 active:opacity-90 disabled:opacity-50"
+              className="min-h-11 px-3 rounded-md glass-2 text-fg-muted flex items-center justify-center gap-2 active:opacity-90 disabled:opacity-50"
             >
               <BookmarkAdd className="w-4 h-4" />
               {t('library.save_as_own')}
@@ -197,7 +197,7 @@ export function ExerciseCatalog() {
           <button
             type="button"
             onClick={() => refetch()}
-            className="min-h-11 px-4 rounded-md bg-surface-2 text-fg text-sm active:opacity-90"
+            className="min-h-11 px-4 rounded-md glass-2 text-fg text-sm active:opacity-90"
           >
             {t('library.retry')}
           </button>
@@ -205,7 +205,7 @@ export function ExerciseCatalog() {
       ) : isLoading ? (
         <div className="space-y-2" aria-busy="true">
           {Array.from({ length: 6 }).map((_, i) => (
-            <div key={i} className="h-14 rounded-md bg-surface-2 animate-pulse" />
+            <div key={i} className="h-14 rounded-md glass-2 animate-pulse" />
           ))}
         </div>
       ) : results.length === 0 ? (

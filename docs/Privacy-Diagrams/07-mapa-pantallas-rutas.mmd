@@ -1,0 +1,32 @@
+graph TD
+    SETTINGS["/settings\nSettingsPage"] --> PRIV_SEC["PrivacySection\nComponente inyectado"]
+    
+    PRIV_SEC -->|NavRow| PC["/settings/privacy\nPrivacyCenterPage"]
+    PRIV_SEC -->|NavRow| LEGAL_P["/legal/privacy\nLegalPage"]
+    PRIV_SEC -->|NavRow| LEGAL_T["/legal/terms\nLegalPage"]
+    PRIV_SEC -->|NavRow| LEGAL_N["/legal/notices\nLegalPage"]
+    
+    PC -->|Modal| DELETE_CAT["ConfirmDialog: Borrar categoria"]
+    PC -->|Modal| DELETE_PENDING["ConfirmDialog: Descartar pendientes"]
+    PC -->|Modal| CLEAR_QUEUE["ConfirmDialog: Vaciar cola"]
+    PC -->|Modal| CLEAR_LOCAL["ConfirmDialog: Borrar datos locales"]
+    PC -->|Modal| REVOKE_CONSENT["ConfirmDialog: Revocar consentimiento"]
+    PC -->|Modal| DELETE_ACC["ConfirmDialog: Eliminar cuenta + email"]
+    
+    PC -->|exportJson| JSON_DL["Descarga: gymlog-datos-YYYY-MM-DD.json"]
+    PC -->|exportCsv| CSV_DL["Descarga: gymlog-entrenos-YYYY-MM-DD.csv"]
+    PC -->|syncNow| SYNC_API["flushWorkoutOutbox"]
+    
+    LEGAL_P -->|iframe| PP["public/privacy-policy.html"]
+    LEGAL_T -->|iframe| TO["public/terms.html"]
+    LEGAL_N -->|iframe| TN["public/third-party-notices.txt"]
+    
+    classDef page fill:#1d74e9,color:#fff,stroke:#333,stroke-width:2px
+    classDef modal fill:#ffb900,color:#121212,stroke:#333,stroke-width:2px,stroke-dasharray: 5 5
+    classDef download fill:#bcf295,color:#121212,stroke:#333,stroke-width:2px
+    classDef legal fill:#fff,color:#121212,stroke:#1d74e9,stroke-width:2px
+    
+    class SETTINGS,PC,PRIV_SEC page
+    class DELETE_CAT,DELETE_PENDING,CLEAR_QUEUE,CLEAR_LOCAL,REVOKE_CONSENT,DELETE_ACC modal
+    class JSON_DL,CSV_DL download
+    class LEGAL_P,LEGAL_T,LEGAL_N,PP,TO,TN legal
